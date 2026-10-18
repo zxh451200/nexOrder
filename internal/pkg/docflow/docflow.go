@@ -157,3 +157,50 @@ func Apply(ctx context.Context, db *gorm.DB, guard Guard, model any, id int64, f
 func ApplyInTx(tx *gorm.DB, ctx context.Context, guard Guard, model any, id int64, from string, action Action, opts Options) (string, error) {
 	return Apply(ctx, tx, guard, model, id, from, action, opts)
 }
+
+// ApplyOnTable 与 Apply 同一条矩阵，但按表名落库，租户条件显式传。
+//
+// 为什么必须有这个入口：审批模块要推进「别的模块的单据」状态，
+// 而项目规则不允许业务模块互相 import（拿不到对方的模型）。
+// 如果没有它，审批模块就会自己写一句 UPDATE status —— 转移矩阵从此就有第二个主人，
+// 而我上面那张矩阵的全部价值就在于「规则只有一处」。
+//
+// 代价是这里享受不到 TenantModel 的自动租户过滤，所以 tenantID 是必填参数而不是可选。
+func ApplyOnTable(ctx context.Context, db *gorm.DB, guard Guard, table string, id int64, from string, action Action, opts Options) (string, error) {
+	to, _, err := Target(from, action)
+	if err != nil {
+		return "", response.Conflict("error.conflict").WithMsg(err.Error())
+	}
+	if guard != nil && !opts.DocDate.IsZero() {
+		if err := guard.EnsureOpen(ctx, opts.TenantID, opts.DocDate); err != nil {
+			return "", err
+		}
+	}
+	if opts.TenantID == 0 {
+		return "", response.BadRequest("error.bad_request").WithMsg("按表名改状态必须显式带租户")
+	}
+	res := db.WithContext(ctx).Table(table).
+		Where("id = ? AND tenant_id = ? AND status = ?", id, opts.TenantID, from).
+		Update("status", to)
+	if res.Error != nil {
+		return "", fmt.Errorf("docflow: 更新状态失败: %w", res.Error)
+	}
+	if res.RowsAffected != 1 {
+		return "", response.Conflict("error.conflict").
+			WithMsg("单据状态已被他人改动，或不允许该操作，请刷新后重试")
+	}
+	return to, nil
+}
+
+// DocDateOf 从任意单据表读回业务日期，供 ApplyOnTable 前的期间校验使用。
+// 表名来自本包调用方的常量表，不接受请求传入。
+func DocDateOf(ctx context.Context, db *gorm.DB, table string, id int64, tenantID int64) (time.Time, error) {
+	var t time.Time
+	err := db.WithContext(ctx).Table(table).
+		Where("id = ? AND tenant_id = ?", id, tenantID).
+		Select("doc_date").Scan(&t).Error
+	if err != nil {
+		return time.Time{}, fmt.Errorf("docflow: 读 %s 业务日期失败: %w", table, err)
+	}
+	return t, nil
+}
