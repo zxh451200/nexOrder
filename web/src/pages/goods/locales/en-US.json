@@ -1,0 +1,28 @@
+{
+  "goods": {
+    "menu": "Goods",
+    "description": "Manage goods",
+    "searchPlaceholder": "Search keyword",
+    "empty": "No data yet",
+    "action": {
+      "add": "Add goods",
+      "edit": "Edit goods"
+    },
+    "field": {
+      "code": "Code",
+      "name": "Name",
+      "spec": "Spec",
+      "barCode": "Bar Code",
+      "unit": "Unit",
+      "categoryId": "Category Id",
+      "costMethod": "Cost Method",
+      "shelfLifeDays": "Shelf Life Days",
+      "status": "Status",
+      "remark": "Remark",
+      "image": "Image"
+    },
+    "validation": {
+      "codeRequired": "Code is required"
+    }
+  }
+}

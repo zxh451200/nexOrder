@@ -1,0 +1,26 @@
+{
+  "partner": {
+    "menu": "Partner",
+    "description": "Manage partner",
+    "searchPlaceholder": "Search keyword",
+    "empty": "No data yet",
+    "action": {
+      "add": "Add partner",
+      "edit": "Edit partner"
+    },
+    "field": {
+      "code": "Code",
+      "name": "Name",
+      "roles": "Roles",
+      "contact": "Contact",
+      "phone": "Phone",
+      "taxNo": "Tax No",
+      "creditCode": "Credit Code",
+      "termDays": "Term Days",
+      "status": "Status"
+    },
+    "validation": {
+      "codeRequired": "Code is required"
+    }
+  }
+}

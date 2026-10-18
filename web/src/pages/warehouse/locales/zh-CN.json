@@ -1,0 +1,22 @@
+{
+  "warehouse": {
+    "menu": "仓库",
+    "description": "管理仓库与负责人",
+    "searchPlaceholder": "搜索仓库编码或名称",
+    "empty": "暂无数据",
+    "action": {
+      "add": "新增仓库",
+      "edit": "编辑仓库"
+    },
+    "field": {
+      "code": "仓库编码",
+      "name": "仓库名称",
+      "managerId": "负责人",
+      "address": "地址",
+      "status": "状态"
+    },
+    "validation": {
+      "codeRequired": "仓库编码不能为空"
+    }
+  }
+}

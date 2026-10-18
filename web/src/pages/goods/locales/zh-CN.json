@@ -1,0 +1,28 @@
+{
+  "goods": {
+    "menu": "商品档案",
+    "description": "管理商品与规格",
+    "searchPlaceholder": "搜索编码、名称、规格或条码",
+    "empty": "暂无数据",
+    "action": {
+      "add": "新增商品",
+      "edit": "编辑商品"
+    },
+    "field": {
+      "code": "商品编码",
+      "name": "商品名称",
+      "spec": "规格",
+      "barCode": "条码",
+      "unit": "单位",
+      "categoryId": "商品分类",
+      "costMethod": "成本计价",
+      "shelfLifeDays": "保质期（天）",
+      "status": "状态",
+      "remark": "备注",
+      "image": "图片"
+    },
+    "validation": {
+      "codeRequired": "商品编码不能为空"
+    }
+  }
+}

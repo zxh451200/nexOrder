@@ -1,0 +1,21 @@
+{
+  "category": {
+    "menu": "分类",
+    "description": "管理商品与服务分类",
+    "searchPlaceholder": "搜索分类名称",
+    "empty": "暂无数据",
+    "action": {
+      "add": "新增分类",
+      "edit": "编辑分类"
+    },
+    "field": {
+      "name": "分类名称",
+      "kind": "分类用途",
+      "parentId": "上级分类",
+      "status": "状态"
+    },
+    "validation": {
+      "nameRequired": "分类名称不能为空"
+    }
+  }
+}

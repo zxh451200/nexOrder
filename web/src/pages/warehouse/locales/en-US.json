@@ -1,0 +1,22 @@
+{
+  "warehouse": {
+    "menu": "Warehouse",
+    "description": "Manage warehouse",
+    "searchPlaceholder": "Search keyword",
+    "empty": "No data yet",
+    "action": {
+      "add": "Add warehouse",
+      "edit": "Edit warehouse"
+    },
+    "field": {
+      "code": "Code",
+      "name": "Name",
+      "managerId": "Manager Id",
+      "address": "Address",
+      "status": "Status"
+    },
+    "validation": {
+      "codeRequired": "Code is required"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "category": {
+    "menu": "Category",
+    "description": "Manage category",
+    "searchPlaceholder": "Search keyword",
+    "empty": "No data yet",
+    "action": {
+      "add": "Add category",
+      "edit": "Edit category"
+    },
+    "field": {
+      "name": "Name",
+      "kind": "Kind",
+      "parentId": "Parent Id",
+      "status": "Status"
+    },
+    "validation": {
+      "nameRequired": "Name is required"
+    }
+  }
+}

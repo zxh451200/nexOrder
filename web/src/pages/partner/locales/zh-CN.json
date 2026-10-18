@@ -1,0 +1,26 @@
+{
+  "partner": {
+    "menu": "往来单位",
+    "description": "管理客户与供应商",
+    "searchPlaceholder": "搜索单位编码或名称",
+    "empty": "暂无数据",
+    "action": {
+      "add": "新增往来单位",
+      "edit": "编辑往来单位"
+    },
+    "field": {
+      "code": "单位编码",
+      "name": "单位名称",
+      "roles": "角色",
+      "contact": "联系人",
+      "phone": "联系电话",
+      "taxNo": "税号",
+      "creditCode": "统一社会信用代码",
+      "termDays": "账期（天）",
+      "status": "状态"
+    },
+    "validation": {
+      "codeRequired": "单位编码不能为空"
+    }
+  }
+}

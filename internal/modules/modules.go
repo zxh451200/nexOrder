@@ -4,6 +4,11 @@ package modules
 
 import (
 	// nexadmin:modules:begin
+	_ "nextorder--git/internal/modules/bizdict"
+	_ "nextorder--git/internal/modules/category"
 	_ "nextorder--git/internal/modules/example"
+	_ "nextorder--git/internal/modules/goods"
+	_ "nextorder--git/internal/modules/partner"
+	_ "nextorder--git/internal/modules/warehouse"
 	// nexadmin:modules:end
 )
