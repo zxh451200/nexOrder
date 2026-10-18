@@ -5,14 +5,15 @@
 // sqlmock 一条都证不了（它只正则匹配 SQL 文本，从不执行）。而每条断言都要先能连上一个真库，
 // 让每个模块各自复制一遍建库/清场代码，迟早出现四份不一样的实现，所以收在这里一份。
 //
-// 用法（不给 DSN 就跳过；跳过不等于通过，测试里会把这件事打出来）：
+// 用法（不给 DSN 就跳过；跳过不等于通过，测试里要把这件事说出来）：
 //
-//	NEXORDER_TEST_ENGINE=mysql NEXORDER_MYSQL_DSN='root:123456@tcp(127.0.0.1:3306)/mysql' \
-//	  go test ./internal/pkg/bizdoc/ -run Concurrent -v
+//	NEXORDER_TEST_ENGINE=mysql    NEXORDER_MYSQL_DSN='root:123456@tcp(127.0.0.1:3306)/mysql' go test ./internal/pkg/bizdoc/
+//	NEXORDER_TEST_ENGINE=postgres NEXORDER_PG_DSN='host=127.0.0.1 user=postgres password=123456 dbname=postgres port=5432 sslmode=disable' go test ./internal/pkg/bizdoc/
 package dbtest
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -29,8 +30,11 @@ import (
 )
 
 // 临时租户号段：测试数据一律落在这里，避免撞开发库里的真实租户。
-// 需要造租户上下文时用它，而不是 1。
 const TenantID = 990001
+
+// PoolSize 是测试连接的池大小。并发断言（不超卖、CAS 抢占、并发取号）要求多条连接真并发，
+// 早先这里锁成 1 条连接，于是所有「并发」测试其实是串行的，摘掉守卫都不会变红。
+const PoolSize = 16
 
 var identRe = regexp.MustCompile(`^[a-z0-9_]+$`)
 
@@ -42,29 +46,18 @@ func Engine() string {
 	return "mysql"
 }
 
-// Open 连接服务器级 DSN，建一个只属于本测试的临时库，执行 migrations/business/<engine>/ 下
-// 全部 .sql（按文件名顺序，即迁移编号顺序），并把清场注册到 t.Cleanup。
-// 没有配置 DSN 时跳过测试。
+// Open 建一个只属于本测试进程的临时库/模式，跑完 migrations/business/<engine>/ 全部 .sql，
+// 返回一个**可以多连接并发**的 *gorm.DB，清场注册到 t.Cleanup。
+//
+// 关键点是「把临时库写进 DSN 后重连」，而不是连上原库再 USE / SET search_path：
+// 后者只在单连接下成立（每条连接有自己的会话），一旦放开连接池，第二条连接就在默认库里建表。
 func Open(t *testing.T) *gorm.DB {
 	t.Helper()
 	engine := Engine()
-	env := "NEXORDER_MYSQL_DSN"
-	if engine == "postgres" {
-		env = "NEXORDER_PG_DSN"
-	}
-	dsn := strings.TrimSpace(os.Getenv(env))
-	if dsn == "" {
+	env := dsnKey(engine)
+	adminDSN := normalizeDSN(engine, strings.TrimSpace(os.Getenv(env)))
+	if adminDSN == "" {
 		t.Skipf("未设置 %s，本测试未在真库执行（跳过不等于通过）", env)
-	}
-	// MySQL 驱动不开 parseTime 时把 DATETIME 当 []byte 返回，*time.Time 字段会 Scan 失败。
-	// 应用自己的 DSN 是 core/database 拼的、默认带 parseTime；这里补齐，别让测试
-	// 因为载体缺参数而报出一个实现里不存在的错。
-	if engine == "mysql" && !strings.Contains(dsn, "parseTime") {
-		sep := "?"
-		if strings.Contains(dsn, "?") {
-			sep = "&"
-		}
-		dsn += sep + "parseTime=True&loc=UTC&charset=utf8mb4"
 	}
 
 	name := fmt.Sprintf("nexorder_test_%d", os.Getpid())
@@ -78,31 +71,39 @@ func Open(t *testing.T) *gorm.DB {
 		t.Fatalf("初始化发号器失败: %v", err)
 	}
 
-	dialector := mysql.Open(dsn)
-	if engine == "postgres" {
-		dialector = postgres.Open(dsn)
-	}
-	gdb, err := gorm.Open(dialector, &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	// 1) 管理连接：只用来建/删临时对象，单连接足够。
+	admin := dial(t, engine, adminDSN)
+	asql, err := admin.DB()
 	if err != nil {
-		t.Fatalf("连接 %s 失败: %v", engine, err)
+		t.Fatalf("取管理连接失败: %v", err)
 	}
-	sqlDB, err := gdb.DB()
-	if err != nil {
-		t.Fatalf("取 *sql.DB 失败: %v", err)
-	}
-	// 建库/建模式后要 USE 或 SET search_path，必须单连接，否则下一条语句可能被别的连接执行。
-	sqlDB.SetMaxOpenConns(1)
+	asql.SetMaxOpenConns(1)
 
 	switch engine {
 	case "postgres":
-		mustExec(t, gdb, "CREATE SCHEMA "+name)
-		mustExec(t, gdb, "SET search_path TO "+name)
-		t.Cleanup(func() { _ = gdb.Exec("DROP SCHEMA IF EXISTS " + name + " CASCADE").Error })
+		mustExec(t, admin, "CREATE SCHEMA "+name)
 	default:
-		mustExec(t, gdb, "CREATE DATABASE "+name+" CHARACTER SET utf8mb4")
-		mustExec(t, gdb, "USE "+name)
-		t.Cleanup(func() { _ = gdb.Exec("DROP DATABASE IF EXISTS " + name).Error })
+		mustExec(t, admin, "CREATE DATABASE "+name+" CHARACTER SET utf8mb4")
 	}
+
+	// 2) 正式连接：DSN 指向临时对象，池子放开，这样并发测试才是真并发。
+	scoped := scopeDSN(engine, adminDSN, name)
+	gdb := dial(t, engine, scoped)
+	spool, err := gdb.DB()
+	if err != nil {
+		t.Fatalf("取业务连接失败: %v", err)
+	}
+	spool.SetMaxOpenConns(PoolSize)
+
+	t.Cleanup(func() {
+		_ = spool.Close()
+		for _, stmt := range dropStmts(engine, name) {
+			if err := admin.Exec(stmt).Error; err != nil {
+				t.Logf("清理 %s 失败（临时对象可能残留，需手工删除）: %v", stmt, err)
+			}
+		}
+		_ = asql.Close()
+	})
 
 	for _, f := range migrationFiles(t, engine) {
 		raw, err := os.ReadFile(f)
@@ -118,6 +119,80 @@ func Open(t *testing.T) *gorm.DB {
 	return gdb
 }
 
+func dsnKey(engine string) string {
+	if engine == "postgres" {
+		return "NEXORDER_PG_DSN"
+	}
+	return "NEXORDER_MYSQL_DSN"
+}
+
+// normalizeDSN 补齐驱动必需的参数。MySQL 不开 parseTime 会把 DATETIME 当 []byte 返回，
+// *time.Time 字段 Scan 失败——那是载体的问题，不该被当成被测代码的错。
+func normalizeDSN(engine, dsn string) string {
+	if dsn == "" {
+		return ""
+	}
+	if engine == "postgres" || strings.Contains(dsn, "parseTime") {
+		return dsn
+	}
+	sep := "?"
+	if strings.Contains(dsn, "?") {
+		sep = "&"
+	}
+	return dsn + sep + "parseTime=True&loc=UTC&charset=utf8mb4"
+}
+
+// scopeDSN 把临时对象写进 DSN：MySQL 换 dbname，PostgreSQL 加 search_path。
+func scopeDSN(engine, dsn, name string) string {
+	if engine == "postgres" {
+		if u, err := url.Parse(dsn); err == nil && (u.Scheme == "postgres" || u.Scheme == "postgresql") {
+			q := u.Query()
+			q.Set("search_path", name)
+			u.RawQuery = q.Encode()
+			return u.String()
+		}
+		if strings.Contains(dsn, "search_path=") {
+			return regexp.MustCompile(`search_path=\S+`).ReplaceAllString(dsn, "search_path="+name)
+		}
+		return dsn + " search_path=" + name
+	}
+	// MySQL: user:pass@tcp(host:port)/db?params —— 只替换 / 与 ? 之间那段库名。
+	at := strings.LastIndex(dsn, "@")
+	if at < 0 {
+		return dsn // 形状不认识就原样交给驱动，让它报错而不是我猜一个
+	}
+	head, rest := dsn[:at+1], dsn[at+1:]
+	slash := strings.Index(rest, "/")
+	if slash < 0 {
+		return head + rest + "/" + name
+	}
+	params := ""
+	if q := strings.Index(rest[slash:], "?"); q >= 0 {
+		params = rest[slash+q:]
+	}
+	return head + rest[:slash] + "/" + name + params
+}
+
+func dropStmts(engine, name string) []string {
+	if engine == "postgres" {
+		return []string{"DROP SCHEMA IF EXISTS " + name + " CASCADE"}
+	}
+	return []string{"DROP DATABASE IF EXISTS " + name}
+}
+
+func dial(t *testing.T, engine, dsn string) *gorm.DB {
+	t.Helper()
+	dialector := mysql.Open(dsn)
+	if engine == "postgres" {
+		dialector = postgres.Open(dsn)
+	}
+	gdb, err := gorm.Open(dialector, &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		t.Fatalf("连接 %s 失败: %v", engine, err)
+	}
+	return gdb
+}
+
 func mustExec(t *testing.T, gdb *gorm.DB, stmt string) {
 	t.Helper()
 	if err := gdb.Exec(stmt).Error; err != nil {
@@ -129,8 +204,7 @@ func mustExec(t *testing.T, gdb *gorm.DB, stmt string) {
 //
 // 不能用「相对自身固定几层」来算：go test 的工作目录是**被测包**的目录，
 // internal/dbcheck 与 internal/modules/* 都是两层深，只有本包自己是三层。
-// 写死层数会让所有两层深的包报「没有迁移文件」，看起来像缺文件，实际是路径算错。
-// 这里改成向上找到 go.mod 为止，任何深度的包都算得对。
+// 写死层数会让两层深的包报「没有迁移文件」，看起来像缺文件，实际是路径算错。
 func RepoRoot(t *testing.T) string {
 	t.Helper()
 	dir, err := os.Getwd()
