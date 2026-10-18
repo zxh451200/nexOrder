@@ -156,21 +156,24 @@ func scopeDSN(engine, dsn, name string) string {
 		}
 		return dsn + " search_path=" + name
 	}
-	// MySQL: user:pass@tcp(host:port)/db?params —— 只替换 / 与 ? 之间那段库名。
+	// MySQL: user:pass@tcp(host:port)/db?params 或 user:pass@unix(/path)/db?params。
+	// 必须「先摘掉 ?params，再从最后一个 / 切」：用第一个 / 会把 unix(/tmp/mysql.sock)
+	// 里的斜杠当成库名分隔符，拼出一个谁也连不上的 DSN。
 	at := strings.LastIndex(dsn, "@")
 	if at < 0 {
 		return dsn // 形状不认识就原样交给驱动，让它报错而不是我猜一个
 	}
 	head, rest := dsn[:at+1], dsn[at+1:]
-	slash := strings.Index(rest, "/")
-	if slash < 0 {
-		return head + rest + "/" + name
-	}
 	params := ""
-	if q := strings.Index(rest[slash:], "?"); q >= 0 {
-		params = rest[slash+q:]
+	if q := strings.Index(rest, "?"); q >= 0 {
+		params = rest[q:]
+		rest = rest[:q]
 	}
-	return head + rest[:slash] + "/" + name + params
+	slash := strings.LastIndex(rest, "/")
+	if slash < 0 {
+		return head + rest + "/" + name + params
+	}
+	return head + rest[:slash+1] + name + params
 }
 
 func dropStmts(engine, name string) []string {
