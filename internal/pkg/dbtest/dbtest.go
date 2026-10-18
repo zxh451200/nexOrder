@@ -125,14 +125,30 @@ func mustExec(t *testing.T, gdb *gorm.DB, stmt string) {
 	}
 }
 
-// RepoRoot 返回仓库根目录（本包位于 internal/pkg/dbtest，往上三层）。
+// RepoRoot 返回仓库根目录。
+//
+// 不能用「相对自身固定几层」来算：go test 的工作目录是**被测包**的目录，
+// internal/dbcheck 与 internal/modules/* 都是两层深，只有本包自己是三层。
+// 写死层数会让所有两层深的包报「没有迁移文件」，看起来像缺文件，实际是路径算错。
+// 这里改成向上找到 go.mod 为止，任何深度的包都算得对。
 func RepoRoot(t *testing.T) string {
 	t.Helper()
-	wd, err := os.Getwd()
+	dir, err := os.Getwd()
 	if err != nil {
 		t.Fatalf("取工作目录失败: %v", err)
 	}
-	return filepath.Clean(filepath.Join(wd, "..", "..", ".."))
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			if _, err := os.Stat(filepath.Join(dir, "migrations", "business")); err == nil {
+				return dir
+			}
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			t.Fatalf("从 %s 向上没找到同时含 go.mod 与 migrations/business 的目录", filepath.Base(dir))
+		}
+		dir = parent
+	}
 }
 
 func migrationFiles(t *testing.T, engine string) []string {
