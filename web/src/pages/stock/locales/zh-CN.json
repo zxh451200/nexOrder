@@ -1,0 +1,25 @@
+{
+  "stock": {
+    "menu": "Stock",
+    "description": "管理Stock",
+    "searchPlaceholder": "搜索关键字",
+    "empty": "暂无数据",
+    "action": {
+      "add": "新增Stock",
+      "edit": "编辑Stock"
+    },
+    "field": {
+      "code": "Code",
+      "docType": "Doc Type",
+      "docDate": "Doc Date",
+      "warehouseId": "Warehouse Id",
+      "partnerId": "Partner Id",
+      "ownerId": "Owner Id",
+      "status": "Status",
+      "remark": "Remark"
+    },
+    "validation": {
+      "codeRequired": "Code不能为空"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "stock": {
+    "menu": "Stock",
+    "description": "Manage stock",
+    "searchPlaceholder": "Search keyword",
+    "empty": "No data yet",
+    "action": {
+      "add": "Add stock",
+      "edit": "Edit stock"
+    },
+    "field": {
+      "code": "Code",
+      "docType": "Doc Type",
+      "docDate": "Doc Date",
+      "warehouseId": "Warehouse Id",
+      "partnerId": "Partner Id",
+      "ownerId": "Owner Id",
+      "status": "Status",
+      "remark": "Remark"
+    },
+    "validation": {
+      "codeRequired": "Code is required"
+    }
+  }
+}
