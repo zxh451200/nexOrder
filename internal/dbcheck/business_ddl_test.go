@@ -267,11 +267,14 @@ func TestMigrationPairing(t *testing.T) {
 		if content == pg {
 			t.Fatalf("%s 两份逐字节相同，等于零覆盖：方言差异没落到文件里", name)
 		}
-		if got := dmlRe.FindAllString(content, -1); len(got) > 0 {
-			t.Fatalf("%s（mysql）里出现 DML：%v；迁移只增结构，初始数据走 Seeder", name, got)
+		// DML 规则只看真语句：注释里写「CAS（UPDATE ... WHERE seq=?）」是说明，不是语句。
+		mysqlStmt := strings.Join(statements(content), "\n")
+		pgStmt := strings.Join(statements(pg), "\n")
+		if got := dmlRe.FindAllString(mysqlStmt, -1); len(got) > 0 {
+			t.Fatalf("%s（mysql）语句里出现 DML：%v；迁移只增结构，初始数据走 Seeder", name, got)
 		}
-		if got := dmlRe.FindAllString(pg, -1); len(got) > 0 {
-			t.Fatalf("%s（postgres）里出现 DML：%v；迁移只增结构，初始数据走 Seeder", name, got)
+		if got := dmlRe.FindAllString(pgStmt, -1); len(got) > 0 {
+			t.Fatalf("%s（postgres）语句里出现 DML：%v；迁移只增结构，初始数据走 Seeder", name, got)
 		}
 		var mysqlTables, pgTables []string
 		for _, m := range bizNameRe.FindAllStringSubmatch(content, -1) {

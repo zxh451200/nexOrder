@@ -1,0 +1,159 @@
+// Package docflow 是单据状态机与状态转移的统一落库入口。
+//
+// 为什么自建而不引 looplab/fsm：状态转移在这里就是一张数据表（from × action → to），
+// 没有重入、没有子状态、没有并行网关。而审批真正花功夫的地方——按金额分级、会签或签、
+// 反审核、红冲——都必须建在框架的 datascope + roleassign 之上，库帮不上忙。
+// 为了一个纯查表动作多拉一个依赖不值得。
+//
+// 为什么校验放在这一层（service 层）而不是 handler 层：
+// HTTP 请求和异步任务会走同一段业务写入。规则写在 handler 里，worker 就绕过它了。
+//
+// 权限不在这层判：路由上有 core.Perm 中间件；异步任务不是人，没有「有没有权限」这回事。
+// 本包只保证「这个状态能不能这么转」和「转的时候数据库里的状态没被别人改过」。
+package docflow
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"gorm.io/gorm"
+
+	"nextorder--git/core/response"
+)
+
+// 状态取值与字典 biz_doc_status 一一对应。
+const (
+	StatusDraft     = "draft"
+	StatusSubmitted = "submitted"
+	StatusApproved  = "approved"
+	StatusRejected  = "rejected"
+	StatusPartDone  = "partially_done"
+	StatusDone      = "done"
+	StatusReversed  = "reversed"
+	StatusVoided    = "voided"
+)
+
+// Action 是对单据做的一个动作。每个动作在各单据模块里对应一个独立权限码，
+// 不用一个 edit 兜住全部——反审核和红冲的危险程度与改备注完全不同。
+type Action string
+
+const (
+	ActionSubmit    Action = "submit"
+	ActionApprove   Action = "approve"
+	ActionReject    Action = "reject"
+	ActionUnapprove Action = "unapprove" // 反审核：把已审核的单退回草稿
+	ActionFinish    Action = "finish"
+	ActionVoid      Action = "void"
+	ActionReverse   Action = "reverse" // 红字冲销
+)
+
+// rule 是一条转移：从 From 做 Action 到 To，需要的权限动作后缀是 Perm。
+type rule struct {
+	From   string
+	Action Action
+	To     string
+	Perm   string
+}
+
+// matrix 是全部合法转移。不在表里的组合一律拒绝。
+//
+// 红冲（reverse）只对已审核/已完成的单据开放，冲完得到 reversed；
+// 反审核（unapprove）把单据退回 draft，让业务员能改——国产进销存的「弃审」就是这个动作。
+// 作废（void）允许在草稿/已驳回上做，已审核的单不能直接作废，必须先红冲，
+// 否则库存和往来已经发生的变化无人冲销。
+var matrix = []rule{
+	{StatusDraft, ActionSubmit, StatusSubmitted, "submit"},
+	{StatusSubmitted, ActionApprove, StatusApproved, "approve"},
+	{StatusSubmitted, ActionReject, StatusRejected, "reject"},
+	{StatusRejected, ActionSubmit, StatusSubmitted, "submit"},
+	{StatusApproved, ActionUnapprove, StatusDraft, "unapprove"},
+	{StatusApproved, ActionFinish, StatusDone, "finish"},
+	{StatusApproved, ActionReverse, StatusReversed, "reverse"},
+	{StatusDone, ActionReverse, StatusReversed, "reverse"},
+	{StatusDraft, ActionVoid, StatusVoided, "void"},
+	{StatusRejected, ActionVoid, StatusVoided, "void"},
+	{StatusPartDone, ActionFinish, StatusDone, "finish"},
+}
+
+// Guard 是转移前的横切校验。生产上唯一的实现是 bizperiod.Service：
+// 已结账期间内的单据不许再改状态。
+type Guard interface {
+	EnsureOpen(ctx context.Context, tenantID int64, when time.Time) error
+}
+
+// ErrIllegalTransition 表示这个状态下不允许做这个动作。
+var ErrIllegalTransition = errors.New("docflow: 非法状态转移")
+
+// Target 查出 from 状态下执行 action 的目标状态与权限后缀。
+func Target(from string, action Action) (to string, perm string, err error) {
+	for _, r := range matrix {
+		if r.From == from && r.Action == action {
+			return r.To, r.Perm, nil
+		}
+	}
+	return "", "", fmt.Errorf("%w：%s 状态下不能 %s", ErrIllegalTransition, from, action)
+}
+
+// Allowed 返回某状态下还能做哪些动作，供前端只渲染可用按钮。
+// 前端拿到的是动作名，权限码仍由模块自己按 PermFor 拼，避免状态机知道模块命名。
+func Allowed(from string) []Action {
+	var out []Action
+	for _, r := range matrix {
+		if r.From == from {
+			out = append(out, r.Action)
+		}
+	}
+	return out
+}
+
+// PermFor 拼出动作权限码，如 ("sales", "approve") -> "sales:approve"。
+func PermFor(module string, permSuffix string) string {
+	return module + ":" + permSuffix
+}
+
+// Options 是一次转移的上下文。
+type Options struct {
+	TenantID int64
+	DocDate  time.Time // 零值表示这张表没有业务日期，跳过期间校验
+}
+
+// Apply 校验并落库一次状态转移。
+//
+// db 可以是已在事务里的 *gorm.DB：调用方把「改状态 + 写流水 + 生成账单」放同一事务时，
+// 直接传事务句柄进来就行，本函数不再另开连接。
+//
+// 落库用条件更新（WHERE id=? AND status=?）而不是先读后写：
+// 框架没有乐观锁/行锁封装，两个审核人同时点「审核」时，只有一个能命中 RowsAffected==1，
+// 另一个拿到 0 就应当被当成冲突，而不是把状态覆盖掉。这与 core/job/store.go 抢占任务的写法一致。
+//
+// model 必须是指针且嵌入 database.TenantModel，租户条件由基座自动追加。
+func Apply(ctx context.Context, db *gorm.DB, guard Guard, model any, id int64, from string, action Action, opts Options) (string, error) {
+	to, _, err := Target(from, action)
+	if err != nil {
+		return "", response.Conflict("error.conflict").WithMsg(err.Error())
+	}
+	if guard != nil && !opts.DocDate.IsZero() {
+		if err := guard.EnsureOpen(ctx, opts.TenantID, opts.DocDate); err != nil {
+			return "", err
+		}
+	}
+	res := db.WithContext(ctx).Model(model).
+		Where("id = ? AND status = ?", id, from).
+		Update("status", to)
+	if res.Error != nil {
+		return "", fmt.Errorf("docflow: 更新状态失败: %w", res.Error)
+	}
+	if res.RowsAffected != 1 {
+		return "", response.Conflict("error.conflict").
+			WithMsg("单据状态已被他人改动，或不允许该操作，请刷新后重试")
+	}
+	return to, nil
+}
+
+// ApplyInTx 供「先取单据、再同事务改状态」的写法复用，语义与 Apply 相同，
+// 只是显式表达它跑在事务句柄上，读代码时不容易误以为自己开了事务。
+func ApplyInTx(tx *gorm.DB, ctx context.Context, guard Guard, model any, id int64, from string, action Action, opts Options) (string, error) {
+	return Apply(ctx, tx, guard, model, id, from, action, opts)
+}

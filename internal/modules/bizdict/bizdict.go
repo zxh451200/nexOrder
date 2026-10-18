@@ -140,19 +140,46 @@ var spec = []Group{
 		{"dept", "按部门", "By department", "info"},
 		{"user", "按指定人", "By user", "info"},
 	}},
+	// 下面三组是并行泳道（财务/打印/报表）要用的取值，集中在这里定义：
+	// 字典是一份产物，让每个泳道各自往 bizdict 里塞，就会变成三个主人一份文件。
+	{"biz_pay_method", "收付方式", []Item{
+		{"cash", "现金", "Cash", "default"},
+		{"transfer", "银行转账", "Bank transfer", "info"},
+		{"note", "票据", "Negotiable instrument", "warning"},
+		{"platform", "平台代收", "Platform escrow", "info"},
+		{"offset", "往来抵扣", "Offset against balance", "destructive"},
+		{"other", "其他", "Other", "default"},
+	}},
+	{"biz_flow_task_status", "审批任务状态", []Item{
+		{"pending", "待审批", "Pending", "warning"},
+		{"approved", "已通过", "Approved", "success"},
+		{"rejected", "已驳回", "Rejected", "destructive"},
+		{"skipped", "已跳过", "Skipped", "info"},
+	}},
+	{"biz_chart_type", "报表展示方式", []Item{
+		{"table", "表格", "Table", "default"},
+		{"bar", "柱状图", "Bar chart", "info"},
+		{"line", "折线图", "Line chart", "info"},
+		{"pie", "饼图", "Pie chart", "info"},
+	}},
+	// 单号前缀必须与 internal/pkg/bizdoc.Prefix 一一对应：
+	// 代码里的 map 是真实注册表，字典只是给人看的，两边各写一套就会出现「字典里有的前缀代码取不到号」。
 	{"biz_doc_prefix", "单号前缀", []Item{
-		{"PO", "采购订单 PO", "PO", "default"},
-		{"PR", "采购退货 PR", "PR", "default"},
-		{"SO", "销售订单 SO", "SO", "default"},
-		{"SR", "销售退货 SR", "SR", "default"},
-		{"IN", "入库单 IN", "IN", "default"},
-		{"OUT", "出库单 OUT", "OUT", "default"},
-		{"TR", "调拨单 TR", "TR", "default"},
-		{"ST", "盘点单 ST", "ST", "default"},
-		{"AR", "应收单 AR", "AR", "default"},
-		{"AP", "应付单 AP", "AP", "default"},
-		{"RC", "收款单 RC", "RC", "default"},
-		{"PA", "付款单 PA", "PA", "default"},
+		{"sales_order", "销售订单 SO", "Sales order SO", "default"},
+		{"sales_return", "销售退货单 SR", "Sales return SR", "default"},
+		{"purchase_order", "采购订单 PO", "Purchase order PO", "default"},
+		{"purchase_return", "采购退货单 PR", "Purchase return PR", "default"},
+		{"purchase_in", "采购入库单 IN", "Purchase receipt IN", "default"},
+		{"sales_out", "销售出库单 OUT", "Sales delivery OUT", "default"},
+		{"transfer", "调拨单 TR", "Stock transfer TR", "default"},
+		{"other_in", "其他入库单 OI", "Other receipt OI", "default"},
+		{"other_out", "其他出库单 OO", "Other issue OO", "default"},
+		{"loss", "报损单 LS", "Stock loss LS", "default"},
+		{"gain", "报溢单 GN", "Stock gain GN", "default"},
+		{"opening", "期初建账 OP", "Opening balance OP", "default"},
+		{"stocktake", "盘点单 ST", "Stocktaking ST", "default"},
+		{"bill", "往来账单 BL", "Partner bill BL", "default"},
+		{"payment", "收付款单 PM", "Payment PM", "default"},
 	}},
 }
 
