@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/draw"
 	"math"
 	"strconv"
 	"strings"
@@ -406,7 +407,13 @@ func (r *Renderer) drawCode(pdf *gopdf.GoPdf, e Element, content string) error {
 		}
 		img = bc
 	}
-	return pdf.ImageFrom(img, e.X*mmToPt, e.Y*mmToPt, &gopdf.Rect{W: w * mmToPt, H: h * mmToPt})
+	// boombuler/barcode 产出的是 16-bit 灰度图，gopdf 内嵌 PNG 编码器只支持 8-bit，
+	// 直接 ImageFrom 会报 "16-bit depth not supported"（条码模板整页都出不来）。
+	// 先落到 RGBA（8-bit/通道）再交给 gopdf，黑白图案不需要抗锯齿。
+	bounds := img.Bounds()
+	rgba := image.NewRGBA(image.Rect(0, 0, bounds.Dx(), bounds.Dy()))
+	draw.Draw(rgba, rgba.Bounds(), img, bounds.Min, draw.Src)
+	return pdf.ImageFrom(rgba, e.X*mmToPt, e.Y*mmToPt, &gopdf.Rect{W: w * mmToPt, H: h * mmToPt})
 }
 
 // drawTable 画一页明细：表头 + 本页行；合计行只在最后一页出现。

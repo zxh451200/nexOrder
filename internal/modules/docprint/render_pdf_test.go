@@ -49,7 +49,7 @@ func billSpec() *Spec {
 func billDoc() *Doc {
 	return &Doc{DocType: "bill", Title: "往来账单",
 		Main: map[string]Value{
-			"code":         textValue("BILL-2026-0001"),
+			"code": textValue("BILL-2026-0001"),
 			// 中文必须走真实字形：这一行是「字体没配好就会出方块」的探测器
 			"partner_name": textValue("杭州测试客户有限公司"),
 			"total_amount": moneyValue(56500),
@@ -109,4 +109,21 @@ func mustDate(s string) (out time.Time) {
 		panic(err)
 	}
 	return t
+}
+
+// 条码/二维码是 P7 的交付项之一：标签要能扫。这里只断言「带条码元素时仍产出合法 PDF」，
+// 扫得出来靠的是 code128/QR 编码库本身（有独立单测），PDF 这一侧要证明的是绘制不报错、文件完整。
+func TestRenderWithBarcodeElement(t *testing.T) {
+	spec := billSpec()
+	spec.Elements = append(spec.Elements,
+		Element{Key: "bc", X: 15, Y: 90, W: 60, H: 15, Source: "main.code", Format: FmtBarcode},
+		Element{Key: "qr", X: 120, Y: 90, W: 25, H: 25, Source: "main.code", Format: FmtQRCode},
+	)
+	out, err := NewRenderer(testFont(t)).Render(spec, billDoc())
+	if err != nil {
+		t.Fatalf("带条码渲染失败: %v", err)
+	}
+	if len(out) < 1000 || !bytes.HasPrefix(out, []byte("%PDF-")) || !bytes.Contains(out, []byte("%%EOF")) {
+		t.Fatalf("条码 PDF 不完整：%d 字节", len(out))
+	}
 }

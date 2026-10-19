@@ -37,7 +37,7 @@ var (
 	helperCallRe = regexp.MustCompile(`^(\w+)\("([a-z0-9_]+)"\)$`)
 
 	skipPermCheck = map[string]bool{"example": true}                   // 出厂演示模块
-	noRoutePerms  = map[string]bool{"bizdict": true, "bizqueue": true} // 纯数据 / 纯 worker 模块，不挂路由
+	noRoutePerms  = map[string]bool{"bizdict": true, "bizqueue": true, "bizalerts": true} // 纯数据 / 纯 worker 模块，不挂路由
 )
 
 type scan struct {
