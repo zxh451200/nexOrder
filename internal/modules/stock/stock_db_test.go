@@ -37,16 +37,29 @@ func testCtx() context.Context {
 
 func allScope() *datascope.Scope { return &datascope.Scope{All: true, UserID: 1} }
 
-// parallelDB 再开一个连接池指向 dbtest 刚建好的那个临时库，专门给并发用例用。
+// parallelDB 再开一个连接池指向**同一个**临时库，专门给并发用例用。
 //
-// 为什么不能直接用 dbtest.Open 的句柄：它把 MaxOpenConns 设成 1（建库/USE 必须单连接），
+// 为什么不能直接用 dbtest.Open 的句柄：它把连接数与建库流程绑在一起，
 // 一个连接跑 50 个 goroutine 会被连接池排成队，那是串行不是并发，
-// 用它做「不超卖」的断言等于什么也没测。这里按 dbtest 的同一个命名规则
-// （nexorder_test_<pid>）重开一个 20 连接的池，并显式把库名/搜索路径指到那个临时库。
-func parallelDB(t *testing.T) *gorm.DB {
+// 用它做「不超卖」的断言等于什么也没测。
+//
+// 库名必须由句柄自己回答（MySQL 的 DATABASE() / PostgreSQL 的 current_schema()），不能按命名规则猜：
+// dbtest 把临时库从 nexorder_test_<pid> 改成 nexorder_t_<pid>_<seq> 之后，这里按旧规则拼出来的库
+// 根本不存在，两个并发用例从此一直报「Unknown database」——「不超卖」这条主闸其实从那次改名起就没跑过。
+func parallelDB(t *testing.T, handle *gorm.DB) *gorm.DB {
 	t.Helper()
 	engine := dbtest.Engine()
-	name := fmt.Sprintf("nexorder_test_%d", os.Getpid())
+	probe := "SELECT DATABASE()"
+	if engine == "postgres" {
+		probe = "SELECT current_schema()"
+	}
+	var name string
+	if err := handle.Raw(probe).Scan(&name).Error; err != nil {
+		t.Fatalf("读不出当前临时库名: %v", err)
+	}
+	if name == "" {
+		t.Fatal("读出的临时库名是空串，并发用例无处可连")
+	}
 	var dialector gorm.Dialector
 	switch engine {
 	case "postgres":
@@ -231,7 +244,7 @@ func auditIn(t *testing.T, svc *Service, wh, goods idgen.ID, qtyMilli, costMicro
 // 最终余量与成功次数严格相等，并且任何时候都不出现负库存。
 func TestConcurrentDeductNeverOversells(t *testing.T) {
 	db := dbtest.Open(t)
-	pdb := parallelDB(t)
+	pdb := parallelDB(t, db)
 	svc := NewService(db)
 
 	goods := mkGoods(t, db, "G-CONC", "并发件", costMovingAvg, 0)
@@ -306,7 +319,7 @@ func TestConcurrentDeductNeverOversells(t *testing.T) {
 // 台账只能有一条行（upsert 不能被并发拆成两条），余量必须正好是 50 次之和。
 func TestConcurrentIncrementsCreateOneRow(t *testing.T) {
 	db := dbtest.Open(t)
-	pdb := parallelDB(t)
+	pdb := parallelDB(t, db)
 	svc := NewService(db)
 	goods := mkGoods(t, db, "G-CONC2", "并发件2", costMovingAvg, 0)
 	wh := mkWarehouse(t, db, "W-CONC2")

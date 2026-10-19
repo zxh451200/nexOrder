@@ -52,9 +52,9 @@ func lookupOrigin(t string) (originSpec, error) {
 	return sp, nil
 }
 
-// approvedStatuses 是「已经审核过、可以驱动库存」的上游状态。
+// approvedStatuses 是「已经审核过、可以驱动库存」的上游状态，即 docflow 的「已生效」名单。
 // 草稿与驳回的上游单不能生成库存单，否则未生效的业务就动了库存。
-var approvedStatuses = []string{docflow.StatusApproved, docflow.StatusPartDone, docflow.StatusDone}
+var approvedStatuses = docflow.EffectiveStatuses
 
 // openDocStatuses 是仍然占用额度的库存单据状态：这些状态的单已经或将会记账，
 // 生成时必须把它们的数量从剩余里扣掉，防止重复生成造成两次库存变化。

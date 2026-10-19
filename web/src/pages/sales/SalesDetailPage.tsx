@@ -9,12 +9,46 @@ import { DataTable, type Column } from '@/framework/components/DataTable'
 import { DictTag } from '@/framework/components/DictTag'
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
 import { Button } from '@/framework/ui/button'
-import { useSales, useSalesAction, type DocAction, type SalesItem } from './api'
+import { useSales, useSalesAction, useSalesReturnAction, type DocAction, type SalesItem, type SalesReturn } from './api'
 import { SalesFormDialog } from './SalesFormDialog'
 import { SalesReturnDialog } from './SalesReturnDialog'
 import { DocActionButtons } from '@/pages/_shared/DocActionButtons'
 import { fmtDate } from '@/pages/_shared/doc'
 import { moneyText, priceText, qtyText, rateText } from '@/pages/_shared/money'
+
+function ReturnRow({ ret }: { ret: SalesReturn }) {
+  const { t, i18n } = useTranslation()
+  const confirm = useConfirm()
+  const action = useSalesReturnAction(ret.id)
+  const run = async (a: DocAction) => {
+    const label = t(`sales.action.${a}`)
+    if (['reject', 'void', 'reverse', 'unapprove'].includes(a)) {
+      if (!(await confirm({ title: label, description: t('sales.confirm.action', { action: label }), destructive: true }))) return
+    }
+    try {
+      await action.mutateAsync(a)
+    } catch {
+      toast.error(t('common.operateFailed'))
+    }
+  }
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
+      <span className="num text-sm font-medium text-foreground">{ret.code}</span>
+      <span className="text-xs text-muted-foreground">{fmtDate(ret.docDate, i18n.language)}</span>
+      <DictTag dict="biz_doc_status" value={ret.status} />
+      <span className="text-xs text-muted-foreground">{ret.reason || '-'}</span>
+      <span className="num text-sm text-foreground">
+        {qtyText(ret.totalQtyMilli)} · {moneyText(ret.totalAmountCent, i18n.language)}
+      </span>
+      {/* 仓库与商品名都取后端 enrich 的结果，不显示裸 ID */}
+      <span className="text-xs text-muted-foreground">{ret.warehouseName || '-'}</span>
+      <span className="text-xs text-muted-foreground">
+        {(ret.items ?? []).map((it) => it.goodsName || it.goodsCode).filter(Boolean).join('，')}
+      </span>
+      <DocActionButtons ns="sales" actions={ret.actions} onRun={run} variant="icon" disabled={action.isPending} />
+    </li>
+  )
+}
 
 function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -144,22 +178,7 @@ export default function SalesDetailPage() {
         <section className="flex flex-col gap-2">
           <h2 className="border-b border-border pb-2 text-sm font-semibold text-foreground">{t('sales.returns.title')}</h2>
           <ul className="flex flex-col gap-2">
-            {(doc.returns ?? []).map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
-                <span className="num text-sm font-medium text-foreground">{r.code}</span>
-                <span className="text-xs text-muted-foreground">{fmtDate(r.docDate, i18n.language)}</span>
-                <DictTag dict="biz_doc_status" value={r.status} />
-                <span className="text-xs text-muted-foreground">{r.reason || '-'}</span>
-                <span className="num text-sm text-foreground">
-                  {qtyText(r.totalQtyMilli)} · {moneyText(r.totalAmountCent, i18n.language)}
-                </span>
-                {/* 仓库与商品名都取后端 enrich 的结果，不显示裸 ID */}
-                <span className="text-xs text-muted-foreground">{r.warehouseName || '-'}</span>
-                <span className="text-xs text-muted-foreground">
-                  {(r.items ?? []).map((it) => it.goodsName || it.goodsCode).filter(Boolean).join('，')}
-                </span>
-              </li>
-            ))}
+            {(doc.returns ?? []).map((r) => <ReturnRow key={r.id} ret={r} />)}
           </ul>
         </section>
       ) : null}

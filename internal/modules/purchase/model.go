@@ -143,10 +143,8 @@ var editableStatus = map[string]bool{
 	docflow.StatusDraft: true, docflow.StatusRejected: true,
 }
 
-// 可退货状态：只有审核通过之后的单据才有货可以退。
-var returnableStatus = map[string]bool{
-	docflow.StatusApproved: true, docflow.StatusPartDone: true, docflow.StatusDone: true,
-}
+// 可退货状态：只有审核通过之后的单据才有货可以退。名单就是「已生效」那三档，取 docflow 的那一份。
+var returnableStatus = docflow.StatusSet(docflow.EffectiveStatuses...)
 
 // 单据状态取值全部来自 internal/pkg/docflow（也就是字典 biz_doc_status 的全集），
 // 本包不许再抄一份字面量，否则状态机和字典就变成两个主人。

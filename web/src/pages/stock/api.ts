@@ -233,6 +233,34 @@ export interface UpstreamLine {
   generatedDocId: string
 }
 
+// ---- 对账（GET /stock/balance/check）----
+
+/** 一条「Σ流水 ≠ 台账」的偏差。后端只在有偏差时给行，空数组即全库一致。 */
+export interface BalanceDiff {
+  goodsId: string
+  warehouseId: string
+  batchId: string
+  ledgerSum: number
+  stockQty: number
+  diff: number
+}
+
+export interface BalanceCheckResult {
+  balanced: boolean
+  diffs: BalanceDiff[]
+}
+
+/**
+ * 可修改 / 可删除的状态：照抄后端 SaveStocktake 与 DeleteStocktakes 的入口判断
+ * （internal/modules/stock/stocktake.go）。
+ * 库存的 View 没有 editable 字段（sales/purchase 的 View 有），所以这里前端列一份
+ * 只为把按钮置灰；真正的判定仍在后端，越界会拿到 409。
+ */
+export const editableStatuses = ['draft', 'rejected']
+export const deletableStatuses = ['draft', 'rejected', 'voided']
+export const canEdit = (status: string) => editableStatuses.includes(status)
+export const canDelete = (status: string) => deletableStatuses.includes(status)
+
 const KEY = ['stock'] as const
 
 // ---- 单据 ----
@@ -338,6 +366,19 @@ export function useBalanceList(query: PageQuery) {
   })
 }
 
+/**
+ * 对账：GET /stock/balance/check（Σ流水 == 台账）。
+ * 全表扫描的自检，不该跟着列表每次翻页都跑，所以默认不启用，
+ * 由页面点「对账」时把 nonce 自增一次触发重新拉取。
+ */
+export function useBalanceCheck(enabled: boolean, nonce = 0) {
+  return useQuery({
+    queryKey: [...KEY, 'balance-check', nonce],
+    queryFn: () => api.get<BalanceCheckResult>('/stock/balance/check'),
+    enabled,
+  })
+}
+
 export function useLedgerList(query: PageQuery) {
   return useQuery({
     queryKey: [...KEY, 'ledger', query],
@@ -346,19 +387,21 @@ export function useLedgerList(query: PageQuery) {
   })
 }
 
-export function useBatchList(query: PageQuery) {
+export function useBatchList(query: PageQuery, enabled = true) {
   return useQuery({
     queryKey: [...KEY, 'batches', query],
     queryFn: () => api.get<Page<Batch>>('/stock/batches', query),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 
-export function useExpiringList(query: PageQuery) {
+export function useExpiringList(query: PageQuery, enabled = true) {
   return useQuery({
     queryKey: [...KEY, 'expiring', query],
     queryFn: () => api.get<Page<Batch>>('/stock/batches/expiring', query),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 

@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 
 	"nextorder--git/core/datascope"
+	"nextorder--git/internal/pkg/docflow"
 	"nextorder--git/pkg/idgen"
 )
 
@@ -45,21 +46,12 @@ func agingBucket(due *time.Time, asOf time.Time) string {
 }
 
 // openDirectionFamily 把四种方向归到两张往来表：应收侧（应收+预收）与应付侧（应付+预付）。
-func familyOf(direction string) string {
-	switch direction {
-	case "receivable", "advance_recv":
-		return "recv"
-	case "payable", "advance_pay":
-		return "pay"
-	}
-	return ""
-}
+// 归侧规则本体在 bill.go 的 recvFamily / payFamily 与 familyOf，这里不再重复一份。
 
 // agingSign 决定一笔余额在账龄表里算「欠我」还是「我欠」：
 // 应收/应付的余额是债权/债务，预收/预付是它的反向占用，所以符号相反。
 func agingSign(direction string) int64 {
-	switch direction {
-	case "advance_recv", "advance_pay":
+	if isAdvance(direction) {
 		return -1
 	}
 	return 1
@@ -77,7 +69,7 @@ func (s *Service) Aging(ctx context.Context, q ListQuery, sc *datascope.Scope) (
 	}
 	tx := s.db.WithContext(ctx).Model(&Bill{}).
 		Select("partner_id, direction, amount_cent, settled_cent, due_date").
-		Where("status IN ?", []string{"approved", "done", "partially_done"}).
+		Where("status IN ?", docflow.EffectiveStatuses).
 		Where("amount_cent <> settled_cent") // 已核销完的账单不进账龄
 	if q.Partner != 0 {
 		tx = tx.Where("partner_id = ?", int64(q.Partner))
@@ -166,9 +158,9 @@ func (r *AgingRowView) add(bucket string, cent int64) {
 func familyDirections(family string) []string {
 	switch family {
 	case "recv":
-		return []string{"receivable", "advance_recv"}
+		return recvFamily
 	case "pay":
-		return []string{"payable", "advance_pay"}
+		return payFamily
 	}
 	return nil
 }
@@ -333,32 +325,28 @@ type stmtSettle struct {
 // billDelta / payDelta：账单与收付款对「本方往来余额」的影响符号。
 // 应收、应付单增加余额；预收、预付与收付款冲减余额（红字账单 amount_cent 为负，自然反号）。
 func billDelta(direction string, amount int64) int64 {
-	switch direction {
-	case "advance_recv", "advance_pay":
+	if isAdvance(direction) {
 		return -amount
 	}
 	return amount
 }
 
 func payDelta(direction string, amount int64) int64 {
-	switch direction {
-	case "receivable", "payable":
-		return -amount
-	case "advance_recv", "advance_pay":
+	if isAdvance(direction) {
 		return amount
 	}
-	return amount
+	return -amount
 }
 
 func billSubject(d string) string {
 	switch d {
-	case "receivable":
+	case dirReceivable:
 		return "应收增加"
-	case "payable":
+	case dirPayable:
 		return "应付增加"
-	case "advance_recv":
+	case dirAdvanceRecv:
 		return "预收"
-	case "advance_pay":
+	case dirAdvancePay:
 		return "预付"
 	}
 	return d
@@ -366,13 +354,13 @@ func billSubject(d string) string {
 
 func paySubject(d string) string {
 	switch d {
-	case "receivable":
+	case dirReceivable:
 		return "收款"
-	case "payable":
+	case dirPayable:
 		return "付款"
-	case "advance_recv":
+	case dirAdvanceRecv:
 		return "预收款"
-	case "advance_pay":
+	case dirAdvancePay:
 		return "预付款"
 	}
 	return d
@@ -391,7 +379,7 @@ func (s *Service) statementBills(ctx context.Context, partner idgen.ID, dirs []s
 	tx := s.db.WithContext(ctx).Model(&Bill{}).
 		Select("code, doc_date, direction, amount_cent, settled_cent, remark").
 		Where("partner_id = ? AND direction IN ? AND status IN ?", int64(partner), dirs,
-			[]string{"approved", "done", "partially_done"})
+			docflow.EffectiveStatuses)
 	if from != nil {
 		tx = tx.Where("doc_date >= ?", *from)
 	}
@@ -407,7 +395,7 @@ func (s *Service) statementPayments(ctx context.Context, partner idgen.ID, dirs 
 	tx := s.db.WithContext(ctx).Model(&Payment{}).
 		Select("code, doc_date, direction, amount_cent, remark").
 		Where("partner_id = ? AND direction IN ? AND doc_date >= ? AND doc_date < ? AND status IN ?",
-			int64(partner), dirs, from, to.AddDate(0, 0, 1), []string{"approved", "done", "partially_done"})
+			int64(partner), dirs, from, to.AddDate(0, 0, 1), docflow.EffectiveStatuses)
 	var rows []stmtPayment
 	err := scoped(tx, sc, "owner_id").Order("doc_date ASC, id ASC").Find(&rows).Error
 	return rows, err
@@ -417,7 +405,7 @@ func (s *Service) statementPaymentsBefore(ctx context.Context, partner idgen.ID,
 	tx := s.db.WithContext(ctx).Model(&Payment{}).
 		Select("code, doc_date, direction, amount_cent, remark").
 		Where("partner_id = ? AND direction IN ? AND doc_date < ? AND status IN ?",
-			int64(partner), dirs, from, []string{"approved", "done", "partially_done"})
+			int64(partner), dirs, from, docflow.EffectiveStatuses)
 	var rows []stmtPayment
 	err := scoped(tx, sc, "owner_id").Find(&rows).Error
 	return rows, err
@@ -450,9 +438,10 @@ func (s *Service) statementSettles(ctx context.Context, partner idgen.ID, dirs [
 
 func (s *Service) unsettledByPartner(ctx context.Context, partner idgen.ID, dirs []string, sc *datascope.Scope) (int64, error) {
 	tx := s.db.WithContext(ctx).Model(&Bill{}).
-		Select("COALESCE(SUM((amount_cent - settled_cent) * CASE WHEN direction IN ('advance_recv','advance_pay') THEN -1 ELSE 1 END),0)").
+		Select("COALESCE(SUM((amount_cent - settled_cent) * CASE WHEN direction IN (?,?) THEN -1 ELSE 1 END),0)",
+			dirAdvanceRecv, dirAdvancePay).
 		Where("partner_id = ? AND direction IN ? AND status IN ?", int64(partner), dirs,
-			[]string{"approved", "done", "partially_done"})
+			docflow.EffectiveStatuses)
 	var sum int64
 	if err := scoped(tx, sc, "owner_id").Scan(&sum).Error; err != nil {
 		return 0, err

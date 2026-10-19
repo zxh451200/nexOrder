@@ -80,6 +80,8 @@ export interface PurchaseReturn {
   remark: string
   createdAt: string
   items: PurchaseReturnItem[]
+  /** 后端算出来的可用动作（退货单也能走审核链了：/purchase-returns/:id/<动作>）。 */
+  actions: string[]
 }
 
 export interface Purchase {
@@ -203,6 +205,16 @@ export function useCreatePurchaseReturn(id: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (data: ReturnForm) => api.post<PurchaseReturn>(`/purchases/${id}/returns`, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+/** 退货单自己的状态动作。草稿退货单进不了库存、也生不成红字应付，
+ *  所以它必须和订单一样能提交与审核。 */
+export function usePurchaseReturnAction(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (action: DocAction) => api.post<PurchaseReturn>(`/purchase-returns/${id}/${action}`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }

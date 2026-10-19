@@ -9,6 +9,7 @@ import (
 	"nextorder--git/core/datascope"
 	"nextorder--git/core/response"
 	"nextorder--git/internal/pkg/bizperiod"
+	"nextorder--git/internal/pkg/docflow"
 	"nextorder--git/pkg/idgen"
 )
 
@@ -170,7 +171,7 @@ func (s *Service) CreatePayment(ctx context.Context, ac Actor, f PaymentForm) (*
 	}
 	m := Payment{
 		DocDate:         docDate,
-		Status:          "draft",
+		Status:          docflow.StatusDraft,
 		OwnerID:         ac.UserID,
 		DeptID:          idgen.ID(s.deptID(ctx, ac.UserID)),
 		Period:          bizperiod.Key(docDate),
@@ -201,7 +202,7 @@ func (s *Service) UpdatePayment(ctx context.Context, ac Actor, id idgen.ID, f Pa
 	if err != nil {
 		return nil, err
 	}
-	if cur.Status != "draft" {
+	if cur.Status != docflow.StatusDraft {
 		return nil, conflict("只有草稿收付款单可以修改，当前状态 " + cur.Status)
 	}
 	if err := checkDirection(f.Direction); err != nil {
@@ -264,7 +265,7 @@ func (s *Service) DeletePayments(ctx context.Context, ac Actor, ids []idgen.ID) 
 		if err := s.ensureOpen(ctx, rows[i].DocDate); err != nil {
 			return err
 		}
-		if rows[i].Status != "draft" {
+		if rows[i].Status != docflow.StatusDraft {
 			return conflict("收付款单 " + rows[i].Code + " 不是草稿，不能删除")
 		}
 		if sums[rows[i].ID] != 0 {

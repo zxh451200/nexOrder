@@ -1,0 +1,163 @@
+{
+  "report": {
+    "group": "报表",
+    "menu": "报表",
+    "description": "按白名单数据集配置并运行报表，结果可按数据范围统计后导出",
+    "formDescription": "维度、度量与过滤列只能从数据集目录里选，保存时后端会编译校验",
+    "pickDatasetFirst": "先选择数据集，再配置分组与度量",
+    "unscoped": "不裁剪范围",
+    "yes": "是",
+    "no": "否",
+    "enabledOn": "已启用",
+    "enabledOff": "已停用",
+    "empty": "暂无报表定义",
+    "emptyResult": "没有符合条件的数据",
+    "emptyOption": "没有可选项",
+    "searchPlaceholder": "搜索报表名称或编码",
+    "total": "合计",
+    "truncated": "结果已截断：只返回前 {{limit}} 行，合计仍是整表合计",
+    "scopeApplied": "已按当前账号的数据范围统计",
+    "scopeNotSupported": "该数据集是快照表，无法按数据范围裁剪",
+    "scopeNone": "当前账号不受数据范围限制，统计全部单据",
+    "rowCount": "共 {{n}} 行",
+    "exportQueued": "导出任务已排队（任务号 {{id}}），完成后可在「导出中心」下载",
+    "section": {
+      "basic": "基本信息",
+      "fields": "分组与度量",
+      "fieldsHint": "勾选的项按选择顺序出列，度量至少一个",
+      "filters": "过滤条件"
+    },
+    "field": {
+      "name": "报表名称",
+      "code": "报表编码",
+      "dataset": "数据集",
+      "groupBy": "分组列",
+      "metrics": "度量",
+      "filters": "过滤条件",
+      "chart": "展示方式",
+      "shared": "共享给他人",
+      "enabled": "启用",
+      "remark": "备注",
+      "ownerName": "创建人",
+      "updatedAt": "更新时间",
+      "limit": "最多行数",
+      "filterField": "过滤字段",
+      "op": "条件",
+      "filterValue": "值"
+    },
+    "action": {
+      "add": "新建报表",
+      "edit": "编辑报表",
+      "back": "返回列表",
+      "rerun": "重新运行",
+      "export": "导出",
+      "addFilter": "添加过滤条件"
+    },
+    "btn": {
+      "run": "运行",
+      "detail": "查看结果"
+    },
+    "placeholder": {
+      "codeAuto": "留空自动生成",
+      "value": "输入一个值",
+      "multiValue": "多个值用英文逗号分隔",
+      "range": "输入两个值，用英文逗号分隔",
+      "lookupUnavailable": "该字段暂没有候选列表（只有名称解析不了的 ID 才需要手工粘贴）"
+    },
+    "error": {
+      "nameRequired": "请填写报表名称",
+      "datasetRequired": "请选择数据集",
+      "codePattern": "报表编码只能使用字母、数字、下划线与短横线",
+      "metricRequired": "至少选择一个度量",
+      "filterIncomplete": "过滤条件没填完整：请按操作符要求给足值"
+    },
+    "suffix": {
+      "name": "{{label}}名称",
+      "code": "{{label}}编码"
+    },
+    "hint": {
+      "noFilter": "未设置过滤条件，统计该数据集的全部数据"
+    },
+    "op": {
+      "eq": "等于",
+      "ne": "不等于",
+      "gt": "大于",
+      "gte": "大于等于",
+      "lt": "小于",
+      "lte": "小于等于",
+      "between": "介于",
+      "in": "属于",
+      "nin": "不属于"
+    },
+    "dataset": {
+      "sales_summary": "销售汇总",
+      "purchase_summary": "采购汇总",
+      "stock_balance": "库存结存",
+      "stock_ledger_flow": "出入库流水",
+      "bill_aging": "往来账龄",
+      "sales_return_summary": "销售退货汇总",
+      "purchase_return_summary": "采购退货汇总"
+    },
+    "dim": {
+      "customer": "客户",
+      "supplier": "供应商",
+      "partner": "往来单位",
+      "warehouse": "仓库",
+      "goods": "商品",
+      "batch": "批次",
+      "batchNo": "批次号",
+      "owner": "经办人",
+      "dept": "部门",
+      "status": "状态",
+      "period": "期间",
+      "docMonth": "单据月份",
+      "docDay": "单据日期",
+      "flowMonth": "流水月份",
+      "flowDay": "流水日期",
+      "dueMonth": "到期月份",
+      "agingBucket": "账龄分档",
+      "uom": "计量单位",
+      "currency": "币种",
+      "docType": "单据类型",
+      "originDocType": "来源单据类型",
+      "direction": "方向",
+      "returnReason": "退货原因"
+    },
+    "metric": {
+      "amount": "金额",
+      "tax": "税额",
+      "discount": "优惠金额",
+      "gross": "价税合计",
+      "qty": "数量",
+      "delivered": "已发货数量",
+      "received": "已收货数量",
+      "inQty": "入库数量",
+      "outQty": "出库数量",
+      "netQty": "净变动数量",
+      "stockValue": "库存金额",
+      "skuCount": "商品种数",
+      "docCount": "单据数",
+      "lineCount": "明细行数",
+      "flowCount": "流水笔数",
+      "billCount": "单据笔数",
+      "overdueCount": "逾期笔数",
+      "open": "未核销余额",
+      "settled": "已核销金额"
+    },
+    "filter": {
+      "docDate": "单据日期",
+      "dueDate": "到期日期",
+      "createdAt": "发生时间",
+      "period": "期间",
+      "status": "状态",
+      "settledStatus": "结算状态",
+      "lineAmount": "行金额",
+      "qty": "数量",
+      "doc": "单据"
+    },
+    "chart": {
+      "needBoth": "这个报表没有「维度 + 度量」的组合，画不出图：请在定义里选一个分组列和一个度量列。",
+      "firstPairHint": "图表固定用第一个分组列与第一个度量：换组合请在定义里调整分组/度量后重新运行。"
+    }
+  }
+}

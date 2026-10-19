@@ -109,6 +109,7 @@ func toReturnView(m *PurchaseReturn) ReturnView {
 		ID: m.ID, Code: m.Code, DocDate: m.DocDate, Status: m.Status, Reason: m.Reason,
 		OriginDocID: m.OriginDocID, TotalQtyMilli: m.TotalQtyMilli, TotalAmountCent: m.TotalAmountCent,
 		WarehouseID: m.WarehouseID, Remark: m.Remark, CreatedAt: m.CreatedAt,
+		Actions: actionsOf(m.Status),
 	}
 }
 
@@ -720,6 +721,32 @@ func (s *Service) Action(ctx context.Context, id idgen.ID, action docflow.Action
 		return nil, err
 	}
 	return s.Get(ctx, id)
+}
+
+// ReturnAction 推进退货单自己的状态（提交/审核/驳回/反审核/作废/红冲）。
+//
+// 与销售侧同一个缺口：退货单建出来是 draft，而库存的「已生效」名单不认 draft，
+// 「采购退货 → 退货出库」这条路由此走不通（internal/chain 全链路测试暴露）。
+// 状态推进只走 docflow.Apply；可见范围用 scopedDocs 裁剪（两张表同构）。
+func (s *Service) ReturnAction(ctx context.Context, sc *datascope.Scope, id idgen.ID, action docflow.Action) (*ReturnView, error) {
+	var m PurchaseReturn
+	tx := scopedDocs(s.db.WithContext(ctx).Model(&PurchaseReturn{}), sc, "owner_id", "dept_id")
+	if err := tx.Where("id = ?", int64(id)).First(&m).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, response.NotFound("error.not_found")
+		}
+		return nil, err
+	}
+	if _, err := docflow.Apply(ctx, s.db, s.guard, &PurchaseReturn{}, int64(id), m.Status, action,
+		docflow.Options{TenantID: int64(m.TenantID), DocDate: m.DocDate}); err != nil {
+		return nil, err
+	}
+	var after PurchaseReturn
+	if err := s.db.WithContext(ctx).First(&after, "id = ?", int64(id)).Error; err != nil {
+		return nil, err
+	}
+	v := toReturnView(&after)
+	return &v, nil
 }
 
 // CreateReturn 从原单按「剩余可退数量」生成一张采购退货单，并把数量累加回原单行。

@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	"gorm.io/gorm"
@@ -123,31 +124,61 @@ func (s *Service) Reopen(ctx context.Context, tenantID int64, period string) err
 }
 
 // List 返回租户全部期间，按 period 升序。
+//
+// 本期还没有任何记录时也要把它列出来（状态按「未结账」）：新建账套第一次结账前
+// biz_period 是空表，如果这里如实返回空列表，界面就没有任何可结账的行——
+// 第一个月永远结不了账。这与 EnsureOpen「没有行 = 未结账」的口径是同一条。
 func (s *Service) List(ctx context.Context, tenantID int64) ([]Row, error) {
 	var rows []periodRow
 	if err := s.db.WithContext(ctx).Where("tenant_id = ?", tenantID).Order("period ASC").Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("bizperiod: 查期间列表失败: %w", err)
 	}
 	out := make([]Row, len(rows))
+	hasCurrent := false
+	cur := Key(time.Now())
 	for i, r := range rows {
 		out[i] = Row{Period: r.Period, Status: r.Status, ClosedBy: r.ClosedBy, ClosedAt: r.ClosedAt}
+		if r.Period == cur {
+			hasCurrent = true
+		}
+	}
+	if !hasCurrent {
+		out = append(out, Row{Period: cur, Status: StatusOpen})
+		sort.Slice(out, func(i, j int) bool { return out[i].Period < out[j].Period })
 	}
 	return out, nil
 }
 
 // OpenPeriod 返回最早的未结账期间，供页面顶部的「当前开账期间」横幅用。
+//
+// 一条 open 行都没有时回落为本期（Key(now)），前提是本期没有已结账记录：
+//   - 新建账套 biz_period 是空表，EnsureOpen 把「没有行」当成未结账，这里必须同口径，
+//     否则横幅显示空、而单据其实可以写，两个界面各说各话；
+//   - 本期已经结账时不能再谎报「开账」，返回空串让前端显示「—」。
 func (s *Service) OpenPeriod(ctx context.Context, tenantID int64) (string, error) {
 	var row periodRow
 	err := s.db.WithContext(ctx).
 		Where("tenant_id = ? AND status = ?", tenantID, StatusOpen).
 		Order("period ASC").First(&row).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return "", nil
+	if err == nil {
+		return row.Period, nil
 	}
-	if err != nil {
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return "", fmt.Errorf("bizperiod: 查开账期间失败: %w", err)
 	}
-	return row.Period, nil
+	cur := Key(time.Now())
+	var present periodRow
+	err = s.db.WithContext(ctx).Where("tenant_id = ? AND period = ?", tenantID, cur).First(&present).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return cur, nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("bizperiod: 查本期期间失败: %w", err)
+	}
+	if present.Status == StatusOpen {
+		return cur, nil
+	}
+	return "", nil
 }
 
 // Row 是对外返回的期间视图。

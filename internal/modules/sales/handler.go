@@ -202,6 +202,29 @@ func (h *Handler) Action(action string) gin.HandlerFunc {
 	}
 }
 
+// ReturnAction POST /sales-returns/:id/<action>
+// 退货单的状态推进。权限码沿用订单那一组（sales:approve 等）：
+// 「谁能审核退货」与「谁能审核订单」在企业的角色划分里本来就是同一个人。
+func (h *Handler) ReturnAction(action string) gin.HandlerFunc {
+	act, known := actionMap[action]
+	return func(c *gin.Context) {
+		if !known {
+			response.Fail(c, response.BadRequest("error.bad_request"))
+			return
+		}
+		id, ok := paramID(c)
+		if !ok {
+			return
+		}
+		sc, ok := h.scope(c)
+		if !ok {
+			return
+		}
+		v, err := h.svc.ReturnAction(c.Request.Context(), sc, id, act)
+		respond(c, v, err)
+	}
+}
+
 // CreateReturn POST /saleses/:id/returns
 func (h *Handler) CreateReturn(c *gin.Context) {
 	id, ok := paramID(c)

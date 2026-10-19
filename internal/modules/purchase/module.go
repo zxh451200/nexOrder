@@ -81,4 +81,15 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 			r.POST(base+"/:id/"+name, chain...)
 		}
 	}
+
+	// 退货单的状态动作（与销售侧对称）。少了这一段，退货单永远停在 draft，
+	// 而库存只认已生效单据做上游，「采购退货 → 退货出库」就断在这里。
+	for _, name := range []string{"submit", "approve", "reject", "unapprove", "void", "reverse"} {
+		code := perm(name)
+		chain := []gin.HandlerFunc{core.Perm(code), audit("purchase", "return:"+name), h.ReturnAction(name)}
+		if name == "submit" || name == "approve" {
+			chain = append([]gin.HandlerFunc{throttle}, chain...)
+		}
+		r.POST("/purchase-returns/:id/"+name, chain...)
+	}
 }

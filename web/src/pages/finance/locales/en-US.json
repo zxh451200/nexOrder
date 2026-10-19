@@ -6,7 +6,14 @@
     "empty": "No data yet",
     "action": {
       "add": "Add finance",
-      "edit": "Edit finance"
+      "edit": "Edit finance",
+      "submit": "Submit",
+      "approve": "Approve",
+      "reject": "Reject",
+      "unapprove": "Unapprove",
+      "finish": "Complete",
+      "void": "Void",
+      "reverse": "Reverse"
     },
     "field": {
       "code": "Code",
@@ -16,10 +23,192 @@
       "dueDate": "Due Date",
       "ownerId": "Owner Id",
       "status": "Status",
-      "remark": "Remark"
+      "remark": "Remark",
+      "docDate": "Document Date",
+      "period": "Period",
+      "partnerName": "Partner",
+      "currency": "Currency",
+      "amountCent": "Amount",
+      "totalAmountCent": "Total (tax incl.)",
+      "settledCent": "Settled",
+      "balanceCent": "Open Balance",
+      "remainingCent": "Available",
+      "method": "Method",
+      "account": "Account",
+      "ownerName": "Owner",
+      "lineNo": "Line",
+      "qtyMilli": "Quantity",
+      "uom": "Unit",
+      "amountLabel": "Amount",
+      "discountCent": "Discount",
+      "taxCent": "Tax",
+      "totalCent": "Net + Tax",
+      "isOpening": "Opening Balance",
+      "originCode": "Source Document",
+      "settleDate": "Settlement Date",
+      "settleType": "Settlement Type",
+      "billACode": "Bill A",
+      "billBCode": "Bill B",
+      "paymentCode": "Receipt / Payment"
     },
     "validation": {
-      "codeRequired": "Code is required"
+      "codeRequired": "Code is required",
+      "amountNonZero": "Amount cannot be zero",
+      "amountPositive": "Amount must be greater than zero",
+      "amountRequired": "Amount is required",
+      "directionRequired": "Direction is required",
+      "docDateRequired": "Document date is required",
+      "methodRequired": "Payment method is required",
+      "partnerRequired": "Partner is required"
+    },
+    "group": "Finance",
+    "billMenu": "Partner Bills",
+    "paymentMenu": "Receipts & Payments",
+    "settleMenu": "Settlements",
+    "agingMenu": "Aging",
+    "statementMenu": "Account Statement",
+    "periodMenu": "Accounting Periods",
+    "billDescription": "Create, approve and settle receivable and payable bills",
+    "paymentDescription": "Record and approve receipts and payments",
+    "settleDescription": "Match bills against payments; a reversal writes a negative settlement row and keeps the original",
+    "agingDescription": "Outstanding partner balances as of {{asOf}}, bucketed by due date",
+    "statementDescription": "Movements, closing balance and unsettled amount for one partner over a period",
+    "periodDescription": "Current open period: {{period}}. Documents in a closed period can no longer change status",
+    "searchBillPlaceholder": "Search bill number or remark",
+    "searchPaymentPlaceholder": "Search receipt number or remark",
+    "billEmpty": "No bills",
+    "paymentEmpty": "No receipts or payments",
+    "settleEmpty": "No settlements",
+    "yes": "Yes",
+    "btn": {
+      "submit": "Submit",
+      "approve": "Approve",
+      "reject": "Reject",
+      "unapprove": "Unapprove",
+      "void": "Void",
+      "reverse": "Reverse",
+      "close": "Close Period",
+      "reopen": "Reopen Period",
+      "detail": "View"
+    },
+    "confirm": {
+      "action": "Are you sure you want to \"{{action}}\" {{code}}?"
+    },
+    "family": {
+      "label": "Side",
+      "recv": "Receivable side (incl. advances)",
+      "pay": "Payable side (incl. prepayments)"
+    },
+    "direction": {
+      "receivable": "Receivable",
+      "payable": "Payable",
+      "advance_recv": "Advance received",
+      "advance_pay": "Advance paid"
+    },
+    "bill": {
+      "add": "New Bill",
+      "edit": "Edit Bill",
+      "deleteConfirm": "Delete the selected bills? Settled bills cannot be deleted; reverse the settlement first.",
+      "periodHint": "The period follows the document date automatically"
+    },
+    "billDetail": {
+      "title": "Bill Detail",
+      "items": "Lines",
+      "settles": "Settlements",
+      "loadFailed": "Failed to load the bill"
+    },
+    "payment": {
+      "add": "New Receipt / Payment",
+      "edit": "Edit Receipt / Payment",
+      "deleteConfirm": "Delete the selected receipts? Settled ones cannot be deleted; reverse the settlement first.",
+      "settledHint": "The settled amount cannot exceed the receipt amount"
+    },
+    "paymentDetail": {
+      "title": "Receipt / Payment Detail",
+      "settles": "Settlements",
+      "loadFailed": "Failed to load the receipt"
+    },
+    "generate": {
+      "entry": "Generate Bills",
+      "submit": "Generate",
+      "resultTitle": "Generation Result",
+      "created": "Created",
+      "skipped": "Already generated",
+      "rejected": "Rejected",
+      "done": "{{n}} bills created",
+      "pickDocs": "Select documents to bill",
+      "docTypeLabel": "Source type",
+      "none": "No documents available",
+      "empty": "No data",
+      "noSourceApi": "Return documents have no candidate-list API yet; copy the number from the return page and generate from it.",
+      "types": {
+        "sales_out": "Sales delivery",
+        "purchase_in": "Purchase receipt",
+        "sales_return": "Sales return",
+        "purchase_return": "Purchase return"
+      }
+    },
+    "items": {
+      "empty": "No lines"
+    },
+    "settle": {
+      "add": "New Settlement",
+      "amountRequired": "Enter the settlement amount",
+      "pickBill": "Select a bill",
+      "pickPayment": "Select a receipt",
+      "reverse": "Reverse",
+      "reverseConfirm": "A reversal writes a negative settlement row and keeps the original. Continue?",
+      "ruleHint": "A settlement cannot exceed the bill balance; advances can only offset the same side."
+    },
+    "aging": {
+      "asOf": "As of",
+      "notDue": "Not due",
+      "d1To30": "1-30 days",
+      "d31To60": "31-60 days",
+      "d61To90": "61-90 days",
+      "over90": "Over 90 days",
+      "total": "Total",
+      "billCount": "Bills",
+      "notDueHint": "Includes bills without a due date",
+      "billCountHint": "{{n}} open bills",
+      "empty": "No aging data"
+    },
+    "statement": {
+      "pickPartner": "Select a partner",
+      "pickPartnerHint": "Select a partner to build the statement",
+      "opening": "Opening Balance",
+      "billNet": "Net Bills",
+      "payNet": "Net Receipts",
+      "closing": "Closing Balance",
+      "unsettled": "Unsettled",
+      "unsettledHint": "Not the same as the closing balance",
+      "billHint": "Receivables and payables add to the balance",
+      "payHint": "Receipts and payments reduce it",
+      "subject": "Description",
+      "kind": "Type",
+      "in": "In",
+      "out": "Out",
+      "balance": "Balance",
+      "empty": "No movements in this period",
+      "loadFailed": "Failed to load the statement",
+      "kindName": {
+        "bill": "Bill",
+        "payment": "Receipt / Payment",
+        "settle": "Settlement"
+      }
+    },
+    "period": {
+      "close": "Close",
+      "closeTitle": "Close {{period}}",
+      "closeHint": "After closing, documents in this period can no longer be submitted, approved or billed. Reopening requires a separate permission.",
+      "closed": "{{period}} closed",
+      "reopen": "Reopen",
+      "reopenConfirm": "Reopening unlocks the data of {{period}}. Continue?",
+      "reopened": "{{period}} reopened",
+      "closedBy": "Closed By",
+      "closedAt": "Closed At",
+      "remarkPlaceholder": "Closing note (optional)",
+      "empty": "No periods"
     }
   }
 }

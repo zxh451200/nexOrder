@@ -1,25 +1,157 @@
 {
   "stock": {
-    "menu": "Stock",
+    "menu": "库存",
     "description": "管理Stock",
     "searchPlaceholder": "搜索关键字",
     "empty": "暂无数据",
     "action": {
       "add": "新增Stock",
-      "edit": "编辑Stock"
+      "edit": "编辑Stock",
+      "view": "查看",
+      "submit": "提交审核",
+      "approve": "审核",
+      "reject": "驳回",
+      "unapprove": "反审核",
+      "finish": "完成",
+      "void": "作废",
+      "reverse": "红冲"
     },
     "field": {
-      "code": "Code",
-      "docType": "Doc Type",
-      "docDate": "Doc Date",
-      "warehouseId": "Warehouse Id",
-      "partnerId": "Partner Id",
-      "ownerId": "Owner Id",
-      "status": "Status",
-      "remark": "Remark"
+      "code": "单号",
+      "docType": "单据类型",
+      "docDate": "单据日期",
+      "warehouseId": "仓库",
+      "partnerId": "往来单位",
+      "ownerId": "负责人",
+      "status": "状态",
+      "remark": "备注",
+      "docCode": "单据号",
+      "warehouse": "仓库",
+      "targetWarehouse": "目标仓库",
+      "partner": "往来单位",
+      "owner": "负责人",
+      "origin": "来源单据",
+      "goods": "商品",
+      "batch": "批次",
+      "batchNo": "批次号",
+      "serials": "序列号",
+      "serialsAtAudit": "审核时补录序列号",
+      "sn": "序列号",
+      "qty": "数量",
+      "totalQty": "总数量",
+      "amount": "金额",
+      "totalAmount": "总金额",
+      "unitPrice": "单价",
+      "unitCost": "单位成本",
+      "avgCost": "平均成本",
+      "book": "账面数量",
+      "actual": "实盘数量",
+      "diff": "差异数量",
+      "beforeQty": "变动前数量",
+      "afterQty": "变动后数量",
+      "qtyChange": "变动数量",
+      "prodDate": "生产日期",
+      "expireDate": "到期日期",
+      "period": "所属期间",
+      "from": "起始日期",
+      "to": "截止日期",
+      "createdAt": "创建时间",
+      "updatedAt": "更新时间"
     },
     "validation": {
-      "codeRequired": "Code不能为空"
+      "codeRequired": "Code不能为空",
+      "dateRequired": "请选择业务日期",
+      "warehouseRequired": "请选择仓库",
+      "targetRequired": "调拨单必须选择目标仓库",
+      "goodsRequired": "请为每行选择商品",
+      "itemsRequired": "至少填写一行明细",
+      "qtyNonZero": "数量不能为 0",
+      "actualNonNegative": "实盘数量不能是负数"
+    },
+    "dir": "库存",
+    "docMenu": "库存单据",
+    "docDescription": "出入库、调拨、盘盈盘亏与其他单据的录入与审核",
+    "balanceMenu": "库存结存",
+    "balanceDescription": "按仓库与货位查看各商品的即时结存数量与成本",
+    "balanceSearchPlaceholder": "搜索商品编码或名称",
+    "ledgerMenu": "出入库流水",
+    "ledgerDescription": "每一笔数量变动的来源单据、变动前后与成本口径",
+    "stocktakeMenu": "库存盘点",
+    "stocktakeDescription": "盘点单的录入、审核与盈亏调整",
+    "batchMenu": "批次与保质期",
+    "batchDescription": "按批次查看在库数量、生产日期与到期预警",
+    "batchSearchPlaceholder": "搜索批次号或商品",
+    "serialMenu": "序列号",
+    "serialDescription": "按序列号追踪在库、已售出与已退回状态",
+    "serialSearchPlaceholder": "搜索序列号",
+    "confirm": {
+      "action": "确定要「{{action}}」这张单据吗？审核后数量与成本会记入库存台账。"
+    },
+    "docType": {
+      "purchase_in": "采购入库",
+      "sales_out": "销售出库",
+      "transfer": "仓库调拨",
+      "other_in": "其他入库",
+      "other_out": "其他出库",
+      "loss": "盘亏",
+      "gain": "盘盈",
+      "opening": "期初建账"
+    },
+    "detail": {
+      "section": {
+        "head": "单据信息",
+        "items": "明细行"
+      },
+      "items": {
+        "inboundHint": "入库明细请填写数量与成本，审核后按计价方法形成成本层。",
+        "outboundHint": "出库明细的数量不能超过可用库存，成本由后端按计价方法计算。"
+      },
+      "lineNo": "行号",
+      "addLine": "添加明细行",
+      "actions": "可执行操作",
+      "noActions": "当前状态没有可执行的操作",
+      "costNote": "金额与成本由后端计算，页面只做显示换算。",
+      "newHint": "填写单据信息与明细后保存为草稿，再提交审核。",
+      "savedTotals": "保存后的合计以后端返回为准"
+    },
+    "balance": {
+      "checkTitle": "台账对账",
+      "checkHint": "对账比较「库存结存表」与「出入库流水累计」，两者不平说明有单据未正确记账。",
+      "checkRun": "立即对账",
+      "checkAgain": "重新对账",
+      "balanced": "对账平衡",
+      "unbalanced": "对账不平：以下商品的结存与流水累计不一致",
+      "ledgerSum": "流水累计",
+      "stockQty": "账面结存",
+      "onlyWithQty": "只显示有库存的商品"
+    },
+    "batch": {
+      "tabs": "批次视图",
+      "tabAll": "全部批次",
+      "tabExpiring": "近效期预警",
+      "daysLeft": "剩余天数",
+      "warningDays": "预警天数",
+      "warning": "临期",
+      "expired": "已过期",
+      "normal": "正常",
+      "noExpiry": "未设保质期",
+      "emptyExpiring": "没有临期或过期的批次"
+    },
+    "serial": {
+      "sn": "序列号",
+      "srcDoc": "来源单据",
+      "drafting": "草稿单据暂不占用序列号"
+    },
+    "stocktake": {
+      "section": {
+        "lines": "盘点明细"
+      },
+      "counted": "已录入实盘数量",
+      "diffLines": "差异行数",
+      "diffAmount": "差异金额",
+      "amountNote": "盈亏金额按后端算出的成本口径统计，页面不参与计算。",
+      "actualHint": "实盘数量留空表示不调整该行。",
+      "newHint": "先选择仓库生成盘点明细，再逐行填写实盘数量。"
     }
   }
 }

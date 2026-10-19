@@ -1,0 +1,112 @@
+package docprint
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// 这一组测试守的是「PDF 真的生成出来了」这件事本身：
+// 解析、校验、格式化都已有单测，但它们全绿也不代表 gopdf 能把中文画进一个合法 PDF 里。
+// 字体是这条链路的硬门槛（gopdf 只吃 TTF），所以用例分两种：
+//   - 有字体：断言产出的字节是合法 PDF；
+//   - 没字体：断言报错可读（而不是静默出方块或 panic）。
+
+// testFont 找一份可用的中文 TTF。找不到就 skip —— skip 不等于通过，消息里写明跑法。
+func testFont(t *testing.T) string {
+	t.Helper()
+	cands := []string{}
+	if p := strings.TrimSpace(os.Getenv(EnvFont)); p != "" {
+		cands = append(cands, p)
+	}
+	// 本机已知的一份 OFL 字体（字体文件不进仓库，见 font.go 的说明）。
+	cands = append(cands, `D:\home\work\data\nexfonts\NotoSansSC-VF.ttf`)
+	for _, p := range cands {
+		if ok, _ := usableTTF(p); ok {
+			return p
+		}
+	}
+	t.Skipf("没有可用的中文 TTF：把 %s 指向一个 .ttf 后再跑（跳过不等于通过）", EnvFont)
+	return ""
+}
+
+func billSpec() *Spec {
+	return &Spec{
+		DocType: "bill", Title: "往来账单", PageW: 210, PageH: 297,
+		HeaderText: "NexOrder 进销存", FooterText: "内部单据，请妥善保管",
+		Elements: []Element{
+			{Key: "code", X: 15, Y: 40, W: 90, H: 8, Source: "main.code", FontSize: 12, Bold: true},
+			{Key: "partner", X: 15, Y: 52, W: 120, H: 8, Source: "main.partner_name"},
+			{Key: "amount", X: 15, Y: 64, W: 80, H: 8, Source: "main.total_amount", Format: "money"},
+			{Key: "date", X: 120, Y: 52, W: 60, H: 8, Source: "main.doc_date", Format: "date"},
+		},
+	}
+}
+
+func billDoc() *Doc {
+	return &Doc{DocType: "bill", Title: "往来账单",
+		Main: map[string]Value{
+			"code":         textValue("BILL-2026-0001"),
+			// 中文必须走真实字形：这一行是「字体没配好就会出方块」的探测器
+			"partner_name": textValue("杭州测试客户有限公司"),
+			"total_amount": moneyValue(56500),
+			"doc_date":     dateValue(mustDate("2026-10-19")),
+		}}
+}
+
+func TestRenderProducesValidPDF(t *testing.T) {
+	r := NewRenderer(testFont(t))
+	out, err := r.Render(billSpec(), billDoc())
+	if err != nil {
+		t.Fatalf("渲染失败: %v", err)
+	}
+	if len(out) < 1000 {
+		t.Fatalf("PDF 只有 %d 字节，连一个页面对象都装不下", len(out))
+	}
+	if !bytes.HasPrefix(out, []byte("%PDF-")) {
+		t.Fatalf("产出不是 PDF（前 16 字节=%q）", out[:min(16, len(out))])
+	}
+	if !bytes.Contains(out, []byte("%%EOF")) {
+		t.Errorf("PDF 缺少结尾标记 %q：文件被截断了", "%%EOF")
+	}
+	// 嵌入字体后对象流会显著变大；这里只做一个下界，防止「字体加载被跳过、退回内置 Helvetica」。
+	if len(out) < 20_000 {
+		t.Errorf("PDF 只有 %d 字节，疑似没有嵌入中文字体（内置字体没有 CJK 字形）", len(out))
+	}
+}
+
+// 负控制：给一个不是 TTF 的文件，必须报出可读错误（含 gopdf 的限制说明），
+// 而不是 panic 或产出一份打不开的 PDF。
+func TestRenderRejectsNonTTFFont(t *testing.T) {
+	bad := filepath.Join(t.TempDir(), "not-a-font.ttf")
+	if err := os.WriteFile(bad, []byte("this is not a truetype font"), 0o600); err != nil {
+		t.Fatalf("写临时字体失败: %v", err)
+	}
+	out, err := NewRenderer(bad).Render(billSpec(), billDoc())
+	if err == nil {
+		t.Fatalf("非 TTF 字体竟然渲染成功，产出 %d 字节", len(out))
+	}
+	if !strings.Contains(err.Error(), "TrueType") && !strings.Contains(err.Error(), "ttf") {
+		t.Errorf("错误信息没有说明字体格式限制，排查时帮不上忙: %v", err)
+	}
+}
+
+// 单据类型不在可打印清单里时必须直接拒绝：前端传错类型时不能生成一份空白的「单据」。
+func TestRenderRejectsUnknownDocType(t *testing.T) {
+	spec := billSpec()
+	spec.DocType = "no_such_doc"
+	if _, err := NewRenderer(testFont(t)).Render(spec, billDoc()); err == nil {
+		t.Fatal("未知单据类型竟然渲染成功")
+	}
+}
+
+func mustDate(s string) (out time.Time) {
+	t, err := time.Parse("2006-01-02", s)
+	if err != nil {
+		panic(err)
+	}
+	return t
+}

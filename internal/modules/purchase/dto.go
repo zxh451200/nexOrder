@@ -96,6 +96,9 @@ type ReturnView struct {
 	Remark          string           `json:"remark"`
 	CreatedAt       time.Time        `json:"createdAt"`
 	Items           []ReturnItemView `json:"items,omitempty"`
+	// Actions 与其它单据一样，是 docflow.Allowed(status) 的结果：退货单现在也能自己走审核链
+	// （POST /purchase-returns/:id/<动作>），前端照旧只渲染后端给的按钮，不自己抄一份状态机。
+	Actions []string `json:"actions"`
 }
 
 // ReturnItemView 是退货明细行；originLineId 指回原采购行。

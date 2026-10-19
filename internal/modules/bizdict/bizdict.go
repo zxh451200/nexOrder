@@ -54,6 +54,23 @@ type Group struct {
 	Items      []Item
 }
 
+// Values 返回某类字典的取值（顺序即 sort）。生产代码不用它，只有各模块的「字典同步测试」用它：
+// 往来方向、收付方式、核销类型、审批方式这些取值在业务包里各有一份判定集合，
+// 字典是给人看的那一张脸；两边没有闸门的话，谁改了哪一边都不会有人知道，
+// 最后就是「下拉里能选到、后端报取值非法」这种线上才暴露的分叉。
+func Values(code string) []string {
+	for _, g := range spec {
+		if g.Code == code {
+			out := make([]string, 0, len(g.Items))
+			for _, it := range g.Items {
+				out = append(out, it.Value)
+			}
+			return out
+		}
+	}
+	return nil
+}
+
 // spec 是进销存全部业务字典的出厂定义。顺序即 sort。
 var spec = []Group{
 	{"biz_category_kind", "分类用途", []Item{

@@ -109,6 +109,7 @@ func toReturnView(m *SalesReturn) ReturnView {
 		ID: m.ID, Code: m.Code, DocDate: m.DocDate, Status: m.Status, Reason: m.Reason,
 		OriginDocID: m.OriginDocID, TotalQtyMilli: m.TotalQtyMilli, TotalAmountCent: m.TotalAmountCent,
 		WarehouseID: m.WarehouseID, Remark: m.Remark, CreatedAt: m.CreatedAt,
+		Actions: actionsOf(m.Status),
 	}
 }
 
@@ -720,6 +721,36 @@ func (s *Service) Action(ctx context.Context, id idgen.ID, action docflow.Action
 		return nil, err
 	}
 	return s.Get(ctx, id)
+}
+
+// ReturnAction 推进退货单自己的状态（提交/审核/驳回/反审核/作废/红冲）。
+//
+// 这个入口原本不存在：退货单建出来是 draft，而库存与财务的「已生效」名单不认 draft，
+// 于是「退货 → 退货入库 → 红字应收」这条路在数据上是死的 —— internal/chain 的全链路测试
+// 第一次把它跑到这一步时报的是「该上游单据没有可生成的剩余数量」，看起来像库存的错，
+// 实际缺的是这里。
+//
+// 状态推进仍然只走 docflow.Apply（转移矩阵不在本包抄第二份）；
+// 可见范围用 scopedDocs 裁剪，biz_sales_return 与 biz_sales 同构，都有 owner_id / dept_id。
+func (s *Service) ReturnAction(ctx context.Context, sc *datascope.Scope, id idgen.ID, action docflow.Action) (*ReturnView, error) {
+	var m SalesReturn
+	tx := scopedDocs(s.db.WithContext(ctx).Model(&SalesReturn{}), sc, "owner_id", "dept_id")
+	if err := tx.Where("id = ?", int64(id)).First(&m).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, response.NotFound("error.not_found")
+		}
+		return nil, err
+	}
+	if _, err := docflow.Apply(ctx, s.db, s.guard, &SalesReturn{}, int64(id), m.Status, action,
+		docflow.Options{TenantID: int64(m.TenantID), DocDate: m.DocDate}); err != nil {
+		return nil, err
+	}
+	var after SalesReturn
+	if err := s.db.WithContext(ctx).First(&after, "id = ?", int64(id)).Error; err != nil {
+		return nil, err
+	}
+	v := toReturnView(&after)
+	return &v, nil
 }
 
 // CreateReturn 从原单按「剩余可退数量」生成一张销售退货单，并把数量累加回原单行。

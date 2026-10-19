@@ -6,7 +6,15 @@
     "empty": "No data yet",
     "action": {
       "add": "Add stock",
-      "edit": "Edit stock"
+      "edit": "Edit stock",
+      "view": "View",
+      "submit": "Submit",
+      "approve": "Approve",
+      "reject": "Reject",
+      "unapprove": "Unapprove",
+      "finish": "Complete",
+      "void": "Void",
+      "reverse": "Reverse"
     },
     "field": {
       "code": "Code",
@@ -16,10 +24,134 @@
       "partnerId": "Partner Id",
       "ownerId": "Owner Id",
       "status": "Status",
-      "remark": "Remark"
+      "remark": "Remark",
+      "docCode": "Document No.",
+      "warehouse": "Warehouse",
+      "targetWarehouse": "Target Warehouse",
+      "partner": "Business Partner",
+      "owner": "Owner",
+      "origin": "Source Document",
+      "goods": "Product",
+      "batch": "Batch",
+      "batchNo": "Batch No.",
+      "serials": "Serial Numbers",
+      "serialsAtAudit": "Serials to record on approval",
+      "sn": "Serial No.",
+      "qty": "Quantity",
+      "totalQty": "Total Quantity",
+      "amount": "Amount",
+      "totalAmount": "Total Amount",
+      "unitPrice": "Unit Price",
+      "unitCost": "Unit Cost",
+      "avgCost": "Average Cost",
+      "book": "Book Quantity",
+      "actual": "Counted Quantity",
+      "diff": "Difference",
+      "beforeQty": "Quantity Before",
+      "afterQty": "Quantity After",
+      "qtyChange": "Change",
+      "prodDate": "Production Date",
+      "expireDate": "Expiry Date",
+      "period": "Period",
+      "from": "From",
+      "to": "To",
+      "createdAt": "Created At",
+      "updatedAt": "Updated At"
     },
     "validation": {
-      "codeRequired": "Code is required"
+      "codeRequired": "Code is required",
+      "dateRequired": "Document date is required",
+      "warehouseRequired": "Warehouse is required",
+      "targetRequired": "A transfer needs a target warehouse",
+      "goodsRequired": "Select a product for every line",
+      "itemsRequired": "Add at least one line",
+      "qtyNonZero": "Quantity cannot be zero",
+      "actualNonNegative": "Counted quantity cannot be negative"
+    },
+    "dir": "Inventory",
+    "docMenu": "Stock Documents",
+    "docDescription": "Create and approve receipts, issues, transfers and adjustments",
+    "balanceMenu": "Stock Balance",
+    "balanceDescription": "On-hand quantity and cost per warehouse and product",
+    "balanceSearchPlaceholder": "Search product code or name",
+    "ledgerMenu": "Stock Ledger",
+    "ledgerDescription": "Every quantity change with its source document and cost basis",
+    "stocktakeMenu": "Stock Count",
+    "stocktakeDescription": "Count sheets, approval and gain/loss adjustment",
+    "batchMenu": "Batches & Expiry",
+    "batchDescription": "On-hand by batch with production date and expiry alerts",
+    "batchSearchPlaceholder": "Search batch number or product",
+    "serialMenu": "Serial Numbers",
+    "serialDescription": "Track serial numbers across stock, sold and returned",
+    "serialSearchPlaceholder": "Search serial number",
+    "confirm": {
+      "action": "Are you sure you want to \"{{action}}\" this document? Approval writes quantities and cost to the stock ledger."
+    },
+    "docType": {
+      "purchase_in": "Purchase Receipt",
+      "sales_out": "Sales Delivery",
+      "transfer": "Warehouse Transfer",
+      "other_in": "Other Receipt",
+      "other_out": "Other Issue",
+      "loss": "Count Shortage",
+      "gain": "Count Overage",
+      "opening": "Opening Balance"
+    },
+    "detail": {
+      "section": {
+        "head": "Document",
+        "items": "Lines"
+      },
+      "items": {
+        "inboundHint": "Enter quantity and cost for receipts; cost layers are created on approval.",
+        "outboundHint": "Issued quantity cannot exceed available stock; cost is computed by the server."
+      },
+      "lineNo": "Line",
+      "addLine": "Add Line",
+      "actions": "Available Actions",
+      "noActions": "No actions available in this status",
+      "costNote": "Amounts and cost are computed by the server; the page only formats them.",
+      "newHint": "Fill in the document and its lines, save as draft, then submit for approval.",
+      "savedTotals": "Totals shown are the values returned by the server"
+    },
+    "balance": {
+      "checkTitle": "Ledger Reconciliation",
+      "checkHint": "Compares the stock balance table with the accumulated ledger movements; a mismatch means a document was not posted correctly.",
+      "checkRun": "Run Check",
+      "checkAgain": "Check Again",
+      "balanced": "Balanced",
+      "unbalanced": "Out of balance: the products below differ from the ledger total",
+      "ledgerSum": "Ledger Total",
+      "stockQty": "On Hand",
+      "onlyWithQty": "Only products with stock"
+    },
+    "batch": {
+      "tabs": "Batch Views",
+      "tabAll": "All Batches",
+      "tabExpiring": "Expiry Alerts",
+      "daysLeft": "Days Left",
+      "warningDays": "Alert Days",
+      "warning": "Near Expiry",
+      "expired": "Expired",
+      "normal": "Normal",
+      "noExpiry": "No Expiry Set",
+      "emptyExpiring": "No batches near or past expiry"
+    },
+    "serial": {
+      "sn": "Serial No.",
+      "srcDoc": "Source Document",
+      "drafting": "Draft documents do not reserve serial numbers"
+    },
+    "stocktake": {
+      "section": {
+        "lines": "Count Lines"
+      },
+      "counted": "Counted quantity entered",
+      "diffLines": "Lines with Difference",
+      "diffAmount": "Difference Value",
+      "amountNote": "Gain/loss value uses the cost computed by the server.",
+      "actualHint": "Leave the counted quantity empty to keep the book value.",
+      "newHint": "Choose a warehouse to generate count lines, then enter counted quantities."
     }
   }
 }

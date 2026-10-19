@@ -3,17 +3,13 @@ package flow
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"gorm.io/driver/mysql"
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	gormlogger "gorm.io/gorm/logger"
 
 	"nextorder--git/core/datascope"
 	"nextorder--git/core/response"
@@ -32,40 +28,14 @@ type fx struct {
 	ac  Actor
 }
 
-// preClean 把本进程可能残留的同名临时库先删掉。
-//
-// dbtest 用 nexorder_test_<pid> 命名，同一进程里所有测试共用这一个名字；
-// 上一个测试的 cleanup 如果因为元数据锁/内存压力没删成，下一个测试的 CREATE DATABASE 就会撞 1007。
-// 这是测试载体问题，不是被测代码的问题，所以在开库之前自己清一次。
-func preClean(t *testing.T) {
-	t.Helper()
-	engine := dbtest.Engine()
-	dsn := os.Getenv("NEXORDER_MYSQL_DSN")
-	if engine == "postgres" {
-		dsn = os.Getenv("NEXORDER_PG_DSN")
-	}
-	if strings.TrimSpace(dsn) == "" {
-		return
-	}
-	name := fmt.Sprintf("nexorder_test_%d", os.Getpid())
-	var dd *gorm.DB
-	if engine == "postgres" {
-		dd, _ = gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: gormlogger.Default.LogMode(gormlogger.Silent)})
-		_ = dd.Exec("DROP SCHEMA IF EXISTS " + name + " CASCADE")
-	} else {
-		dd, _ = gorm.Open(mysql.Open(dsn), &gorm.Config{Logger: gormlogger.Default.LogMode(gormlogger.Silent)})
-		_ = dd.Exec("DROP DATABASE IF EXISTS `" + name + "`")
-	}
-	if sqlDB, e := dd.DB(); e == nil {
-		_ = sqlDB.Close()
-	}
-}
-
 // openIdentity 在 dbtest 的业务表之上补跑框架身份迁移（sys_user / sys_role / sys_dept / sys_menu 等）。
 // 只读框架文件，绝不改动它们。
+//
+// 这里原本还有一个 preClean：先把 nexorder_test_<pid> 删掉再开库。它早就失效了 ——
+// dbtest 的临时库名是 nexorder_t_<pid>_<seq>（每次 Open 一个序号，正是为了避免同进程内互相撞库），
+// 按旧名字删库既删不到真身，也说明不出任何事实，留着只会让下一个读测试的人以为命名还是老规则。
 func openIdentity(t *testing.T) *gorm.DB {
 	t.Helper()
-	preClean(t)
 	db := dbtest.Open(t)
 	engine := dbtest.Engine()
 	dir := filepath.Join(dbtest.RepoRoot(t), "migrations", "framework", engine)

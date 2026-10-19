@@ -113,6 +113,42 @@ func PermFor(module string, permSuffix string) string {
 	return module + ":" + permSuffix
 }
 
+// StatusAll 是单据状态的全集，顺序与字典 biz_doc_status 一致（内部/pkg/docflow 的常量是唯一定义处，
+// internal/modules/bizdict 必须种出同样这几项 —— 由 bizdict 的字典同步测试守着）。
+var StatusAll = []string{
+	StatusDraft, StatusSubmitted, StatusApproved, StatusRejected,
+	StatusPartDone, StatusDone, StatusReversed, StatusVoided,
+}
+
+// EffectiveStatuses 是「已生效」的单据状态：金额已经成立，可以被下游引用——
+// 出入库、生成账单、核销、账龄、可退货都只认这三档。
+//
+// 这份名单只能有这一个主人。收敛之前它抄了五遍：库存 upstream.go、销售与采购的
+// returnableStatus、财务 settleableStatus，以及财务账龄里 5 处 SQL 字面量；
+// 而账单生成写的是 approved/done 两档，于是同一张「部分完成」的单据
+// 在账龄里算欠款、到生成账单时又被当成「未审核」挡掉——两套口径同时成立。
+var EffectiveStatuses = []string{StatusApproved, StatusPartDone, StatusDone}
+
+// IsEffective 判断某状态是否已生效。
+func IsEffective(status string) bool {
+	for _, s := range EffectiveStatuses {
+		if s == status {
+			return true
+		}
+	}
+	return false
+}
+
+// StatusSet 把状态名单转成判定集合，供各模块写 `var editable = docflow.StatusSet(...)`，
+// 免得每个包自己铺一遍 map 字面量。
+func StatusSet(statuses ...string) map[string]bool {
+	out := make(map[string]bool, len(statuses))
+	for _, s := range statuses {
+		out[s] = true
+	}
+	return out
+}
+
 // Options 是一次转移的上下文。
 type Options struct {
 	TenantID int64

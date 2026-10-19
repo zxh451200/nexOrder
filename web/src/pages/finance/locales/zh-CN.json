@@ -1,25 +1,214 @@
 {
   "finance": {
-    "menu": "Finance",
+    "menu": "财务",
     "description": "管理Finance",
     "searchPlaceholder": "搜索关键字",
     "empty": "暂无数据",
     "action": {
       "add": "新增Finance",
-      "edit": "编辑Finance"
+      "edit": "编辑Finance",
+      "submit": "提交审核",
+      "approve": "审核",
+      "reject": "驳回",
+      "unapprove": "反审核",
+      "finish": "完成",
+      "void": "作废",
+      "reverse": "红冲"
     },
     "field": {
-      "code": "Code",
-      "partnerId": "Partner Id",
-      "direction": "Direction",
-      "billDate": "Bill Date",
-      "dueDate": "Due Date",
-      "ownerId": "Owner Id",
-      "status": "Status",
-      "remark": "Remark"
+      "code": "单号",
+      "partnerId": "往来单位",
+      "direction": "往来方向",
+      "billDate": "账单日期",
+      "dueDate": "到期日",
+      "ownerId": "负责人",
+      "status": "状态",
+      "remark": "备注",
+      "docDate": "单据日期",
+      "period": "会计期间",
+      "partnerName": "往来单位",
+      "currency": "币种",
+      "amountCent": "金额",
+      "totalAmountCent": "含税合计",
+      "settledCent": "已核销",
+      "balanceCent": "未核销余额",
+      "remainingCent": "可用余额",
+      "method": "收付方式",
+      "account": "账户",
+      "ownerName": "负责人",
+      "lineNo": "行号",
+      "qtyMilli": "数量",
+      "uom": "单位",
+      "amountLabel": "金额",
+      "discountCent": "折扣",
+      "taxCent": "税额",
+      "totalCent": "价税合计",
+      "isOpening": "期初余额",
+      "originCode": "来源单据",
+      "settleDate": "核销日期",
+      "settleType": "核销类型",
+      "billACode": "账单 A",
+      "billBCode": "账单 B",
+      "paymentCode": "收付款单"
     },
     "validation": {
-      "codeRequired": "Code不能为空"
+      "codeRequired": "Code不能为空",
+      "amountNonZero": "金额不能为 0",
+      "amountPositive": "金额必须大于 0",
+      "amountRequired": "请填写金额",
+      "directionRequired": "请选择往来方向",
+      "docDateRequired": "请选择单据日期",
+      "methodRequired": "请选择收付方式",
+      "partnerRequired": "请选择往来单位"
+    },
+    "group": "财务",
+    "billMenu": "往来账单",
+    "paymentMenu": "收付款单",
+    "settleMenu": "核销",
+    "agingMenu": "账龄表",
+    "statementMenu": "往来对账单",
+    "periodMenu": "结账期间",
+    "billDescription": "应收应付账款的录入、审核与核销",
+    "paymentDescription": "收款与付款登记的录入与审核",
+    "settleDescription": "账单与收付款之间的勾对；反冲会写一条负数行，原记录保留",
+    "agingDescription": "截止 {{asOf}} 的往来欠款分布（按到期日分档）",
+    "statementDescription": "某个往来单位在期间内的发生额、余额与未核销余额",
+    "periodDescription": "当前开账期间 {{period}}；结账后该期间的单据不能再流转",
+    "searchBillPlaceholder": "搜索账单号或备注",
+    "searchPaymentPlaceholder": "搜索收付款单号或备注",
+    "billEmpty": "暂无账单",
+    "paymentEmpty": "暂无收付款单",
+    "settleEmpty": "暂无核销记录",
+    "yes": "是",
+    "btn": {
+      "submit": "提交审核",
+      "approve": "审核",
+      "reject": "驳回",
+      "unapprove": "反审核",
+      "void": "作废",
+      "reverse": "红冲",
+      "close": "结账",
+      "reopen": "反结账",
+      "detail": "查看"
+    },
+    "confirm": {
+      "action": "确定要对 {{code}} 执行「{{action}}」吗？"
+    },
+    "family": {
+      "label": "往来侧",
+      "recv": "应收侧（含预收）",
+      "pay": "应付侧（含预付）"
+    },
+    "direction": {
+      "receivable": "应收",
+      "payable": "应付",
+      "advance_recv": "预收",
+      "advance_pay": "预付"
+    },
+    "bill": {
+      "add": "新建账单",
+      "edit": "编辑账单",
+      "deleteConfirm": "确定删除选中的账单吗？已核销的账单不能删除，请先反冲核销。",
+      "periodHint": "所属期间随业务日期自动确定"
+    },
+    "billDetail": {
+      "title": "账单详情",
+      "items": "明细",
+      "settles": "核销记录",
+      "loadFailed": "账单加载失败"
+    },
+    "payment": {
+      "add": "新建收付款单",
+      "edit": "编辑收付款单",
+      "deleteConfirm": "确定删除选中的收付款单吗？已被核销的不能删除，请先反冲核销。",
+      "settledHint": "已被核销的金额不能超过收付款金额"
+    },
+    "paymentDetail": {
+      "title": "收付款详情",
+      "settles": "核销记录",
+      "loadFailed": "收付款单加载失败"
+    },
+    "generate": {
+      "entry": "从单据生成账单",
+      "submit": "生成",
+      "resultTitle": "生成结果",
+      "created": "已生成",
+      "skipped": "已生成过",
+      "rejected": "被拒",
+      "done": "已生成 {{n}} 张账单",
+      "pickDocs": "选择要生成账单的单据",
+      "docTypeLabel": "源单据类型",
+      "none": "没有可选的单据",
+      "empty": "暂无数据",
+      "noSourceApi": "退货单暂未提供候选列表接口，请从退货单页面复制单号后再生成。",
+      "types": {
+        "sales_out": "销售出库",
+        "purchase_in": "采购入库",
+        "sales_return": "销售退货",
+        "purchase_return": "采购退货"
+      }
+    },
+    "items": {
+      "empty": "暂无明细"
+    },
+    "settle": {
+      "add": "新建核销",
+      "amountRequired": "请填写核销金额",
+      "pickBill": "选择账单",
+      "pickPayment": "选择收付款单",
+      "reverse": "反冲",
+      "reverseConfirm": "反冲会写一条负数核销行，原记录保留。确定继续吗？",
+      "ruleHint": "核销金额不能超过账单余额；预收/预付只能冲同侧的应收/应付。"
+    },
+    "aging": {
+      "asOf": "截止日",
+      "notDue": "未到期",
+      "d1To30": "1-30 天",
+      "d31To60": "31-60 天",
+      "d61To90": "61-90 天",
+      "over90": "90 天以上",
+      "total": "合计",
+      "billCount": "账单数",
+      "notDueHint": "含未约定到期日的账单",
+      "billCountHint": "共 {{n}} 张未结清账单",
+      "empty": "暂无账龄数据"
+    },
+    "statement": {
+      "pickPartner": "选择往来单位",
+      "pickPartnerHint": "先选一个往来单位，再生成对账单",
+      "opening": "期初余额",
+      "billNet": "账单净发生",
+      "payNet": "收付净发生",
+      "closing": "期末余额",
+      "unsettled": "未核销余额",
+      "unsettledHint": "与期末余额不是一回事",
+      "billHint": "应收应付按发生额增减",
+      "payHint": "收款付款冲减往来",
+      "subject": "摘要",
+      "kind": "类型",
+      "in": "增加",
+      "out": "减少",
+      "balance": "余额",
+      "empty": "期间内没有发生额",
+      "loadFailed": "对账单加载失败",
+      "kindName": {
+        "bill": "账单",
+        "payment": "收付款",
+        "settle": "核销"
+      }
+    },
+    "period": {
+      "close": "结账",
+      "closeTitle": "结账 {{period}}",
+      "closeHint": "结账后该期间内的单据将不能再提交、审核或生成财务单据；反结账需要单独权限。",
+      "closed": "{{period}} 已结账",
+      "reopen": "反结账",
+      "reopenConfirm": "反结账会打开 {{period}} 已封账的数据，确定继续吗？",
+      "reopened": "{{period}} 已反结账",
+      "closedBy": "结账人",
+      "closedAt": "结账时间",
+      "remarkPlaceholder": "月结说明（可选）",
+      "empty": "暂无期间"
     }
   }
 }

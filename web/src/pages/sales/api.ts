@@ -75,6 +75,8 @@ export interface SalesReturn {
   remark: string
   createdAt: string
   items: SalesReturnItem[]
+  /** 后端算出来的可用动作（退货单也能走审核链了：/sales-returns/:id/<动作>）。 */
+  actions: string[]
 }
 
 export interface Sales {
@@ -202,6 +204,16 @@ export function useCreateSalesReturn(id: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (data: ReturnForm) => api.post<SalesReturn>(`/saleses/${id}/returns`, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+/** 退货单自己的状态动作。退货单必须能被审核：库存与财务只认「已生效」单据做上游，
+ *  草稿退货单既入不了库也生不成红字应收。 */
+export function useSalesReturnAction(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (action: DocAction) => api.post<SalesReturn>(`/sales-returns/${id}/${action}`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }

@@ -10,6 +10,7 @@ import (
 	"nextorder--git/core/datascope"
 	"nextorder--git/core/response"
 	"nextorder--git/internal/pkg/bizperiod"
+	"nextorder--git/internal/pkg/docflow"
 	"nextorder--git/pkg/idgen"
 )
 
@@ -25,15 +26,16 @@ type settleRule struct {
 }
 
 var settleRules = map[string]settleRule{
-	"recv_from_pay":    {billADir: "receivable", needPayment: true, paymentDir: "receivable", samePartner: true, label: "收款核销应收"},
-	"pay_from_pay":     {billADir: "payable", needPayment: true, paymentDir: "payable", samePartner: true, label: "付款核销应付"},
-	"adv_recv_to_recv": {billADir: "receivable", billBDir: "advance_recv", samePartner: true, label: "预收冲应收"},
-	"adv_pay_to_pay":   {billADir: "payable", billBDir: "advance_pay", samePartner: true, label: "预付冲应付"},
-	"recv_to_pay":      {billADir: "receivable", billBDir: "payable", samePartner: true, label: "应收冲应付"},
+	"recv_from_pay":    {billADir: dirReceivable, needPayment: true, paymentDir: dirReceivable, samePartner: true, label: "收款核销应收"},
+	"pay_from_pay":     {billADir: dirPayable, needPayment: true, paymentDir: dirPayable, samePartner: true, label: "付款核销应付"},
+	"adv_recv_to_recv": {billADir: dirReceivable, billBDir: dirAdvanceRecv, samePartner: true, label: "预收冲应收"},
+	"adv_pay_to_pay":   {billADir: dirPayable, billBDir: dirAdvancePay, samePartner: true, label: "预付冲应付"},
+	"recv_to_pay":      {billADir: dirReceivable, billBDir: dirPayable, samePartner: true, label: "应收冲应付"},
 }
 
 // settleableStatus 是允许被核销的账单/收付款状态：草稿没审核，不能进账。
-var settleableStatus = map[string]bool{"approved": true, "done": true, "partially_done": true}
+// 名单取自 docflow.EffectiveStatuses —— 核销口径就是「已生效」，不再在本包抄一遍字面量。
+var settleableStatus = docflow.StatusSet(docflow.EffectiveStatuses...)
 
 // CreateSettle 落一条核销。支持部分核销：金额可以小于账单余额。
 //

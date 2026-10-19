@@ -1,0 +1,83 @@
+{
+  "docprint": {
+    "menuTemplates": "Print templates",
+    "menuLogs": "Print log",
+    "action": {
+      "add": "New template",
+      "edit": "Edit template",
+      "design": "Print design",
+      "print": "Print",
+      "batch": "Batch print",
+      "open": "Open in new tab",
+      "useForPrint": "Print with this template"
+    },
+    "field": {
+      "code": "Template code",
+      "name": "Template name",
+      "docType": "Document type",
+      "pageSize": "Paper",
+      "orientation": "Orientation",
+      "marginTopMm": "Top margin (mm)",
+      "marginBottomMm": "Bottom margin (mm)",
+      "marginLeftMm": "Left margin (mm)",
+      "marginRightMm": "Right margin (mm)",
+      "headerText": "Header text",
+      "footerText": "Footer text",
+      "showLogo": "Show company logo",
+      "elements": "Print elements (JSON array)",
+      "enabled": "Enabled"
+    },
+    "orientation": {
+      "portrait": "Portrait",
+      "landscape": "Landscape"
+    },
+    "templates": {
+      "description": "Keep the print layout of each document; the backend validates elements and fields before saving.",
+      "empty": "No print templates yet",
+      "searchPlaceholder": "Search template code or name"
+    },
+    "logs": {
+      "description": "Every print is recorded; records with an artifact can download that PDF. Batch print files stay in the export centre under its retention policy.",
+      "empty": "No print records yet",
+      "docCode": "Document no.",
+      "templateCode": "Template code",
+      "copies": "Copies",
+      "printedAt": "Printed at",
+      "noFile": "No artifact file"
+    },
+    "printArea": {
+      "title": "Print area",
+      "description": "Pick a document type and template, then print one document (writes a log) or preview it (PDF only); select several rows to batch print.",
+      "template": "Template",
+      "copies": "Copies",
+      "docSearch": "Search document no.",
+      "docCode": "Document no.",
+      "docDate": "Document date",
+      "docId": "Document ID",
+      "docIdPlaceholder": "Paste the document ID to print",
+      "noSource": "This document type has no browsable list endpoint, so paste the document ID.",
+      "loadFailed": "Failed to read this document type's list - you may lack the permission of that business module.",
+      "needTemplate": "Choose a print template first",
+      "needDoc": "Choose the document to print first",
+      "printed": "Printed - the artifact is ready to download",
+      "previewOk": "Preview done - not recorded in the print log",
+      "queued": "Batch print job queued (job {jobId})",
+      "batchHint": "Batch print runs as an async job. Progress and result:",
+      "jobs": "Export centre"
+    },
+    "cheatsheet": {
+      "title": "Referenceable fields and element types",
+      "formats": "Element types",
+      "pickDocType": "Pick a document type first, then fill elements against this field list."
+    },
+    "filter": {
+      "allDocTypes": "All document types"
+    },
+    "validation": {
+      "required": "This field is required"
+    },
+    "elements": {
+      "invalidJson": "elements must be a valid JSON array - check brackets and commas."
+    }
+  }
+}

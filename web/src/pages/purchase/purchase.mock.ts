@@ -129,6 +129,7 @@ let returns: PurchaseReturn[] = [
     status: DOC_STATUS.approved, reason: '来料尺寸超差', originDocId: '1880000000000000013',
     totalQtyMilli: 2000, totalAmountCent: 632, warehouseId: '1880000000000000301',
     warehouseName: WAREHOUSES['1880000000000000301'], remark: '', createdAt: T,
+    actions: mockAllowedActions(DOC_STATUS.approved),
     items: [{
       id: '1880000000000000511-L1', docId: '1880000000000000511', lineNo: 1,
       goodsId: '1880000000000000101', goodsCode: GOODS['1880000000000000101'].code,
@@ -300,7 +301,7 @@ defineMock([
         totalQtyMilli: items.reduce((a, it) => a + it.qtyMilli, 0),
         totalAmountCent: items.reduce((a, it) => a + it.amountCent + it.taxCent, 0),
         warehouseId, warehouseName: WAREHOUSES[warehouseId] ?? '', remark: f.remark ?? '',
-        createdAt: now, items,
+        createdAt: now, items, actions: mockAllowedActions(DOC_STATUS.draft),
       }
       returns = [...returns, row]
       // 回写原单行的已退数量，退货后「剩余可退」要跟着变

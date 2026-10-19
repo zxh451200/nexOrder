@@ -1,0 +1,83 @@
+{
+  "docprint": {
+    "menuTemplates": "打印模板",
+    "menuLogs": "打印记录",
+    "action": {
+      "add": "新建模板",
+      "edit": "编辑模板",
+      "design": "打印设计",
+      "print": "打印",
+      "batch": "批量打印",
+      "open": "新窗口打开",
+      "useForPrint": "用它打印"
+    },
+    "field": {
+      "code": "模板编码",
+      "name": "模板名称",
+      "docType": "单据类型",
+      "pageSize": "纸张",
+      "orientation": "方向",
+      "marginTopMm": "上边距(mm)",
+      "marginBottomMm": "下边距(mm)",
+      "marginLeftMm": "左边距(mm)",
+      "marginRightMm": "右边距(mm)",
+      "headerText": "页眉文字",
+      "footerText": "页脚文字",
+      "showLogo": "显示公司标志",
+      "elements": "打印元素（JSON 数组）",
+      "enabled": "启用"
+    },
+    "orientation": {
+      "portrait": "纵向",
+      "landscape": "横向"
+    },
+    "templates": {
+      "description": "维护各单据的打印版式；保存前由后端校验元素与字段。",
+      "empty": "暂无打印模板",
+      "searchPlaceholder": "搜索模板编码或名称"
+    },
+    "logs": {
+      "description": "每次打印都有留痕；带产物的记录可下载当次 PDF。批量打印的产物在导出中心按任务保留期下载。",
+      "empty": "暂无打印记录",
+      "docCode": "单据编号",
+      "templateCode": "模板编码",
+      "copies": "份数",
+      "printedAt": "打印时间",
+      "noFile": "无产物文件"
+    },
+    "printArea": {
+      "title": "打印操作区",
+      "description": "选单据类型与模板，再对单张打印（会写留痕）或试印（只出 PDF）；勾选多张可批量打印。",
+      "template": "打印模板",
+      "copies": "份数",
+      "docSearch": "搜索单据编号",
+      "docCode": "单据编号",
+      "docDate": "单据日期",
+      "docId": "单据 ID",
+      "docIdPlaceholder": "粘贴要打印的单据 ID",
+      "noSource": "该单据类型没有可浏览的列表接口，请粘贴单据 ID。",
+      "loadFailed": "读取该单据类型的列表失败：可能是没有对应业务模块的查看权限。",
+      "needTemplate": "请先选择打印模板",
+      "needDoc": "请先选择要打印的单据",
+      "printed": "已打印，产物可下载",
+      "previewOk": "试印完成，未计入打印记录",
+      "queued": "批量打印任务已排队（任务 {jobId}）",
+      "batchHint": "批量打印是异步任务，进度与结果：",
+      "jobs": "导出中心"
+    },
+    "cheatsheet": {
+      "title": "该单据可引用的字段与元素类型",
+      "formats": "元素类型",
+      "pickDocType": "先选单据类型，再按字段清单填 elements。"
+    },
+    "filter": {
+      "allDocTypes": "全部单据类型"
+    },
+    "validation": {
+      "required": "此项不能为空"
+    },
+    "elements": {
+      "invalidJson": "elements 需要是合法的 JSON 数组，请检查括号与逗号。"
+    }
+  }
+}

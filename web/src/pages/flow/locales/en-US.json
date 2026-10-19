@@ -1,23 +1,120 @@
 {
   "flow": {
-    "menu": "Flow",
-    "description": "Manage flow",
-    "searchPlaceholder": "Search keyword",
+    "group": "Approval Flow",
+    "defMenu": "Approval Workflows",
+    "todoMenu": "My Approvals",
+    "mineMenu": "My Submissions",
+    "btn": {
+      "submit": "Submit for Approval",
+      "approve": "Approve",
+      "all": "View All Pending Approvals"
+    },
+    "defDescription": "Configure the approval chain per document type: amount tiers, any-approver and all-approver signing, approver source.",
+    "todoDescription": "Approval tasks waiting on you; only the task at the current node can be decided.",
+    "docDescription": "Documents under your name that entered an approval flow, with status and history.",
+    "searchPlaceholder": "Search workflow code / name",
     "empty": "No data yet",
     "action": {
-      "add": "Add flow",
-      "edit": "Edit flow"
+      "add": "New Workflow",
+      "edit": "Edit Workflow",
+      "delete": "Delete Workflow",
+      "approve": "Approve",
+      "reject": "Reject",
+      "trace": "Approval History",
+      "resubmit": "Resubmit for Approval"
+    },
+    "confirm": {
+      "delete": "Delete workflow “{{name}}”? Documents of this type will skip approval afterwards; tasks already running are unaffected."
+    },
+    "form": {
+      "description": "The workflow and its approval nodes are saved together; a node without a flow has no meaning."
     },
     "field": {
-      "code": "Code",
-      "name": "Name",
-      "docType": "Doc Type",
-      "mode": "Mode",
+      "code": "Workflow Code",
+      "name": "Workflow Name",
+      "docType": "Document Type",
       "enabled": "Enabled",
-      "remark": "Remark"
+      "remark": "Remark",
+      "nodeCount": "Nodes",
+      "nodeNo": "Node No.",
+      "nodeName": "Approval Node",
+      "mode": "Approval Mode",
+      "approverSource": "Approver Source",
+      "approvers": "Approvers",
+      "approverName": "Approver",
+      "amountFrom": "Amount From (¥)",
+      "amountTo": "Amount To (¥)",
+      "amountUnlimited": "Leave empty for no limit",
+      "timeoutHours": "Reminder Timeout (hours)",
+      "nodeRemark": "Node Remark",
+      "docCode": "Document No.",
+      "docDate": "Document Date",
+      "status": "Status",
+      "amount": "Amount",
+      "flowName": "Workflow",
+      "ownerName": "Owner",
+      "currentNode": "Current Node",
+      "node": "Progress",
+      "createdAt": "Received At",
+      "comment": "Approval Comment"
+    },
+    "node": {
+      "section": "Approval Nodes",
+      "add": "Add Node",
+      "hint": "Nodes are approved in order; amount ranges tier the chain (overlapping ranges mean sequential multi-level approval, an empty upper bound means unlimited).",
+      "empty": "No node configured yet",
+      "title": "Node {{no}}"
+    },
+    "todo": {
+      "mine": "My Approvals",
+      "all": "All Pending",
+      "allHint": "All pending approvals are trimmed by your data scope; documents outside it never appear here.",
+      "current": "Current node",
+      "waiting": "Waiting for previous node",
+      "emptyMine": "No approval task is waiting on you",
+      "emptyAll": "No pending approval task"
+    },
+    "doc": {
+      "searchPlaceholder": "Search document number",
+      "empty": "You have not submitted any document for approval",
+      "noPending": "No open approval",
+      "submitted": "Submitted for approval: {{name}}",
+      "noFlow": "Not submitted: {{reason}}"
+    },
+    "decide": {
+      "approveTitle": "Approve Task",
+      "rejectTitle": "Reject Task",
+      "approveHint": "Whether the next node starts is decided by the flow and its any/all-approver rule; the document stays pending until this node is complete.",
+      "rejectHint": "Whether rejection returns the document to draft or to pending-submission is decided by the server-side state machine; read the status in the list.",
+      "commentOptional": "Optional note for approval",
+      "commentRequired": "A reason is required when rejecting",
+      "nodePassed": "This node has passed",
+      "nodeWaiting": "This node still needs {{left}} more approver(s)"
+    },
+    "trace": {
+      "title": "Approval History",
+      "steps": "Approval Steps",
+      "none": "This document has no approval record yet",
+      "failed": "Failed to load the approval history, or you are not allowed to view it",
+      "atNode": "Level {{no}}",
+      "noPending": "No open task",
+      "nodeFallback": "Node {{no}}",
+      "matchedFlow": "Workflow matched for this amount: {{name}}",
+      "noFlow": "No enabled workflow matched for this amount: {{reason}}",
+      "unapproveHint": "After a document is un-approved it must be submitted for approval again; the previous round stays in the history."
     },
     "validation": {
-      "codeRequired": "Code is required"
+      "codeRequired": "Workflow code is required",
+      "nameRequired": "Workflow name is required",
+      "docTypeRequired": "Please choose a document type",
+      "nodeName": "Node {{no}} needs a name",
+      "nodeMode": "Node {{no}} needs an approval mode",
+      "nodeSource": "Node {{no}} needs an approver source",
+      "nodeApprover": "Node {{no}} needs at least one approver",
+      "nodeAmountFrom": "Node {{no}} has an invalid lower amount bound",
+      "nodeAmountTo": "Node {{no}} has an invalid upper amount bound",
+      "nodeAmountRange": "Node {{no}}: the upper amount bound cannot be lower than the lower one",
+      "commentRequired": "A comment is required when rejecting"
     }
   }
 }

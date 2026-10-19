@@ -10,6 +10,7 @@ import (
 	"nextorder--git/core/datascope"
 	"nextorder--git/core/response"
 	"nextorder--git/internal/pkg/bizperiod"
+	"nextorder--git/internal/pkg/docflow"
 	"nextorder--git/pkg/idgen"
 )
 
@@ -34,8 +35,52 @@ func (s *Service) deptID(ctx context.Context, userID idgen.ID) int64 {
 	return v.DeptID
 }
 
+// 往来方向的四个取值与字典 biz_finance_direction 一一对应（dict_sync 测试守着两边不许分叉）。
+// 归侧、符号、SQL 里的反向判定都从这一组常量派生：本文件之外不再出现方向字面量。
+const (
+	dirReceivable  = "receivable"
+	dirPayable     = "payable"
+	dirAdvanceRecv = "advance_recv"
+	dirAdvancePay  = "advance_pay"
+)
+
 var directions = map[string]bool{
-	"receivable": true, "payable": true, "advance_recv": true, "advance_pay": true,
+	dirReceivable: true, dirPayable: true, dirAdvanceRecv: true, dirAdvancePay: true,
+}
+
+// recvFamily / payFamily：应收侧与应付侧各自包含的两个方向。预收挂在应收侧、预付挂在应付侧，
+// 它们是同一种往来的反向占用，所以账龄与对账单归到同一张表里算。
+var (
+	recvFamily = []string{dirReceivable, dirAdvanceRecv}
+	payFamily  = []string{dirPayable, dirAdvancePay}
+	// advanceDirections 是「反向占用」的两个方向：Go 侧算符号、SQL 侧算未核销余额必须用同一份名单，
+	// 否则账龄合计与「未核销余额」会给出两个答案。
+	advanceDirections = []string{dirAdvanceRecv, dirAdvancePay}
+)
+
+// inFamily 判断方向属于哪一侧（返回 "recv" / "pay"，都不属于则返回空串）。
+func familyOf(direction string) string {
+	for _, d := range recvFamily {
+		if d == direction {
+			return "recv"
+		}
+	}
+	for _, d := range payFamily {
+		if d == direction {
+			return "pay"
+		}
+	}
+	return ""
+}
+
+// isAdvance 报告方向是不是预收/预付这种反向占用。
+func isAdvance(direction string) bool {
+	for _, d := range advanceDirections {
+		if d == direction {
+			return true
+		}
+	}
+	return false
 }
 
 func checkDirection(d string) error {
@@ -196,7 +241,7 @@ func (s *Service) CreateBill(ctx context.Context, ac Actor, f BillForm) (*BillVi
 	m := Bill{
 		Code:       "",
 		DocDate:    docDate,
-		Status:     "draft",
+		Status:     docflow.StatusDraft,
 		OwnerID:    ac.UserID,
 		DeptID:     idgen.ID(s.deptID(ctx, ac.UserID)),
 		Period:     bizperiod.Key(docDate),
@@ -231,7 +276,7 @@ func (s *Service) UpdateBill(ctx context.Context, ac Actor, id idgen.ID, f BillF
 	if err != nil {
 		return nil, err
 	}
-	if cur.Status != "draft" {
+	if cur.Status != docflow.StatusDraft {
 		return nil, conflict("只有草稿账单可以修改，当前状态 " + cur.Status)
 	}
 	if err := checkDirection(f.Direction); err != nil {
@@ -343,7 +388,7 @@ func (s *Service) DeleteBills(ctx context.Context, ac Actor, ids []idgen.ID) err
 		if err := s.ensureOpen(ctx, rows[i].DocDate); err != nil {
 			return err
 		}
-		if rows[i].Status != "draft" {
+		if rows[i].Status != docflow.StatusDraft {
 			return conflict("账单 " + rows[i].Code + " 不是草稿，不能删除")
 		}
 		has, err := s.hasSettles(ctx, rows[i].ID)

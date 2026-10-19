@@ -196,7 +196,7 @@ export default function StockDocDetailPage() {
 
   const runAction = async (action: string) => {
     if (action === 'reverse' || action === 'unapprove' || action === 'void') {
-      if (!(await confirm({ destructive: true, description: t('stock.confirm.', action) }))) return
+      if (!(await confirm({ destructive: true, description: t('stock.confirm.action', { action: t(`stock.action.${action}`) }) }))) return
     }
     const body: Record<string, unknown> = {}
     if (action === 'approve' && isOutbound) {

@@ -1,0 +1,163 @@
+{
+  "report": {
+    "group": "Reports",
+    "menu": "Reports",
+    "description": "Configure and run reports over the whitelisted datasets, with data-scope aware totals and export",
+    "formDescription": "Dimensions, metrics and filters can only be picked from the dataset catalog; the backend compiles and validates them on save",
+    "pickDatasetFirst": "Pick a dataset first, then configure grouping and metrics",
+    "unscoped": "Not scope-limited",
+    "yes": "Yes",
+    "no": "No",
+    "enabledOn": "Enabled",
+    "enabledOff": "Disabled",
+    "empty": "No report definitions yet",
+    "emptyResult": "No rows match these conditions",
+    "emptyOption": "Nothing to pick",
+    "searchPlaceholder": "Search by report name or code",
+    "total": "Total",
+    "truncated": "Result truncated: only the first {{limit}} rows are returned, totals still cover the whole dataset",
+    "scopeApplied": "Aggregated within your data scope",
+    "scopeNotSupported": "This dataset is a snapshot table and cannot be scope-limited",
+    "scopeNone": "Your account is not scope-limited, all documents are included",
+    "rowCount": "{{n}} rows",
+    "exportQueued": "Export job queued (job {{id}}); download it from the Export Center when it finishes",
+    "section": {
+      "basic": "Basics",
+      "fields": "Grouping & metrics",
+      "fieldsHint": "Picked items become columns in selection order; choose at least one metric",
+      "filters": "Filters"
+    },
+    "field": {
+      "name": "Report name",
+      "code": "Report code",
+      "dataset": "Dataset",
+      "groupBy": "Group by",
+      "metrics": "Metrics",
+      "filters": "Filters",
+      "chart": "Chart type",
+      "shared": "Shared with others",
+      "enabled": "Enabled",
+      "remark": "Remark",
+      "ownerName": "Owner",
+      "updatedAt": "Updated at",
+      "limit": "Max rows",
+      "filterField": "Field",
+      "op": "Operator",
+      "filterValue": "Value"
+    },
+    "action": {
+      "add": "New report",
+      "edit": "Edit report",
+      "back": "Back to list",
+      "rerun": "Run again",
+      "export": "Export",
+      "addFilter": "Add filter"
+    },
+    "btn": {
+      "run": "Run",
+      "detail": "View result"
+    },
+    "placeholder": {
+      "codeAuto": "Leave empty to generate",
+      "value": "Enter a value",
+      "multiValue": "Separate multiple values with commas",
+      "range": "Enter two values separated by a comma",
+      "lookupUnavailable": "No candidate list for this field (paste the ID manually where it cannot be resolved)"
+    },
+    "error": {
+      "nameRequired": "Report name is required",
+      "datasetRequired": "Please pick a dataset",
+      "codePattern": "Report code may only contain letters, digits, underscore and hyphen",
+      "metricRequired": "Pick at least one metric",
+      "filterIncomplete": "Filter is incomplete: provide the number of values the operator needs"
+    },
+    "suffix": {
+      "name": "{{label}} name",
+      "code": "{{label}} code"
+    },
+    "hint": {
+      "noFilter": "No filter set: all rows of this dataset are aggregated"
+    },
+    "op": {
+      "eq": "equals",
+      "ne": "not equals",
+      "gt": "greater than",
+      "gte": "greater or equal",
+      "lt": "less than",
+      "lte": "less or equal",
+      "between": "between",
+      "in": "is one of",
+      "nin": "is not one of"
+    },
+    "dataset": {
+      "sales_summary": "Sales summary",
+      "purchase_summary": "Purchase summary",
+      "stock_balance": "Stock balance",
+      "stock_ledger_flow": "Stock movements",
+      "bill_aging": "Receivable / payable aging",
+      "sales_return_summary": "Sales return summary",
+      "purchase_return_summary": "Purchase return summary"
+    },
+    "dim": {
+      "customer": "Customer",
+      "supplier": "Supplier",
+      "partner": "Business partner",
+      "warehouse": "Warehouse",
+      "goods": "Product",
+      "batch": "Batch",
+      "batchNo": "Batch no.",
+      "owner": "Owner",
+      "dept": "Department",
+      "status": "Status",
+      "period": "Period",
+      "docMonth": "Document month",
+      "docDay": "Document date",
+      "flowMonth": "Movement month",
+      "flowDay": "Movement date",
+      "dueMonth": "Due month",
+      "agingBucket": "Aging bucket",
+      "uom": "Unit of measure",
+      "currency": "Currency",
+      "docType": "Document type",
+      "originDocType": "Origin document type",
+      "direction": "Direction",
+      "returnReason": "Return reason"
+    },
+    "metric": {
+      "amount": "Amount",
+      "tax": "Tax",
+      "discount": "Discount",
+      "gross": "Gross amount",
+      "qty": "Quantity",
+      "delivered": "Delivered quantity",
+      "received": "Received quantity",
+      "inQty": "Inbound quantity",
+      "outQty": "Outbound quantity",
+      "netQty": "Net quantity",
+      "stockValue": "Stock value",
+      "skuCount": "SKU count",
+      "docCount": "Document count",
+      "lineCount": "Line count",
+      "flowCount": "Movement count",
+      "billCount": "Bill count",
+      "overdueCount": "Overdue count",
+      "open": "Open balance",
+      "settled": "Settled amount"
+    },
+    "filter": {
+      "docDate": "Document date",
+      "dueDate": "Due date",
+      "createdAt": "Posted at",
+      "period": "Period",
+      "status": "Status",
+      "settledStatus": "Settlement status",
+      "lineAmount": "Line amount",
+      "qty": "Quantity",
+      "doc": "Document"
+    },
+    "chart": {
+      "needBoth": "This report has no dimension + metric pair to chart. Pick one grouping column and one metric in the definition.",
+      "firstPairHint": "The chart always uses the first dimension and the first metric. Adjust the definition to chart another pair."
+    }
+  }
+}

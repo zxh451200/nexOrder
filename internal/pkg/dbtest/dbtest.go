@@ -251,6 +251,39 @@ func migrationFiles(t *testing.T, engine string) []string {
 	return files
 }
 
+// EnsureSysUser 在临时库里建一张最小 sys_user 并登记给定用户。
+//
+// 为什么需要：sys_user 是框架表，migrations/business 里没有它，而单据的归属人解析与
+// 负责人姓名反查都要读它（purchase/sales/stock/finance 四个模块都 SELECT dept_id 或 nickname）。
+// 缺这张表时，跨模块链路测试会在第一句业务写入上报「table doesn't exist」，
+// 那测的是脚手架，不是被测代码。
+//
+// 这里只建业务 SQL 真正碰到的五列，不复制框架的完整表结构：框架多出来的列本测试不读，
+// 少了这五列链路就跑不通。列名与类型以两个引擎都能接受为准。
+func EnsureSysUser(t *testing.T, db *gorm.DB, ids ...int64) {
+	t.Helper()
+	ddl := `CREATE TABLE IF NOT EXISTS sys_user (
+		id BIGINT NOT NULL,
+		tenant_id BIGINT NOT NULL DEFAULT 0,
+		dept_id BIGINT NOT NULL DEFAULT 0,
+		nickname VARCHAR(64) NOT NULL DEFAULT '',
+		deleted_at TIMESTAMP NULL,
+		PRIMARY KEY (id))`
+	if err := db.Exec(ddl).Error; err != nil {
+		t.Fatalf("建 sys_user 脚手架表失败: %v", err)
+	}
+	for _, id := range ids {
+		if err := db.Exec("DELETE FROM sys_user WHERE id = ?", id).Error; err != nil {
+			t.Fatalf("清理 sys_user 旧行失败: %v", err)
+		}
+		err := db.Exec("INSERT INTO sys_user (id, tenant_id, dept_id, nickname) VALUES (?, ?, 0, ?)",
+			id, TenantID, "测试用户").Error
+		if err != nil {
+			t.Fatalf("登记 sys_user 测试用户失败: %v", err)
+		}
+	}
+}
+
 // statements 去掉 "--" 注释行并按分号切句。本仓库的业务迁移只有 DDL，
 // 没有存储过程，也没有字符串字面量里的分号，所以这样切是安全的。
 func statements(sql string) []string {

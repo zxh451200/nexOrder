@@ -1,23 +1,120 @@
 {
   "flow": {
-    "menu": "Flow",
-    "description": "管理Flow",
-    "searchPlaceholder": "搜索关键字",
+    "group": "审批流",
+    "defMenu": "流程定义",
+    "todoMenu": "我的待办",
+    "mineMenu": "我的申请",
+    "btn": {
+      "submit": "提交送审",
+      "approve": "审批",
+      "all": "查看全部待办"
+    },
+    "defDescription": "按单据类型配置审批链：金额分级、或签与会签、审批人来源",
+    "todoDescription": "等待我处理的审批任务；只有当前节点的待办可以裁决",
+    "docDescription": "我名下已进入审批流的单据、当前状态与审批轨迹",
+    "searchPlaceholder": "搜索流程编码 / 名称",
     "empty": "暂无数据",
     "action": {
-      "add": "新增Flow",
-      "edit": "编辑Flow"
+      "add": "新建流程定义",
+      "edit": "编辑流程定义",
+      "delete": "删除流程定义",
+      "approve": "通过",
+      "reject": "驳回",
+      "trace": "审批轨迹",
+      "resubmit": "重新提交送审"
+    },
+    "confirm": {
+      "delete": "确定删除流程「{{name}}」？删除后该单据类型将不再走审批，已在跑的待办不受影响。"
+    },
+    "form": {
+      "description": "流程基本信息与其审批节点一起保存；节点脱离流程单独存在没有意义。"
     },
     "field": {
-      "code": "Code",
-      "name": "Name",
-      "docType": "Doc Type",
-      "mode": "Mode",
-      "enabled": "Enabled",
-      "remark": "Remark"
+      "code": "流程编码",
+      "name": "流程名称",
+      "docType": "单据类型",
+      "enabled": "启用",
+      "remark": "备注",
+      "nodeCount": "节点数",
+      "nodeNo": "节点序号",
+      "nodeName": "审批节点",
+      "mode": "审批方式",
+      "approverSource": "审批人来源",
+      "approvers": "审批人",
+      "approverName": "审批人",
+      "amountFrom": "金额下限（元）",
+      "amountTo": "金额上限（元）",
+      "amountUnlimited": "留空表示不限",
+      "timeoutHours": "超时提醒（小时）",
+      "nodeRemark": "节点说明",
+      "docCode": "单据编号",
+      "docDate": "单据日期",
+      "status": "状态",
+      "amount": "金额",
+      "flowName": "所属流程",
+      "ownerName": "归属人",
+      "currentNode": "当前节点",
+      "node": "处理进度",
+      "createdAt": "送达时间",
+      "comment": "审批意见"
+    },
+    "node": {
+      "section": "审批节点",
+      "add": "添加节点",
+      "hint": "节点按序号依次审批；金额区间用于分级（重叠的区间表示多级依次审批，上限留空为不限）。",
+      "empty": "尚未配置节点",
+      "title": "节点 {{no}}"
+    },
+    "todo": {
+      "mine": "我的待办",
+      "all": "全部待办",
+      "allHint": "全部待办按您的数据范围裁剪，范围外的单据不会出现在这里。",
+      "current": "当前节点",
+      "waiting": "等待前序节点",
+      "emptyMine": "没有待您处理的审批任务",
+      "emptyAll": "暂无待办任务"
+    },
+    "doc": {
+      "searchPlaceholder": "搜索单据编号",
+      "empty": "您还没有送审过的单据",
+      "noPending": "无在途审批",
+      "submitted": "已提交送审：{{name}}",
+      "noFlow": "该单据未送审：{{reason}}"
+    },
+    "decide": {
+      "approveTitle": "通过审批",
+      "rejectTitle": "驳回审批",
+      "approveHint": "通过后是否进入下一节点由流程与会签/或签规则决定，本节点未批完时单据仍为待审核。",
+      "rejectHint": "驳回后单据退回草稿还是待提交由后端状态机决定，请以列表里的状态为准，前端不做判断。",
+      "commentOptional": "可填写通过说明",
+      "commentRequired": "请填写驳回原因",
+      "nodePassed": "本节点已通过",
+      "nodeWaiting": "本节点还需 {{left}} 人审批"
+    },
+    "trace": {
+      "title": "审批轨迹",
+      "steps": "审批过程",
+      "none": "该单据还没有审批记录",
+      "failed": "审批轨迹加载失败或无权查看",
+      "atNode": "第 {{no}} 级",
+      "noPending": "已无在途任务",
+      "nodeFallback": "节点 {{no}}",
+      "matchedFlow": "按当前金额命中的流程：{{name}}",
+      "noFlow": "该金额未命中启用的审批流程：{{reason}}",
+      "unapproveHint": "单据被反审核后需重新提交送审，上一轮的审批记录会保留在轨迹里。"
     },
     "validation": {
-      "codeRequired": "Code不能为空"
+      "codeRequired": "流程编码不能为空",
+      "nameRequired": "流程名称不能为空",
+      "docTypeRequired": "请选择单据类型",
+      "nodeName": "节点 {{no}} 必须填写名称",
+      "nodeMode": "节点 {{no}} 必须选择审批方式",
+      "nodeSource": "节点 {{no}} 必须选择审批人来源",
+      "nodeApprover": "节点 {{no}} 必须指定审批人",
+      "nodeAmountFrom": "节点 {{no}} 的金额下限格式不正确",
+      "nodeAmountTo": "节点 {{no}} 的金额上限格式不正确",
+      "nodeAmountRange": "节点 {{no}} 的金额上限不能小于下限",
+      "commentRequired": "驳回必须填写审批意见"
     }
   }
 }

@@ -81,4 +81,15 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 			r.POST(base+"/:id/"+name, chain...)
 		}
 	}
+
+	// 退货单的状态动作。退货单没有独立的动作权限码，复用订单那一组（见 handler 注释）。
+	// 少了这一段，退货单永远停在 draft：库存的上游名单只认已生效单据，退货入库就无从生成。
+	for _, name := range []string{"submit", "approve", "reject", "unapprove", "void", "reverse"} {
+		code := perm(name)
+		chain := []gin.HandlerFunc{core.Perm(code), audit("sales", "return:"+name), h.ReturnAction(name)}
+		if name == "submit" || name == "approve" {
+			chain = append([]gin.HandlerFunc{throttle}, chain...)
+		}
+		r.POST("/sales-returns/:id/"+name, chain...)
+	}
 }

@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	"nextorder--git/internal/pkg/bizperiod"
+	"nextorder--git/internal/pkg/docflow"
 	"nextorder--git/pkg/idgen"
 )
 
@@ -112,7 +113,7 @@ func (s *Service) GenerateBills(ctx context.Context, ac Actor, form GenerateForm
 			res.Skipped = append(res.Skipped, d.Code)
 			continue
 		}
-		if d.Status != "approved" && d.Status != "done" {
+		if !docflow.IsEffective(d.Status) {
 			res.Rejected = append(res.Rejected, d.Code+"（未审核，当前状态 "+d.Status+"）")
 			continue
 		}
@@ -168,7 +169,7 @@ func (s *Service) generateOne(ctx context.Context, ac Actor, spec sourceSpec, d 
 	m := Bill{
 		Code:            "",
 		DocDate:         d.DocDate,
-		Status:          "draft", // 生成的账单是草稿，走财务自己的审核链
+		Status:          docflow.StatusDraft, // 生成的账单是草稿，走财务自己的审核链
 		OwnerID:         idgen.ID(d.OwnerID),
 		DeptID:          idgen.ID(d.DeptID),
 		Period:          bizperiod.Key(d.DocDate),

@@ -322,26 +322,46 @@ type MetricInfo struct {
 }
 
 // FilterInfo 是过滤列的对外描述（含它支持的操作符，前端据此渲染控件）。
+//
+// Lookup / Dict 不在 Filter 注册项里再写一遍：过滤列与维度指的是同一列，
+// 元数据的主人是 Dim（见 CatalogOf 里的按名/按列匹配）。
+// 有了这两个字段，前端才能用 RemoteSelect / DictSelect 出下拉，
+// 而不是逼使用者手敲一个 19 位雪花 ID。
 type FilterInfo struct {
-	Name  string   `json:"name"`
-	Label string   `json:"label"`
-	Kind  Kind     `json:"kind"`
-	Ops   []string `json:"ops"`
-	Multi bool     `json:"multi"`
+	Name   string   `json:"name"`
+	Label  string   `json:"label"`
+	Kind   Kind     `json:"kind"`
+	Ops    []string `json:"ops"`
+	Multi  bool     `json:"multi"`
+	Lookup string   `json:"lookup,omitempty"`
+	Dict   string   `json:"dict,omitempty"`
 }
 
 // CatalogOf 生成一个数据集的对外描述。
 func CatalogOf(ds *Dataset) Catalog {
 	c := Catalog{Name: ds.Name, Title: ds.Title, Scoped: ds.Scoped()}
+	// 维度的名称解析元数据是这里唯一的主人：过滤列按注册名（其次按列引用）继承它。
+	byName := make(map[string]Dim, len(ds.Dims))
+	byRef := make(map[string]Dim, len(ds.Dims))
 	for _, d := range ds.Dims {
+		byName[d.Name] = d
+		if d.Ref != "" {
+			byRef[d.Ref] = d
+		}
 		c.Dims = append(c.Dims, DimInfo{Name: d.Name, Label: d.Label, Kind: d.Kind, Lookup: d.Lookup, Dict: d.Dict})
 	}
 	for _, m := range ds.Metrics {
 		c.Metrics = append(c.Metrics, MetricInfo{Name: m.Name, Label: m.Label, Unit: m.Unit})
 	}
 	for _, f := range ds.Filters {
-		c.Filters = append(c.Filters, FilterInfo{Name: f.Name, Label: f.Label, Kind: f.Kind,
-			Ops: opsOf(f.Kind), Multi: f.Kind == KindInt || f.Kind == KindCode})
+		info := FilterInfo{Name: f.Name, Label: f.Label, Kind: f.Kind,
+			Ops: opsOf(f.Kind), Multi: f.Kind == KindInt || f.Kind == KindCode}
+		if d, ok := byName[f.Name]; ok {
+			info.Lookup, info.Dict = d.Lookup, d.Dict
+		} else if d, ok := byRef[f.Ref]; ok {
+			info.Lookup, info.Dict = d.Lookup, d.Dict
+		}
+		c.Filters = append(c.Filters, info)
 	}
 	return c
 }
