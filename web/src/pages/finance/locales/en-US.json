@@ -1,0 +1,25 @@
+{
+  "finance": {
+    "menu": "Finance",
+    "description": "Manage finance",
+    "searchPlaceholder": "Search keyword",
+    "empty": "No data yet",
+    "action": {
+      "add": "Add finance",
+      "edit": "Edit finance"
+    },
+    "field": {
+      "code": "Code",
+      "partnerId": "Partner Id",
+      "direction": "Direction",
+      "billDate": "Bill Date",
+      "dueDate": "Due Date",
+      "ownerId": "Owner Id",
+      "status": "Status",
+      "remark": "Remark"
+    },
+    "validation": {
+      "codeRequired": "Code is required"
+    }
+  }
+}

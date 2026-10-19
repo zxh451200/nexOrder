@@ -1,0 +1,23 @@
+{
+  "flow": {
+    "menu": "Flow",
+    "description": "管理Flow",
+    "searchPlaceholder": "搜索关键字",
+    "empty": "暂无数据",
+    "action": {
+      "add": "新增Flow",
+      "edit": "编辑Flow"
+    },
+    "field": {
+      "code": "Code",
+      "name": "Name",
+      "docType": "Doc Type",
+      "mode": "Mode",
+      "enabled": "Enabled",
+      "remark": "Remark"
+    },
+    "validation": {
+      "codeRequired": "Code不能为空"
+    }
+  }
+}

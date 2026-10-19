@@ -1,0 +1,98 @@
+{
+  "sales": {
+    "menu": "Sales Orders",
+    "description": "Create, approve and return sales orders",
+    "searchPlaceholder": "Search code / customer / remark",
+    "empty": "No data yet",
+    "codeAuto": "Leave blank to auto-number",
+    "action": {
+      "add": "New sales order",
+      "edit": "Edit sales order",
+      "view": "View",
+      "return": "Return",
+      "submit": "Submit",
+      "approve": "Approve",
+      "reject": "Reject",
+      "unapprove": "Unapprove",
+      "finish": "Finish",
+      "void": "Void",
+      "reverse": "Reverse"
+    },
+    "confirm": {
+      "action": "Are you sure you want to \"{{action}}\" this document? The status change cannot be undone here."
+    },
+    "detail": {
+      "title": "Sales order",
+      "back": "Back to list",
+      "loadFailed": "Failed to load the document, or you have no access to it"
+    },
+    "field": {
+      "code": "Code",
+      "docDate": "Doc date",
+      "status": "Status",
+      "period": "Period",
+      "ownerId": "Owner ID",
+      "ownerName": "Owner",
+      "customerId": "Customer ID",
+      "customerName": "Customer",
+      "warehouseId": "Warehouse ID",
+      "warehouseName": "Warehouse",
+      "totalQtyMilli": "Total qty",
+      "totalAmountCent": "Amount total",
+      "discountCent": "Discount",
+      "discountLabel": "Document discount (yuan)",
+      "taxCent": "Tax total",
+      "settledCent": "Settled",
+      "remark": "Remark",
+      "lineNo": "Line",
+      "lineCount": "Lines",
+      "goodsCode": "Goods code",
+      "uom": "UOM",
+      "qtyMilli": "Qty",
+      "unitPriceMicro": "Unit price",
+      "amountCent": "Amount",
+      "taxRateMicro": "Tax rate",
+      "totalCent": "Amount incl. tax",
+      "returnedMilli": "Returned / left",
+      "deliveredMilli": "Delivered",
+      "reason": "Return reason"
+    },
+    "items": {
+      "title": "Line items",
+      "add": "Add a line",
+      "empty": "No line items",
+      "goods": "Goods",
+      "rowNo": "Line {{no}}",
+      "lineTotal": "Line total incl. tax",
+      "tax": "Tax",
+      "remove": "Remove this line",
+      "previewTotal": "Preview total (yuan):"
+    },
+    "return": {
+      "title": "Create sales return",
+      "lines": "Return lines",
+      "remaining": "Returnable",
+      "qty": "Qty to return",
+      "noReturnable": "This document has no returnable lines",
+      "pickLines": "Select at least one line to return",
+      "qtyPositive": "Return quantity must be greater than 0",
+      "exceedsRemaining": "Exceeds the returnable quantity (max {{max}})",
+      "previewTotal": "Return amount preview (yuan):",
+      "amountHint": "The final return amount is recalculated by the server from line price and tax rate; this is only a preview."
+    },
+    "returns": {
+      "title": "Returns created from this document"
+    },
+    "validation": {
+      "codeRequired": "Code is required",
+      "docDateRequired": "Doc date is required",
+      "customerRequired": "Customer is required",
+      "discountNonNegative": "Discount is invalid or negative",
+      "linesRequired": "At least one line item is required",
+      "goodsRequired": "Every line must select a goods item",
+      "qtyPositive": "Quantity must be greater than 0",
+      "priceNonNegative": "Unit price cannot be negative",
+      "rateRange": "Tax rate must be between 0 and 100"
+    }
+  }
+}

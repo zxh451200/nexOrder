@@ -1,0 +1,23 @@
+{
+  "flow": {
+    "menu": "Flow",
+    "description": "Manage flow",
+    "searchPlaceholder": "Search keyword",
+    "empty": "No data yet",
+    "action": {
+      "add": "Add flow",
+      "edit": "Edit flow"
+    },
+    "field": {
+      "code": "Code",
+      "name": "Name",
+      "docType": "Doc Type",
+      "mode": "Mode",
+      "enabled": "Enabled",
+      "remark": "Remark"
+    },
+    "validation": {
+      "codeRequired": "Code is required"
+    }
+  }
+}

@@ -2,7 +2,17 @@ import { lazy } from 'react'
 import type { ModuleRoute } from '@/framework/router/types'
 
 // 路由自动被发现，不用改路由壳。详情页 hidden 不进菜单，只由列表跳转进入。
-// 静态段（stock/balance 等）在 React Router 里排在动态段 stock/:id 之前，不会互相吃掉。
+// 静态段（stock/new 等）在 React Router 里排在动态段 stock/:id 之前，不会互相吃掉。
+//
+// 下面注释掉的 6 条是**没写完的页面**（作者中断时只写到这里）：
+// 留着 import 会让整个前端类型检查失败，而造 6 个空壳页面把菜单填满更糟——
+// 那等于在界面上宣称功能存在。页面补齐后逐条恢复即可，路由与菜单的标题键已在 locales 里预留。
+//   stock/balance        库存结存     （BalancePage）
+//   stock/ledger         出入库流水   （LedgerPage）
+//   stock/stocktake      盘点单列表   （StocktakePage，后端与真库测试已完成）
+//   stock/stocktake/:id  盘点单详情   （StocktakeDetailPage）
+//   stock/batch          批次与保质期 （BatchPage）
+//   stock/serial         序列号       （SerialPage）
 export const routes: ModuleRoute[] = [
   {
     path: 'stock',
@@ -22,41 +32,5 @@ export const routes: ModuleRoute[] = [
     component: lazy(() => import('./StockDocDetailPage')),
     perm: 'stock:list',
     hidden: true,
-  },
-  {
-    path: 'stock/balance',
-    component: lazy(() => import('./BalancePage')),
-    perm: 'stock:list',
-    menu: { title: 'stock.balanceMenu', icon: 'Package', order: 121, group: 'content' },
-  },
-  {
-    path: 'stock/ledger',
-    component: lazy(() => import('./LedgerPage')),
-    perm: 'stock:list',
-    menu: { title: 'stock.ledgerMenu', icon: 'History', order: 122, group: 'content' },
-  },
-  {
-    path: 'stock/stocktake',
-    component: lazy(() => import('./StocktakePage')),
-    perm: 'stock:list',
-    menu: { title: 'stock.stocktakeMenu', icon: 'ClipboardList', order: 123, group: 'content' },
-  },
-  {
-    path: 'stock/stocktake/:id',
-    component: lazy(() => import('./StocktakeDetailPage')),
-    perm: 'stock:list',
-    hidden: true,
-  },
-  {
-    path: 'stock/batch',
-    component: lazy(() => import('./BatchPage')),
-    perm: 'stock:list',
-    menu: { title: 'stock.batchMenu', icon: 'Layers', order: 124, group: 'content' },
-  },
-  {
-    path: 'stock/serial',
-    component: lazy(() => import('./SerialPage')),
-    perm: 'stock:list',
-    menu: { title: 'stock.serialMenu', icon: 'ScanLine', order: 125, group: 'content' },
   },
 ]

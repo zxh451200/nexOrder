@@ -1,0 +1,98 @@
+{
+  "purchase": {
+    "menu": "采购订单",
+    "description": "采购订单的录入、审核与退货",
+    "searchPlaceholder": "搜索单号 / 供应商 / 备注",
+    "empty": "暂无数据",
+    "codeAuto": "留空由系统自动取号",
+    "action": {
+      "add": "新增采购订单",
+      "edit": "编辑采购订单",
+      "view": "查看",
+      "return": "退货",
+      "submit": "提交",
+      "approve": "审核",
+      "reject": "驳回",
+      "unapprove": "反审核",
+      "finish": "完成",
+      "void": "作废",
+      "reverse": "红冲"
+    },
+    "confirm": {
+      "action": "确定要「{{action}}」这张单据吗？状态变化后不可撤销。"
+    },
+    "detail": {
+      "title": "采购订单",
+      "back": "返回列表",
+      "loadFailed": "单据加载失败或无权查看"
+    },
+    "field": {
+      "code": "单号",
+      "docDate": "单据日期",
+      "status": "状态",
+      "period": "会计期间",
+      "ownerId": "负责人 ID",
+      "ownerName": "负责人",
+      "supplierId": "供应商 ID",
+      "supplierName": "供应商",
+      "warehouseId": "仓库 ID",
+      "warehouseName": "仓库",
+      "totalQtyMilli": "总数量",
+      "totalAmountCent": "金额合计",
+      "discountCent": "优惠金额",
+      "discountLabel": "整单优惠（元）",
+      "taxCent": "税额合计",
+      "settledCent": "已结算金额",
+      "remark": "备注",
+      "lineNo": "行号",
+      "lineCount": "行数",
+      "goodsCode": "商品编码",
+      "uom": "单位",
+      "qtyMilli": "数量",
+      "unitPriceMicro": "单价",
+      "amountCent": "金额",
+      "taxRateMicro": "税率",
+      "totalCent": "价税合计",
+      "returnedMilli": "已退 / 剩余",
+      "receivedMilli": "已入库",
+      "reason": "退货原因"
+    },
+    "items": {
+      "title": "明细行",
+      "add": "添加一行",
+      "empty": "暂无明细行",
+      "goods": "商品",
+      "rowNo": "第 {{no}} 行",
+      "lineTotal": "行价税合计",
+      "tax": "税额",
+      "remove": "删除该行",
+      "previewTotal": "预览合计（元）："
+    },
+    "return": {
+      "title": "发起采购退货",
+      "lines": "退货行",
+      "remaining": "可退",
+      "qty": "本次退货数量",
+      "noReturnable": "这张单没有可退的行",
+      "pickLines": "请至少勾选一行退货",
+      "qtyPositive": "退货数量必须大于 0",
+      "exceedsRemaining": "超过可退数量（最多 {{max}}）",
+      "previewTotal": "退货金额预览（元）：",
+      "amountHint": "退货金额最终由后端按行单价与税率重算，这里只是预览。"
+    },
+    "returns": {
+      "title": "由本单生成的退货单"
+    },
+    "validation": {
+      "codeRequired": "单号不能为空",
+      "docDateRequired": "请选择单据日期",
+      "supplierRequired": "请选择供应商",
+      "discountNonNegative": "优惠金额格式不正确或为负数",
+      "linesRequired": "至少要有一行明细",
+      "goodsRequired": "每行都必须选择商品",
+      "qtyPositive": "数量必须大于 0",
+      "priceNonNegative": "单价不能为负数",
+      "rateRange": "税率需在 0 - 100 之间"
+    }
+  }
+}

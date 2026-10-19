@@ -1,0 +1,25 @@
+{
+  "finance": {
+    "menu": "Finance",
+    "description": "管理Finance",
+    "searchPlaceholder": "搜索关键字",
+    "empty": "暂无数据",
+    "action": {
+      "add": "新增Finance",
+      "edit": "编辑Finance"
+    },
+    "field": {
+      "code": "Code",
+      "partnerId": "Partner Id",
+      "direction": "Direction",
+      "billDate": "Bill Date",
+      "dueDate": "Due Date",
+      "ownerId": "Owner Id",
+      "status": "Status",
+      "remark": "Remark"
+    },
+    "validation": {
+      "codeRequired": "Code不能为空"
+    }
+  }
+}
