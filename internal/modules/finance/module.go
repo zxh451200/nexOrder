@@ -80,6 +80,8 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 
 	// 期末结账：close / reopen 各自一个权限码，reopen 是危险动作，另加限流与审计
 	g.GET("/periods", core.Perm("finance:period"), h.PeriodList)
+	// 当前开账期间：任何登录用户可读（只返回一个月份），单据页据此提示录单日期是否落在开账期间。
+	g.GET("/periods/current", h.PeriodCurrent)
 	g.POST("/periods/:period/close", core.Perm("finance:close"), audit("finance", "close"), h.PeriodClose)
 	g.POST("/periods/:period/reopen",
 		core.Perm("finance:reopen"),

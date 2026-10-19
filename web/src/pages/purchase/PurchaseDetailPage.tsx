@@ -8,6 +8,7 @@ import { useConfirm } from '@/framework/components/ConfirmDialog'
 import { DataTable, type Column } from '@/framework/components/DataTable'
 import { DictTag } from '@/framework/components/DictTag'
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
+import { PeriodBanner } from '@/pages/_shared/PeriodBanner'
 import { Button } from '@/framework/ui/button'
 import { DocActionButtons } from '@/pages/_shared/DocActionButtons'
 import { fmtDate } from '@/pages/_shared/doc'
@@ -127,6 +128,7 @@ export default function PurchaseDetailPage() {
 
   return (
     <PageContainer>
+      <PeriodBanner docDate={doc.docDate} />
       <PageHeader
         title={`${t('purchase.detail.title')} ${doc.code}`}
         description={doc.supplierName || doc.remark || ''}

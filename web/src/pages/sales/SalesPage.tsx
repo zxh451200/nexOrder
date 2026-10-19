@@ -10,6 +10,7 @@ import { DictSelect } from '@/framework/components/DictSelect'
 import { DictTag } from '@/framework/components/DictTag'
 import { FilterBar } from '@/framework/components/FilterBar'
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
+import { PeriodBanner } from '@/pages/_shared/PeriodBanner'
 import { RemoteSelect } from '@/framework/components/RemoteSelect'
 import { Button } from '@/framework/ui/button'
 import { Input } from '@/framework/ui/input'
@@ -97,6 +98,8 @@ export default function SalesPage() {
           </Can>
         }
       />
+
+      <PeriodBanner />
 
       <FilterBar
         onSearch={() => {

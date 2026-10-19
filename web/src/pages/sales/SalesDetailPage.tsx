@@ -8,6 +8,7 @@ import { useConfirm } from '@/framework/components/ConfirmDialog'
 import { DataTable, type Column } from '@/framework/components/DataTable'
 import { DictTag } from '@/framework/components/DictTag'
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
+import { PeriodBanner } from '@/pages/_shared/PeriodBanner'
 import { Button } from '@/framework/ui/button'
 import { useSales, useSalesAction, useSalesReturnAction, type DocAction, type SalesItem, type SalesReturn } from './api'
 import { SalesFormDialog } from './SalesFormDialog'
@@ -126,6 +127,7 @@ export default function SalesDetailPage() {
 
   return (
     <PageContainer>
+      <PeriodBanner docDate={doc.docDate} />
       <PageHeader
         title={`${t('sales.detail.title')} ${doc.code}`}
         description={doc.customerName || doc.remark || ''}

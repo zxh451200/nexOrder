@@ -409,6 +409,20 @@ func (h *Handler) Statement(c *gin.Context) {
 
 // ---- 期末结账 ----
 
+// PeriodCurrent GET /finance/periods/current —— 登录即可读的「当前开账期间」。
+func (h *Handler) PeriodCurrent(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	p, err := h.svc.CurrentPeriod(c.Request.Context(), ac)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, gin.H{"period": p})
+}
+
 func (h *Handler) PeriodList(c *gin.Context) {
 	ac, ok := h.actor(c)
 	if !ok {

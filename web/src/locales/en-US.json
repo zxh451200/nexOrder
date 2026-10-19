@@ -1,0 +1,7 @@
+{
+  "period": {
+    "current": "Open period: {{period}}",
+    "closed": "This period is closed: documents cannot be saved or approved. Ask finance to reopen it.",
+    "mismatch": "The document date belongs to {{docPeriod}}, not the open period {{period}}; saving will be rejected."
+  }
+}

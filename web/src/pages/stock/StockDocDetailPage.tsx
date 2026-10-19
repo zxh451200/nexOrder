@@ -8,6 +8,7 @@ import { useConfirm } from '@/framework/components/ConfirmDialog'
 import { DictTag } from '@/framework/components/DictTag'
 import { FormGrid, FormLayout, FormSection } from '@/framework/components/FormLayout'
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
+import { PeriodBanner } from '@/pages/_shared/PeriodBanner'
 import { RemoteSelect } from '@/framework/components/RemoteSelect'
 import { DatePicker } from '@/framework/components/DatePicker'
 import { Button } from '@/framework/ui/button'
@@ -228,6 +229,7 @@ export default function StockDocDetailPage() {
 
   return (
     <PageContainer>
+      <PeriodBanner docDate={docDate} />
       <PageHeader
         title={isNew ? t('stock.action.add') : doc?.code || t('stock.docMenu')}
         description={

@@ -13,6 +13,13 @@ import (
 //  2. 给出带人名的视图；
 //  3. 把 close / reopen 拆成两个权限码——reopen 会把已封账的数据重新打开，是财务上最需要留痕的动作。
 
+// CurrentPeriod 返回当前开账期间，供单据页顶部的横幅用。
+// 只暴露一个月份、不暴露任何财务数据，所以路由不挂 finance:period——
+// 录单的人（销售/采购/仓管）通常没有财务权限，却恰恰是最需要这个提示的人。
+func (s *Service) CurrentPeriod(ctx context.Context, ac Actor) (string, error) {
+	return s.period.OpenPeriod(ctx, ac.TenantID)
+}
+
 func (s *Service) Periods(ctx context.Context, ac Actor) (*PeriodsView, error) {
 	rows, err := s.period.List(ctx, ac.TenantID)
 	if err != nil {
