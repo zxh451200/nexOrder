@@ -17,7 +17,9 @@ import { useTranslation } from 'react-i18next'
 import type { ReportRow, ResultColumn } from './api'
 import { columnLabel, formatCell } from './format'
 
-const COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
+// 主题里的 --chart-* 是 HSL 分量（与 tailwind.config.ts 的 hsl(var(--chart-1)) 对应），
+// 直接写 var(--chart-1) 会得到无效颜色（SVG 里表现为黑色）。
+const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))']
 
 export function ChartPanel({ chart, columns, rows }: { chart: string; columns: ResultColumn[]; rows: ReportRow[] }) {
   const { t, i18n } = useTranslation()
@@ -48,27 +50,27 @@ export function ChartPanel({ chart, columns, rows }: { chart: string; columns: R
         <ResponsiveContainer width="100%" height="100%">
           {chart === 'line' ? (
             <LineChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <CartesianGrid strokeDasharray="3 3" style={{ stroke: 'hsl(var(--border))' }} />
               <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} />
+              <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => fmt(Number(v))} width={90} />
               <Tooltip formatter={(v) => fmt(Number(v))} />
-              <Line type="monotone" dataKey="value" name={metricLabel} stroke="var(--chart-1)" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="value" name={metricLabel} style={{ stroke: 'hsl(var(--chart-1))' }} strokeWidth={2} dot={false} />
             </LineChart>
           ) : chart === 'pie' ? (
             <PieChart>
               <Tooltip formatter={(v) => fmt(Number(v))} />
               <Legend />
               <Pie data={data} dataKey="value" nameKey="name" outerRadius="75%" label>
-                {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                {data.map((_, i) => <Cell key={i} style={{ fill: COLORS[i % COLORS.length] }} />)}
               </Pie>
             </PieChart>
           ) : (
             <BarChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <CartesianGrid strokeDasharray="3 3" style={{ stroke: 'hsl(var(--border))' }} />
               <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} />
+              <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => fmt(Number(v))} width={90} />
               <Tooltip formatter={(v) => fmt(Number(v))} />
-              <Bar dataKey="value" name={metricLabel} fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="value" name={metricLabel} style={{ fill: 'hsl(var(--chart-1))' }} radius={[4, 4, 0, 0]} />
             </BarChart>
           )}
         </ResponsiveContainer>
