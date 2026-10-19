@@ -5,13 +5,16 @@ package modules
 import (
 	// nexadmin:modules:begin
 	_ "nextorder--git/internal/modules/bizdict"
+	_ "nextorder--git/internal/modules/bizqueue"
 	_ "nextorder--git/internal/modules/category"
+	_ "nextorder--git/internal/modules/docprint"
 	_ "nextorder--git/internal/modules/example"
 	_ "nextorder--git/internal/modules/finance"
 	_ "nextorder--git/internal/modules/flow"
 	_ "nextorder--git/internal/modules/goods"
 	_ "nextorder--git/internal/modules/partner"
 	_ "nextorder--git/internal/modules/purchase"
+	_ "nextorder--git/internal/modules/report"
 	_ "nextorder--git/internal/modules/sales"
 	_ "nextorder--git/internal/modules/stock"
 	_ "nextorder--git/internal/modules/warehouse"

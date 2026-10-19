@@ -2,128 +2,236 @@ package flow
 
 import (
 	"context"
-	"errors"
+	"strconv"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 
+	"nextorder--git/core/datascope"
 	"nextorder--git/core/response"
+	"nextorder--git/core/tenant"
+	"nextorder--git/internal/pkg/bizperiod"
 	"nextorder--git/pkg/idgen"
 )
 
-// Service 是 Flow 的业务层：只经 gorm 参数化查询，租户隔离由 TenantModel 自动追加。
-type Service struct{ db *gorm.DB }
+// Service 是审批流业务层。
+//
+// 本包不 import sales/purchase/stock/finance：单据的事实（金额、日期、状态、归属）
+// 直接读已经冻结的 biz_ 表；状态推进走 docflow.ApplyOnTable。
+// 于是「审批通过」这件事仍然只有转移矩阵一个主人。
+type Service struct {
+	db     *gorm.DB
+	period *bizperiod.Service
+}
 
-func NewService(db *gorm.DB) *Service { return &Service{db: db} }
+func NewService(db *gorm.DB) *Service { return &Service{db: db, period: bizperiod.New(db)} }
 
-func badReq(msg string) error { return response.BadRequest("error.bad_request").WithMsg(msg) }
+func (s *Service) DB() *gorm.DB { return s.db }
 
-func ids64(ids []idgen.ID) []int64 {
-	out := make([]int64, len(ids))
-	for i, v := range ids {
-		out[i] = int64(v)
+func badReq(msg string) error   { return response.BadRequest("error.bad_request").WithMsg(msg) }
+func conflict(msg string) error { return response.Conflict("error.conflict").WithMsg(msg) }
+
+// Actor 是操作者：身份 + 租户 + 数据范围。范围必须在 handler 里解析出来，
+// 待办与「我发起的」都靠它裁剪，否则一个人能看到全公司的单据流。
+type Actor struct {
+	UserID   idgen.ID
+	Username string
+	TenantID int64
+	Scope    *datascope.Scope
+}
+
+func ctxTenant(ctx context.Context) (int64, error) {
+	id, ok := tenant.From(ctx)
+	if !ok || id == 0 {
+		return 0, response.Unauthorized("error.unauthorized").WithMsg("缺少租户上下文")
+	}
+	return int64(id), nil
+}
+
+// docMeta 描述一类可被审批的单据落在哪张表、金额与日期取哪些列。
+type docMeta struct {
+	Table        string
+	AmountColumn string
+	StockType    string // biz_stock_doc 是多类型共用表，必须再加 doc_type 条件
+}
+
+var docMetas = map[string]docMeta{
+	"sales_order":     {Table: "biz_sales", AmountColumn: "total_amount_cent"},
+	"sales_return":    {Table: "biz_sales_return", AmountColumn: "total_amount_cent"},
+	"purchase_order":  {Table: "biz_purchase", AmountColumn: "total_amount_cent"},
+	"purchase_return": {Table: "biz_purchase_return", AmountColumn: "total_amount_cent"},
+	"sales_out":       {Table: "biz_stock_doc", AmountColumn: "total_amount_cent", StockType: "sales_out"},
+	"purchase_in":     {Table: "biz_stock_doc", AmountColumn: "total_amount_cent", StockType: "purchase_in"},
+	"bill":            {Table: "biz_bill", AmountColumn: "amount_cent"},
+	"payment":         {Table: "biz_payment", AmountColumn: "amount_cent"},
+}
+
+// DocTypes 是本模块认识的单据类型（供前端下拉与测试用；取值与字典 biz_doc_type / biz_stock_doc_type 一致）。
+func DocTypes() []string {
+	out := make([]string, 0, len(docMetas))
+	for k := range docMetas {
+		out = append(out, k)
 	}
 	return out
 }
 
-func toView(m *Flow) View {
-	return View{
-		ID:        m.ID,
-		Code:      m.Code,
-		Name:      m.Name,
-		DocType:   m.DocType,
-		Mode:      m.Mode,
-		Enabled:   m.Enabled,
-		Remark:    m.Remark,
-		CreatedAt: m.CreatedAt,
-		UpdatedAt: m.UpdatedAt,
+// docRow 是从单据主表读回来的最小事实集合。
+type docRow struct {
+	ID         int64
+	Code       string
+	DocDate    time.Time
+	Status     string
+	OwnerID    int64
+	DeptID     int64
+	AmountCent int64
+}
+
+// loadDoc 按类型读单据。列名来自上面的常量表，不接受请求拼接。
+func (s *Service) loadDoc(ctx context.Context, tenantID int64, docType string, docID int64) (*docRow, error) {
+	meta, ok := docMetas[docType]
+	if !ok {
+		return nil, badReq("审批流不认识这种单据：" + docType + "（可选 " + strings.Join(DocTypes(), ", ") + "）")
 	}
-}
-
-// apply 把请求体写到模型上。
-func (f Form) apply(m *Flow) error {
-	m.Code = strings.TrimSpace(f.Code)
-	m.Name = strings.TrimSpace(f.Name)
-	m.DocType = f.DocType
-	m.Mode = f.Mode
-	m.Enabled = f.Enabled
-	m.Remark = f.Remark
-	return nil
-}
-
-func (s *Service) get(ctx context.Context, id idgen.ID) (*Flow, error) {
-	var m Flow
-	err := s.db.WithContext(ctx).First(&m, "id = ?", int64(id)).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	q := s.db.WithContext(ctx).Table(meta.Table).
+		Select("id, code, doc_date, status, owner_id, dept_id, "+meta.AmountColumn+" AS amount_cent").
+		Where("id = ? AND tenant_id = ? AND deleted_at IS NULL", docID, tenantID)
+	if meta.StockType != "" {
+		q = q.Where("doc_type = ?", meta.StockType)
+	}
+	var row docRow
+	err := q.Scan(&row).Error
+	if err != nil {
+		if isNotFound(err) {
+			return nil, response.NotFound("error.not_found")
+		}
+		return nil, err
+	}
+	if row.ID == 0 {
 		return nil, response.NotFound("error.not_found")
 	}
-	return &m, err
+	return &row, nil
 }
 
-// List 分页列表，支持关键字与筛选；按 id 倒序（新的在前）。
-func (s *Service) List(ctx context.Context, q ListQuery) ([]View, int64, error) {
-	base := s.db.WithContext(ctx).Model(&Flow{})
-	if kw := strings.TrimSpace(q.Keyword); kw != "" {
-		like := likeArg(kw)
-		base = base.Where("(code LIKE ? OR name LIKE ?)", like, like)
-	}
-	for col, v := range q.Filters {
-		base = base.Where(col+" = ?", v)
-	}
-	base = base.Session(&gorm.Session{})
-	var total int64
-	if err := base.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-	var rows []Flow
-	err := base.Order("id DESC").
-		Offset((q.Page - 1) * q.PageSize).Limit(q.PageSize).Find(&rows).Error
-	if err != nil {
-		return nil, 0, err
-	}
-	out := make([]View, len(rows))
-	for i := range rows {
-		out[i] = toView(&rows[i])
-	}
-	return out, total, nil
+func isNotFound(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "record not found")
 }
 
-// Get 返回详情。
-func (s *Service) Get(ctx context.Context, id idgen.ID) (*View, error) {
-	m, err := s.get(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	v := toView(m)
-	return &v, nil
-}
+// ---- 名称回带 ----
 
-// Save 新增（id 为 0）或修改。
-func (s *Service) Save(ctx context.Context, id idgen.ID, f Form) (*View, error) {
-	var m Flow
-	if id != 0 {
-		cur, err := s.get(ctx, id)
-		if err != nil {
-			return nil, err
+func (s *Service) userNames(ctx context.Context, ids []int64) map[int64]string {
+	out := map[int64]string{}
+	key := uniqInt(ids)
+	if len(key) == 0 || !s.tableExists(ctx, "sys_user") {
+		return out
+	}
+	var rows []struct {
+		ID       int64
+		Nickname string
+		Username string
+	}
+	if err := s.db.WithContext(ctx).Table("sys_user").Select("id, nickname, username").
+		Where("id IN ? AND deleted_at IS NULL", key).Scan(&rows).Error; err != nil {
+		return out
+	}
+	for _, r := range rows {
+		n := strings.TrimSpace(r.Nickname)
+		if n == "" {
+			n = r.Username
 		}
-		m = *cur
+		out[r.ID] = n
 	}
-	if err := f.apply(&m); err != nil {
-		return nil, err
-	}
-	db := s.db.WithContext(ctx)
-	if id == 0 {
-		if err := db.Create(&m).Error; err != nil {
-			return nil, err
-		}
-	} else if err := db.Save(&m).Error; err != nil {
-		return nil, err
-	}
-	v := toView(&m)
-	return &v, nil
+	return out
 }
 
-// Delete 删除（不存在的 ID 忽略）。
-func (s *Service) Delete(ctx context.Context, ids []idgen.ID) error {
-	return s.db.WithContext(ctx).Where("id IN ?", ids64(ids)).Delete(&Flow{}).Error
+func (s *Service) deptNames(ctx context.Context, ids []int64) map[int64]string {
+	out := map[int64]string{}
+	key := uniqInt(ids)
+	if len(key) == 0 || !s.tableExists(ctx, "sys_dept") {
+		return out
+	}
+	var rows []struct {
+		ID   int64
+		Name string
+	}
+	if err := s.db.WithContext(ctx).Table("sys_dept").Select("id, name").
+		Where("id IN ?", key).Scan(&rows).Error; err != nil {
+		return out
+	}
+	for _, r := range rows {
+		out[r.ID] = r.Name
+	}
+	return out
+}
+
+func (s *Service) roleNames(ctx context.Context, ids []int64) map[int64]string {
+	out := map[int64]string{}
+	key := uniqInt(ids)
+	if len(key) == 0 || !s.tableExists(ctx, "sys_role") {
+		return out
+	}
+	var rows []struct {
+		ID   int64
+		Name string
+	}
+	if err := s.db.WithContext(ctx).Table("sys_role").Select("id, name").
+		Where("id IN ?", key).Scan(&rows).Error; err != nil {
+		return out
+	}
+	for _, r := range rows {
+		out[r.ID] = r.Name
+	}
+	return out
+}
+
+// tableExists 用于「框架表在不在」的探测：真库测试的临时库只建了业务表，
+// 名称回带属于展示层增强，缺表时应当静默跳过而不是把业务判成失败。
+func (s *Service) tableExists(ctx context.Context, name string) bool {
+	var n int
+	err := s.db.WithContext(ctx).Raw("SELECT COUNT(*) FROM information_schema.tables WHERE table_name = ? AND table_schema = DATABASE()", name).Scan(&n).Error
+	if err == nil {
+		return n > 0
+	}
+	// PostgreSQL：DATABASE() 不存在，改用 current_schema()
+	err = s.db.WithContext(ctx).Raw("SELECT COUNT(*) FROM information_schema.tables WHERE table_name = ? AND table_schema = current_schema()", name).Scan(&n).Error
+	return err == nil && n > 0
+}
+
+func uniqInt(in []int64) []int64 {
+	seen := map[int64]bool{}
+	out := make([]int64, 0, len(in))
+	for _, v := range in {
+		if v == 0 || seen[v] {
+			continue
+		}
+		seen[v] = true
+		out = append(out, v)
+	}
+	return out
+}
+
+func parseIDList(raw []string) ([]int64, error) {
+	out := make([]int64, 0, len(raw))
+	for _, s := range raw {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+		v, err := strconv.ParseInt(s, 10, 64)
+		if err != nil || v == 0 {
+			return nil, badReq("审批人引用不是合法 ID：" + s)
+		}
+		out = append(out, v)
+	}
+	return out, nil
+}
+
+func fmtDay(t time.Time) string { return t.Format("2006-01-02") }
+
+func truncate(s string, n int) string {
+	r := []rune(strings.TrimSpace(s))
+	if len(r) <= n {
+		return string(r)
+	}
+	return string(r[:n])
 }

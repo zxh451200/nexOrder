@@ -19,6 +19,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"gorm.io/driver/mysql"
@@ -37,6 +38,15 @@ const TenantID = 990001
 const PoolSize = 16
 
 var identRe = regexp.MustCompile(`^[a-z0-9_]+$`)
+
+// seq 给同一进程内的每次 Open 一个唯一后缀。
+// 只用 PID 命名会出事：一个测试二进制里第二个调用 Open 的用例会撞上
+// 上一个用例还没删掉的同名库（Error 1007），报出来的完全是脚手架自己的错。
+var seq atomic.Uint64
+
+func scratchName() string {
+	return fmt.Sprintf("nexorder_t_%d_%d", os.Getpid(), seq.Add(1))
+}
 
 // Engine 返回测试要跑的引擎，默认 mysql，可用 NEXORDER_TEST_ENGINE=postgres 切换。
 func Engine() string {
@@ -60,7 +70,7 @@ func Open(t *testing.T) *gorm.DB {
 		t.Skipf("未设置 %s，本测试未在真库执行（跳过不等于通过）", env)
 	}
 
-	name := fmt.Sprintf("nexorder_test_%d", os.Getpid())
+	name := scratchName()
 	if !identRe.MatchString(name) {
 		t.Fatalf("临时库名不合法: %s", name)
 	}
@@ -98,8 +108,10 @@ func Open(t *testing.T) *gorm.DB {
 	t.Cleanup(func() {
 		_ = spool.Close()
 		for _, stmt := range dropStmts(engine, name) {
+			// 清理失败必须出声：临时库残留会让同一个二进制里的下一个用例
+			// 撞 "database exists"，看起来像被测代码的错，实际是脚手架在漏水。
 			if err := admin.Exec(stmt).Error; err != nil {
-				t.Logf("清理 %s 失败（临时对象可能残留，需手工删除）: %v", stmt, err)
+				t.Errorf("清理 %s 失败，临时对象残留（需手工删除 %s）: %v", stmt, name, err)
 			}
 		}
 		_ = asql.Close()

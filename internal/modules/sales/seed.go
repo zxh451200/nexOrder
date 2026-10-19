@@ -6,14 +6,37 @@ import (
 	"nextorder--git/core/seed"
 )
 
+// docActions 是状态机动作与它们的按钮标题 key（键名与 web/src/pages/sales/locales 里的
+// action.<名> 一一对应，两份产物要能对上）。
+var docActions = []struct{ name, icon string }{
+	{"submit", "Send"},
+	{"approve", "Check"},
+	{"reject", "X"},
+	{"unapprove", "Undo2"},
+	{"void", "Ban"},
+	{"reverse", "RotateCcw"},
+	{"finish", "Flag"},
+}
+
 // seedMenus 补齐菜单与按钮权限：按业务键 code 匹配，不存在才插入，已存在（哪怕被改过）一律不动。
 // 新增的菜单超管默认可见，普通角色需要到「角色管理」里分配。
+//
+// 动作权限码由 docflow.PermFor 拼，和路由上挂的是同一个来源；
+// 状态机将来加一个动作，这里与 module.go 都只改那张动作表一处。
 func seedMenus(db *gorm.DB) error {
-	_, err := seed.Menus(db, []seed.MenuItem{
-		{Code: "sales:list", Type: "menu", Title: "sales.menu", Icon: "FileText", Path: "/sales",
-			Component: "sales/SalesPage", Perm: "sales:list", Sort: 100, KeepAlive: true},
-		{Parent: "sales:list", Code: "sales:edit", Type: "button", Title: "common.edit", Perm: "sales:edit", Sort: 10},
-		{Parent: "sales:list", Code: "sales:delete", Type: "button", Title: "common.delete", Perm: "sales:delete", Sort: 20},
-	})
+	items := []seed.MenuItem{
+		{Code: perm("list"), Type: "menu", Title: "sales.menu", Icon: "FileText", Path: "/sales",
+			Component: "sales/SalesPage", Perm: perm("list"), Sort: 100, KeepAlive: true},
+		{Parent: perm("list"), Code: perm("edit"), Type: "button", Title: "common.edit", Perm: perm("edit"), Sort: 10},
+		{Parent: perm("list"), Code: perm("delete"), Type: "button", Title: "common.delete", Perm: perm("delete"), Sort: 20},
+		{Parent: perm("list"), Code: perm("return"), Type: "button", Title: "sales.action.return", Perm: perm("return"), Sort: 30},
+	}
+	for i, a := range docActions {
+		items = append(items, seed.MenuItem{
+			Parent: perm("list"), Code: perm(a.name), Type: "button",
+			Title: "sales.action." + a.name, Icon: a.icon, Perm: perm(a.name), Sort: 40 + (i+1)*10,
+		})
+	}
+	_, err := seed.Menus(db, items)
 	return err
 }

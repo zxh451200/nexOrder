@@ -5,11 +5,15 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"nextorder--git/core/auth"
+	"nextorder--git/core/datascope"
 	"nextorder--git/core/response"
+	"nextorder--git/internal/pkg/docflow"
 	"nextorder--git/pkg/idgen"
 )
 
-// Handler 是 HTTP 层，只做参数解析和响应。
+// Handler 是 HTTP 层，只做参数解析、数据范围解析和响应。
+// 业务规则（状态机、超退、金额重算）都在 service，不在这里：异步任务不走 HTTP。
 type Handler struct{ svc *Service }
 
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
@@ -31,38 +35,69 @@ func respond(c *gin.Context, data any, err error) {
 	response.OK(c, data)
 }
 
+// scope 解析操作者的数据范围；失败时已经写好响应。
+// HTTP 入口必须解析，不能拿 nil：nil 的语义是「不裁剪」，只给内部调用用。
+func (h *Handler) scope(c *gin.Context) (*datascope.Scope, bool) {
+	sc, err := datascope.FromClaims(c.Request.Context(), h.svc.db, auth.ClaimsFrom(c))
+	if err != nil {
+		response.Fail(c, err)
+		return nil, false
+	}
+	return sc, true
+}
+
+// guard 校验目标单据在操作者范围内；不通过时已写入响应。
+// 与「不存在」同返回 403，避免用 404/403 的差异枚举出别人的单据。
+func (h *Handler) guard(c *gin.Context, ids ...idgen.ID) bool {
+	sc, ok := h.scope(c)
+	if !ok {
+		return false
+	}
+	if err := h.svc.CheckIDs(c.Request.Context(), sc, ids...); err != nil {
+		response.Fail(c, err)
+		return false
+	}
+	return true
+}
+
+func (h *Handler) actor(c *gin.Context) Actor {
+	cl := auth.ClaimsFrom(c)
+	if cl == nil {
+		return Actor{}
+	}
+	return Actor{UserID: cl.UserID, TenantID: cl.TenantID, Username: cl.Username}
+}
+
 // List GET /purchases
 func (h *Handler) List(c *gin.Context) {
 	page, size := response.ParsePage(c)
 	filters := map[string]any{}
-	if v := c.Query("supplierId"); v != "" {
+	// 允许筛选的列名写死在这里，取值走 ? 占位符：请求不能决定 SQL 里出现哪个列。
+	for q, col := range map[string]string{
+		"supplierId": "supplier_id", "warehouseId": "warehouse_id",
+		"ownerId": "owner_id", "status": "status", "period": "period",
+	} {
+		v := c.Query(q)
+		if v == "" {
+			continue
+		}
+		if col == "status" || col == "period" {
+			filters[col] = v
+			continue
+		}
 		id, err := idgen.Parse(v)
 		if err != nil {
 			response.Fail(c, response.BadRequest("error.bad_request"))
 			return
 		}
-		filters["supplier_id"] = int64(id)
+		filters[col] = int64(id)
 	}
-	if v := c.Query("warehouseId"); v != "" {
-		id, err := idgen.Parse(v)
-		if err != nil {
-			response.Fail(c, response.BadRequest("error.bad_request"))
-			return
-		}
-		filters["warehouse_id"] = int64(id)
+	sc, ok := h.scope(c)
+	if !ok {
+		return
 	}
-	if v := c.Query("ownerId"); v != "" {
-		id, err := idgen.Parse(v)
-		if err != nil {
-			response.Fail(c, response.BadRequest("error.bad_request"))
-			return
-		}
-		filters["owner_id"] = int64(id)
-	}
-	if v := c.Query("status"); v != "" {
-		filters["status"] = v
-	}
-	q := ListQuery{Keyword: strings.TrimSpace(c.Query("keyword")), Filters: filters, Page: page, PageSize: size}
+	q := ListQuery{Keyword: strings.TrimSpace(c.Query("keyword")), Filters: filters,
+		Scope: sc, Page: page, PageSize: size}
 	list, total, err := h.svc.List(c.Request.Context(), q)
 	if err != nil {
 		response.Fail(c, err)
@@ -73,7 +108,7 @@ func (h *Handler) List(c *gin.Context) {
 
 // Get GET /purchases/:id
 func (h *Handler) Get(c *gin.Context) {
-	if id, ok := paramID(c); ok {
+	if id, ok := paramID(c); ok && h.guard(c, id) {
 		v, err := h.svc.Get(c.Request.Context(), id)
 		respond(c, v, err)
 	}
@@ -84,7 +119,11 @@ func (h *Handler) save(c *gin.Context, id idgen.ID) {
 	if !response.BindJSON(c, &f) {
 		return
 	}
-	v, err := h.svc.Save(c.Request.Context(), id, f)
+	sc, ok := h.scope(c)
+	if !ok {
+		return
+	}
+	v, err := h.svc.Save(c.Request.Context(), id, f, h.actor(c), sc)
 	respond(c, v, err)
 }
 
@@ -93,14 +132,14 @@ func (h *Handler) Create(c *gin.Context) { h.save(c, 0) }
 
 // Update PUT /purchases/:id
 func (h *Handler) Update(c *gin.Context) {
-	if id, ok := paramID(c); ok {
+	if id, ok := paramID(c); ok && h.guard(c, id) {
 		h.save(c, id)
 	}
 }
 
 // Delete DELETE /purchases/:id
 func (h *Handler) Delete(c *gin.Context) {
-	if id, ok := paramID(c); ok {
+	if id, ok := paramID(c); ok && h.guard(c, id) {
 		respond(c, nil, h.svc.Delete(c.Request.Context(), []idgen.ID{id}))
 	}
 }
@@ -127,5 +166,88 @@ func (h *Handler) DeleteBatch(c *gin.Context) {
 		response.Fail(c, response.BadRequest("error.bad_request"))
 		return
 	}
+	if !h.guard(c, ids...) {
+		return
+	}
 	respond(c, nil, h.svc.Delete(c.Request.Context(), ids))
+}
+
+// actionMap 把路由里的动作名映射到 docflow 的动作常量。
+// 写死成表：请求里出现的字符串只能是这几个键，非法值直接 400，
+// 不允许把路径片段当成状态机输入。
+var actionMap = map[string]docflow.Action{
+	"submit":    docflow.ActionSubmit,
+	"approve":   docflow.ActionApprove,
+	"reject":    docflow.ActionReject,
+	"unapprove": docflow.ActionUnapprove,
+	"void":      docflow.ActionVoid,
+	"reverse":   docflow.ActionReverse,
+	"finish":    docflow.ActionFinish,
+}
+
+// Action POST /purchases/:id/<action>
+func (h *Handler) Action(action string) gin.HandlerFunc {
+	act, known := actionMap[action]
+	return func(c *gin.Context) {
+		if !known {
+			response.Fail(c, response.BadRequest("error.bad_request"))
+			return
+		}
+		id, ok := paramID(c)
+		if !ok || !h.guard(c, id) {
+			return
+		}
+		v, err := h.svc.Action(c.Request.Context(), id, act)
+		respond(c, v, err)
+	}
+}
+
+// CreateReturn POST /purchases/:id/returns
+func (h *Handler) CreateReturn(c *gin.Context) {
+	id, ok := paramID(c)
+	if !ok || !h.guard(c, id) {
+		return
+	}
+	var f ReturnForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.CreateReturn(c.Request.Context(), id, f, h.actor(c))
+	respond(c, v, err)
+}
+
+// Returns GET /purchases/:id/returns
+func (h *Handler) Returns(c *gin.Context) {
+	id, ok := paramID(c)
+	if !ok || !h.guard(c, id) {
+		return
+	}
+	list, err := h.svc.returnsOf(c.Request.Context(), id)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	// 名称补齐：退货单不在主 View 链上，借一次 fill 走同样的批量反查。
+	probe := make([]*View, 0, len(list))
+	for i := range list {
+		p := &View{WarehouseID: list[i].WarehouseID}
+		for _, it := range list[i].Items {
+			p.Items = append(p.Items, ItemView{GoodsID: it.GoodsID})
+		}
+		probe = append(probe, p)
+	}
+	if err := h.svc.fill(c.Request.Context(), probe...); err != nil {
+		response.Fail(c, err)
+		return
+	}
+	for i := range list {
+		list[i].WarehouseName = probe[i].WarehouseName
+		for j := range list[i].Items {
+			if j < len(probe[i].Items) {
+				list[i].Items[j].GoodsCode = probe[i].Items[j].GoodsCode
+				list[i].Items[j].GoodsName = probe[i].Items[j].GoodsName
+			}
+		}
+	}
+	response.OK(c, list)
 }

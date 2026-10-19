@@ -1,6 +1,7 @@
 package dbtest
 
 import (
+	"strconv"
 	"sync"
 	"testing"
 )
@@ -55,7 +56,38 @@ func TestPoolReallyIsConcurrent(t *testing.T) {
 	t.Logf("%s 并发可用：%d 个 goroutine 落到 %d 条不同连接上", engine, n, len(conns))
 }
 
-// TestScopeDSNKeepsParams 盯住 DSN 改写：丢了 parseTime 会让 *time.Time 字段 Scan 失败，
+// TestTwoOpensDoNotCollide 是给脚手架自己用的第二道元闸。
+//
+// 曾经临时库按 PID 命名，同一个二进制里第二个调用 Open 的用例就撞上
+// "Can't create database ... database exists"（Error 1007），而且清理只 Logf 不报错，
+// 于是失败被记成被测代码的错、扩散到整包。这里连开两次并把各自的数据隔离断言出来，
+// 让"命名撞车"和"清理漏水"两种退化都会当场变红。
+func TestTwoOpensDoNotCollide(t *testing.T) {
+	first := Open(t)
+	if err := first.Exec("INSERT INTO biz_period (id, tenant_id, period, status, closed_by, created_at, updated_at) VALUES (9001, " + itoa(TenantID) + ", '2030-01', 'open', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)").Error; err != nil {
+		t.Fatalf("第一次 Open 后写入失败: %v", err)
+	}
+	second := Open(t) // 撞名就会在这里直接失败
+	var n int64
+	if err := second.Table("biz_period").Where("period = ?", "2030-01").Count(&n).Error; err != nil {
+		t.Fatalf("第二次 Open 后查询失败: %v", err)
+	}
+	if n != 0 {
+		t.Errorf("第二次 Open 看到了第一次的数据（%d 行）——两个临时库没隔离，测试之间会互相污染", n)
+	}
+	if err := second.Exec("INSERT INTO biz_period (id, tenant_id, period, status, closed_by, created_at, updated_at) VALUES (9002, " + itoa(TenantID) + ", '2030-01', 'closed', 7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)").Error; err != nil {
+		t.Fatalf("第二次 Open 写入失败: %v", err)
+	}
+	if err := first.Table("biz_period").Where("status = ?", "closed").Count(&n).Error; err != nil {
+		t.Fatalf("回查第一个库失败: %v", err)
+	}
+	if n != 0 {
+		t.Errorf("第一个库看到第二个库写入的行（%d）——它们其实是同一个库", n)
+	}
+}
+
+func itoa(v int64) string { return strconv.FormatInt(v, 10) }
+
 // 表现成被测代码的错，而实际是载体的错。这类「报错报错了地方」最耗时间。
 func TestScopeDSNKeepsParams(t *testing.T) {
 	cases := []struct{ in, name, want string }{

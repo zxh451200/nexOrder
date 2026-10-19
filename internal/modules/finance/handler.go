@@ -2,17 +2,53 @@ package finance
 
 import (
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
+	"nextorder--git/core/auth"
+	"nextorder--git/core/datascope"
 	"nextorder--git/core/response"
+	"nextorder--git/internal/pkg/docflow"
 	"nextorder--git/pkg/idgen"
 )
 
-// Handler 是 HTTP 层，只做参数解析和响应。
+// Handler 是 HTTP 层：解析参数、解析操作者与数据范围，然后交给 Service。
+// 这一层不做账目判断——核销超额、期间结账的规则都在 Service 里，
+// 因为异步任务和定时作业会绕过 handler 直接调 Service。
 type Handler struct{ svc *Service }
 
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
+
+// actor 解析当前操作者。数据范围在这里就必须拿到：读接口（列表/账龄/对账单）同样要裁剪。
+func (h *Handler) actor(c *gin.Context) (Actor, bool) {
+	cl := auth.ClaimsFrom(c)
+	if cl == nil {
+		response.Fail(c, response.Unauthorized("error.unauthorized"))
+		return Actor{}, false
+	}
+	tid, err := ctxTenant(c.Request.Context())
+	if err != nil {
+		response.Fail(c, err)
+		return Actor{}, false
+	}
+	sc, err := datascope.FromClaims(c.Request.Context(), h.svc.DB(), cl)
+	if err != nil {
+		response.Fail(c, err)
+		return Actor{}, false
+	}
+	return Actor{UserID: cl.UserID, TenantID: tid, Scope: sc}, true
+}
+
+// scopeOnly 给只读接口用（不需要租户/操作者身份写入）。
+func (h *Handler) scopeOnly(c *gin.Context) (*datascope.Scope, bool) {
+	sc, err := datascope.FromClaims(c.Request.Context(), h.svc.DB(), auth.ClaimsFrom(c))
+	if err != nil {
+		response.Fail(c, err)
+		return nil, false
+	}
+	return sc, true
+}
 
 func paramID(c *gin.Context) (idgen.ID, bool) {
 	id, err := idgen.Parse(c.Param("id"))
@@ -31,75 +67,6 @@ func respond(c *gin.Context, data any, err error) {
 	response.OK(c, data)
 }
 
-// List GET /finances
-func (h *Handler) List(c *gin.Context) {
-	page, size := response.ParsePage(c)
-	filters := map[string]any{}
-	if v := c.Query("partnerId"); v != "" {
-		id, err := idgen.Parse(v)
-		if err != nil {
-			response.Fail(c, response.BadRequest("error.bad_request"))
-			return
-		}
-		filters["partner_id"] = int64(id)
-	}
-	if v := c.Query("direction"); v != "" {
-		filters["direction"] = v
-	}
-	if v := c.Query("ownerId"); v != "" {
-		id, err := idgen.Parse(v)
-		if err != nil {
-			response.Fail(c, response.BadRequest("error.bad_request"))
-			return
-		}
-		filters["owner_id"] = int64(id)
-	}
-	if v := c.Query("status"); v != "" {
-		filters["status"] = v
-	}
-	q := ListQuery{Keyword: strings.TrimSpace(c.Query("keyword")), Filters: filters, Page: page, PageSize: size}
-	list, total, err := h.svc.List(c.Request.Context(), q)
-	if err != nil {
-		response.Fail(c, err)
-		return
-	}
-	response.Page(c, list, total, page, size)
-}
-
-// Get GET /finances/:id
-func (h *Handler) Get(c *gin.Context) {
-	if id, ok := paramID(c); ok {
-		v, err := h.svc.Get(c.Request.Context(), id)
-		respond(c, v, err)
-	}
-}
-
-func (h *Handler) save(c *gin.Context, id idgen.ID) {
-	var f Form
-	if !response.BindJSON(c, &f) {
-		return
-	}
-	v, err := h.svc.Save(c.Request.Context(), id, f)
-	respond(c, v, err)
-}
-
-// Create POST /finances
-func (h *Handler) Create(c *gin.Context) { h.save(c, 0) }
-
-// Update PUT /finances/:id
-func (h *Handler) Update(c *gin.Context) {
-	if id, ok := paramID(c); ok {
-		h.save(c, id)
-	}
-}
-
-// Delete DELETE /finances/:id
-func (h *Handler) Delete(c *gin.Context) {
-	if id, ok := paramID(c); ok {
-		respond(c, nil, h.svc.Delete(c.Request.Context(), []idgen.ID{id}))
-	}
-}
-
 func parseIDs(list []string) ([]idgen.ID, bool) {
 	var ids []idgen.ID
 	for _, s := range list {
@@ -115,12 +82,371 @@ func parseIDs(list []string) ([]idgen.ID, bool) {
 	return ids, true
 }
 
-// DeleteBatch DELETE /finances?ids=1,2,3
-func (h *Handler) DeleteBatch(c *gin.Context) {
+func queryDate(c *gin.Context, name string) *time.Time {
+	v := strings.TrimSpace(c.Query(name))
+	if v == "" {
+		return nil
+	}
+	t, err := time.Parse("2006-01-02", v)
+	if err != nil {
+		return nil
+	}
+	return &t
+}
+
+func queryInt(c *gin.Context, name string) string { return strings.TrimSpace(c.Query(name)) }
+
+func (h *Handler) listQuery(c *gin.Context) ListQuery {
+	page, size := response.ParsePage(c)
+	q := ListQuery{Keyword: queryInt(c, "keyword"), Page: page, PageSize: size,
+		Filters: map[string]any{},
+		From:    queryDate(c, "from"), To: queryDate(c, "to"), AsOf: queryDate(c, "asOf"),
+		Family: queryInt(c, "family")}
+	if v := queryInt(c, "partnerId"); v != "" {
+		if id, err := idgen.Parse(v); err == nil {
+			q.Partner = id
+		}
+	}
+	for _, key := range []string{"status", "direction", "ownerId", "settleType", "method", "period", "isOpening"} {
+		v := queryInt(c, key)
+		if v == "" {
+			continue
+		}
+		switch key {
+		case "ownerId":
+			if id, err := idgen.Parse(v); err == nil {
+				q.Filters["owner_id"] = int64(id)
+			}
+		case "isOpening":
+			q.Filters["is_opening"] = v == "1" || v == "true"
+		case "settleType":
+			q.Filters["settle_type"] = v
+		case "method":
+			q.Filters["method"] = v
+		case "period":
+			q.Filters["period"] = v
+		default:
+			q.Filters[key] = v
+		}
+	}
+	return q
+}
+
+// ---- 账单 ----
+
+func (h *Handler) BillList(c *gin.Context) {
+	sc, ok := h.scopeOnly(c)
+	if !ok {
+		return
+	}
+	list, total, err := h.svc.ListBills(c.Request.Context(), h.listQuery(c), sc)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	page, size := response.ParsePage(c)
+	response.Page(c, list, total, page, size)
+}
+
+func (h *Handler) BillGet(c *gin.Context) {
+	sc, ok := h.scopeOnly(c)
+	if !ok {
+		return
+	}
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
+	v, err := h.svc.GetBill(c.Request.Context(), id, sc)
+	respond(c, v, err)
+}
+
+func (h *Handler) BillCreate(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	var f BillForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.CreateBill(c.Request.Context(), ac, f)
+	respond(c, v, err)
+}
+
+func (h *Handler) BillUpdate(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
+	var f BillForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.UpdateBill(c.Request.Context(), ac, id, f)
+	respond(c, v, err)
+}
+
+func (h *Handler) BillDelete(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	ids, ok := parseIDs([]string{c.Query("id")})
+	if c.Param("id") != "" {
+		if id, ok2 := paramID(c); ok2 {
+			ids = []idgen.ID{id}
+		} else {
+			return
+		}
+	} else if !ok || len(ids) == 0 {
+		response.Fail(c, response.BadRequest("error.bad_request"))
+		return
+	}
+	respond(c, nil, h.svc.DeleteBills(c.Request.Context(), ac, ids))
+}
+
+func (h *Handler) BillDeleteBatch(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
 	ids, ok := parseIDs(strings.Split(c.Query("ids"), ","))
 	if !ok || len(ids) == 0 {
 		response.Fail(c, response.BadRequest("error.bad_request"))
 		return
 	}
-	respond(c, nil, h.svc.Delete(c.Request.Context(), ids))
+	respond(c, nil, h.svc.DeleteBills(c.Request.Context(), ac, ids))
+}
+
+func (h *Handler) BillGenerate(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	var f GenerateForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	res, err := h.svc.GenerateBills(c.Request.Context(), ac, f)
+	respond(c, res, err)
+}
+
+// docAction 是账单/收付款共用的状态动作入口。action 由路由本身决定，不接受请求传入。
+func (h *Handler) docAction(c *gin.Context, kind string, action docflow.Action) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
+	to, err := h.svc.DocAction(c.Request.Context(), ac, kind, id, action)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, gin.H{"id": id, "status": to})
+}
+
+// ---- 收付款 ----
+
+func (h *Handler) PaymentList(c *gin.Context) {
+	sc, ok := h.scopeOnly(c)
+	if !ok {
+		return
+	}
+	list, total, err := h.svc.ListPayments(c.Request.Context(), h.listQuery(c), sc)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	page, size := response.ParsePage(c)
+	response.Page(c, list, total, page, size)
+}
+
+func (h *Handler) PaymentGet(c *gin.Context) {
+	sc, ok := h.scopeOnly(c)
+	if !ok {
+		return
+	}
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
+	v, err := h.svc.GetPayment(c.Request.Context(), id, sc)
+	respond(c, v, err)
+}
+
+func (h *Handler) PaymentCreate(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	var f PaymentForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.CreatePayment(c.Request.Context(), ac, f)
+	respond(c, v, err)
+}
+
+func (h *Handler) PaymentUpdate(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
+	var f PaymentForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.UpdatePayment(c.Request.Context(), ac, id, f)
+	respond(c, v, err)
+}
+
+func (h *Handler) PaymentDelete(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
+	respond(c, nil, h.svc.DeletePayments(c.Request.Context(), ac, []idgen.ID{id}))
+}
+
+func (h *Handler) PaymentDeleteBatch(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	ids, ok := parseIDs(strings.Split(c.Query("ids"), ","))
+	if !ok || len(ids) == 0 {
+		response.Fail(c, response.BadRequest("error.bad_request"))
+		return
+	}
+	respond(c, nil, h.svc.DeletePayments(c.Request.Context(), ac, ids))
+}
+
+// ---- 核销 ----
+
+type reverseForm struct {
+	SettleDate *string `json:"settleDate"`
+	Remark     string  `json:"remark"`
+}
+
+func (h *Handler) SettleList(c *gin.Context) {
+	sc, ok := h.scopeOnly(c)
+	if !ok {
+		return
+	}
+	list, total, err := h.svc.ListSettles(c.Request.Context(), h.listQuery(c), sc)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	page, size := response.ParsePage(c)
+	response.Page(c, list, total, page, size)
+}
+
+func (h *Handler) SettleCreate(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	var f SettleForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.CreateSettle(c.Request.Context(), ac, f)
+	respond(c, v, err)
+}
+
+func (h *Handler) SettleReverse(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
+	var f reverseForm
+	_ = c.ShouldBindJSON(&f) // 允许空体：反冲默认按今天
+	v, err := h.svc.ReverseSettle(c.Request.Context(), ac, id, f.SettleDate, f.Remark)
+	respond(c, v, err)
+}
+
+// ---- 账龄 / 对账单 ----
+
+func (h *Handler) Aging(c *gin.Context) {
+	sc, ok := h.scopeOnly(c)
+	if !ok {
+		return
+	}
+	v, err := h.svc.Aging(c.Request.Context(), h.listQuery(c), sc)
+	respond(c, v, err)
+}
+
+func (h *Handler) Statement(c *gin.Context) {
+	sc, ok := h.scopeOnly(c)
+	if !ok {
+		return
+	}
+	v, err := h.svc.Statement(c.Request.Context(), h.listQuery(c), sc)
+	respond(c, v, err)
+}
+
+// ---- 期末结账 ----
+
+func (h *Handler) PeriodList(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	v, err := h.svc.Periods(c.Request.Context(), ac)
+	respond(c, v, err)
+}
+
+func (h *Handler) PeriodClose(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	remark := ""
+	var body struct {
+		Remark string `json:"remark"`
+	}
+	_ = c.ShouldBindJSON(&body)
+	if body.Remark != "" {
+		remark = body.Remark
+	}
+	err := h.svc.ClosePeriod(c.Request.Context(), ac, c.Param("period"), remark)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, gin.H{"period": c.Param("period"), "status": "closed"})
+}
+
+func (h *Handler) PeriodReopen(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	if err := h.svc.ReopenPeriod(c.Request.Context(), ac, c.Param("period")); err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, gin.H{"period": c.Param("period"), "status": "open"})
 }
