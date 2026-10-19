@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/framework/request/http'
 import type { Page, PageQuery } from '@/framework/request/types'
+import { moneyText, priceText, qtyText, textToPriceMicro, textToQtyMilli } from '@/pages/_shared/money'
 
 // 与后端 internal/modules/stock 的 DTO 一一对应。
 // 数量/金额/单价一律是定点整数字符串或数字：qty_milli=1e-3、金额=分、单价=1e-4 元，
@@ -430,35 +431,33 @@ export function useGenerateFromUpstream() {
   })
 }
 
-// ---- 定点数换算（只做显示，不参与业务判断）----
+// ---- 定点数换算（只做显示/录入，不参与业务判断）----
+//
+// 换算本体在 _shared/money（销售/采购/库存共用一份）：这里只是保名的薄包装，
+// 让既有页面继续用 fmtQty/fmtMoney 这些名字。以前本文件自己写了一套
+// `Math.round(v*1000)` 与 `toLocaleString(undefined)`，两处口径迟早会算出两个结果
+// （批量录入时的四舍五入方向、以及跟界面语言不一致的千分位）。
 
 /** qty_milli -> 可读数量。空值给 0，负数原样保留（红字与报损）。 */
-export function fmtQty(milli: number, digits = 3) {
-  if (!Number.isFinite(milli)) return '0'
-  return (milli / 1000).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: digits })
+export function fmtQty(milli: number) {
+  return Number.isFinite(milli) ? qtyText(milli) : '0'
 }
 
-/** amount_cent -> 可读金额。 */
-export function fmtMoney(cent: number) {
-  if (!Number.isFinite(cent)) return '0.00'
-  return (cent / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/** amount_cent -> 可读金额（按界面语言出千分位）。 */
+export function fmtMoney(cent: number, locale = 'zh-CN') {
+  return moneyText(Number.isFinite(cent) ? cent : 0, locale)
 }
 
 /** unit_cost_micro / unit_price_micro -> 可读单价。 */
 export function fmtPrice(micro: number) {
-  if (!Number.isFinite(micro)) return '0.0000'
-  return (micro / 10000).toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 })
+  return Number.isFinite(micro) ? priceText(micro) : '0.0000'
 }
 
-/** 输入框里的数字 -> 定点整数，四舍五入到对应标度。 */
+/** 输入框里的数字 -> 定点整数（字符串解析，避免浮点乘法在边界上舍错）。 */
 export function toMilli(v: string | number) {
-  const n = typeof v === 'number' ? v : Number(String(v).replace(/,/g, ''))
-  if (!Number.isFinite(n)) return 0
-  return Math.round(n * 1000)
+  return textToQtyMilli(String(v)) ?? 0
 }
 
 export function toMicro(v: string | number) {
-  const n = typeof v === 'number' ? v : Number(String(v).replace(/,/g, ''))
-  if (!Number.isFinite(n)) return 0
-  return Math.round(n * 10000)
+  return textToPriceMicro(String(v)) ?? 0
 }
