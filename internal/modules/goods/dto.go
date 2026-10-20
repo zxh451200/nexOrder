@@ -29,18 +29,18 @@ type View struct {
 
 // Form 是新增 / 修改的请求体。
 type Form struct {
-	Code          string          `json:"code" binding:"required,max=255"`
-	Name          string          `json:"name" binding:"max=255"`
-	Spec          string          `json:"spec" binding:"max=255"`
-	BarCode       string          `json:"barCode" binding:"max=255"`
-	Unit          string          `json:"unit" binding:"max=64"`
-	CategoryID    idgen.ID        `json:"categoryId"`
-	CostMethod    string          `json:"costMethod" binding:"max=64"`
-	ShelfLifeDays int             `json:"shelfLifeDays"`
-	SafetyStockMilli int64         `json:"safetyStockMilli"`
-	Status        string          `json:"status" binding:"max=64"`
-	Remark        string          `json:"remark"`
-	Image         json.RawMessage `json:"image"`
+	Code             string          `json:"code" binding:"required,max=255"`
+	Name             string          `json:"name" binding:"max=255"`
+	Spec             string          `json:"spec" binding:"max=255"`
+	BarCode          string          `json:"barCode" binding:"max=255"`
+	Unit             string          `json:"unit" binding:"max=64"`
+	CategoryID       idgen.ID        `json:"categoryId"`
+	CostMethod       string          `json:"costMethod" binding:"max=64"`
+	ShelfLifeDays    int             `json:"shelfLifeDays"`
+	SafetyStockMilli int64           `json:"safetyStockMilli"`
+	Status           string          `json:"status" binding:"max=64"`
+	Remark           string          `json:"remark"`
+	Image            json.RawMessage `json:"image"`
 }
 
 // ListQuery 是列表查询条件；Filters 的键是固定的列名（来自生成代码，不来自请求）。

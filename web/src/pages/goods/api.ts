@@ -67,3 +67,39 @@ export function useDeleteGoodss() {
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }
+
+/** 导入结果：与往来单位导入同形，逐行带 Excel 行号。 */
+export interface GoodsImportError {
+  row: number
+  message: string
+}
+
+export interface GoodsImportResult {
+  created: number
+  updated: number
+  skipped: number
+  errors: GoodsImportError[]
+}
+
+export function useImportGoods() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (file: File) => {
+      const fd = new FormData()
+      fd.append('file', file)
+      return api.post<GoodsImportResult>('/goodses/import', fd, { timeout: 120_000 })
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+/** 下载商品导入模板（带登录态）。 */
+export async function downloadGoodsTemplate() {
+  const blob = await api.get<Blob>('/goodses/import-template', undefined, { responseType: 'blob', silent: true })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'goods-import-template.xlsx'
+  a.click()
+  URL.revokeObjectURL(url)
+}

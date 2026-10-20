@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Can } from '@/framework/auth/Can'
@@ -15,6 +15,7 @@ import { Input } from '@/framework/ui/input'
 import { qtyText } from '@/pages/_shared/money'
 import { useDeleteGoodss, useGoodsList, type Goods, type GoodsQuery } from './api'
 import { GoodsFormDialog } from './GoodsFormDialog'
+import { GoodsImportDialog } from './GoodsImportDialog'
 
 export default function GoodsPage() {
   const { t } = useTranslation()
@@ -25,6 +26,7 @@ export default function GoodsPage() {
   const [pageSize, setPageSize] = useState(10)
   const { data, isLoading } = useGoodsList({ ...filters, page, pageSize })
   const remove = useDeleteGoodss()
+  const [importOpen, setImportOpen] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Goods | null>(null)
@@ -117,12 +119,20 @@ export default function GoodsPage() {
         title={t('goods.menu')}
         description={t('goods.description')}
         actions={
-          <Can perm="goods:edit">
+          <div className="flex flex-wrap items-center gap-2">
+            <Can perm="goods:edit">
+              <Button variant="outline" onClick={() => setImportOpen(true)}>
+                <Upload aria-hidden="true" />
+                {t('goods.import.button')}
+              </Button>
+            </Can>
+            <Can perm="goods:edit">
             <Button onClick={() => openForm(null)}>
               <Plus aria-hidden="true" />
               {t('goods.action.add')}
             </Button>
           </Can>
+          </div>
         }
       />
 
@@ -194,6 +204,7 @@ export default function GoodsPage() {
       />
 
       <GoodsFormDialog open={formOpen} onOpenChange={setFormOpen} editing={editing} />
+      <GoodsImportDialog open={importOpen} onOpenChange={setImportOpen} />
     </PageContainer>
   )
 }
