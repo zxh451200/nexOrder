@@ -43,6 +43,7 @@ export default function SalesReturnPage() {
     { key: 'warehouseName', title: t('sales.field.warehouseName'), mobile: 'hidden', render: (r) => r.warehouseName || '-' },
     { key: 'totalQtyMilli', title: t('sales.field.totalQtyMilli'), align: 'end', render: (r) => <span className="num">{qtyText(r.totalQtyMilli)}</span> },
     { key: 'totalAmountCent', title: t('sales.field.totalAmountCent'), align: 'end', render: (r) => <span className="num">{moneyText(r.totalAmountCent, i18n.language)}</span> },
+    { key: 'reasonCode', title: t(`sales.field.reason`), mobile: 'hidden', render: (r) => (r.reasonCode ? <DictTag dict="biz_return_reason" value={r.reasonCode} /> : '-') },
     { key: 'status', title: t('sales.field.status'), mobile: 'sub', render: (r) => <DictTag dict="biz_doc_status" value={r.status} /> },
     {
       key: 'originDocCode', title: t('sales.returns.origin'), mobile: 'hidden',

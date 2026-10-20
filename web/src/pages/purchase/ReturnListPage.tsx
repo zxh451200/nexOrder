@@ -38,6 +38,7 @@ export default function PurchaseReturnPage() {
     { key: 'warehouseName', title: t('purchase.field.warehouseName'), mobile: 'hidden', render: (r) => r.warehouseName || '-' },
     { key: 'totalQtyMilli', title: t('purchase.field.totalQtyMilli'), align: 'end', render: (r) => <span className="num">{qtyText(r.totalQtyMilli)}</span> },
     { key: 'totalAmountCent', title: t('purchase.field.totalAmountCent'), align: 'end', render: (r) => <span className="num">{moneyText(r.totalAmountCent, i18n.language)}</span> },
+    { key: 'reasonCode', title: t(`purchase.field.reason`), mobile: 'hidden', render: (r) => (r.reasonCode ? <DictTag dict="biz_return_reason" value={r.reasonCode} /> : '-') },
     { key: 'status', title: t('purchase.field.status'), mobile: 'sub', render: (r) => <DictTag dict="biz_doc_status" value={r.status} /> },
     {
       key: 'originDocCode', title: t('purchase.returns.origin'), mobile: 'hidden',

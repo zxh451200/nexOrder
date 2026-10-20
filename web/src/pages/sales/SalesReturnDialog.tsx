@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Checkbox } from '@/framework/ui/checkbox'
+import { DictSelect } from '@/framework/components/DictSelect'
 import { Input } from '@/framework/ui/input'
 import { Textarea } from '@/framework/ui/textarea'
 import { DatePicker } from '@/framework/components/DatePicker'
@@ -36,6 +37,7 @@ interface Row {
 export function SalesReturnDialog({ open, onOpenChange, doc }: SalesReturnDialogProps) {
   const { t, i18n } = useTranslation()
   const create = useCreateSalesReturn(doc.id)
+  const [reasonCode, setReasonCode] = useState('')
   const [reason, setReason] = useState('')
   const [remark, setRemark] = useState('')
   const [date, setDate] = useState('')
@@ -79,7 +81,7 @@ export function SalesReturnDialog({ open, onOpenChange, doc }: SalesReturnDialog
       }
       lines.push({ lineId: r.lineId, qtyMilli: qty })
     }
-    const body: ReturnForm = { docDate: date || null, reason, remark, customerId: '', warehouseId: '', lines }
+    const body: ReturnForm = { docDate: date || null, reason, reasonCode, remark, customerId: '', warehouseId: '', lines }
     try {
       await create.mutateAsync(body)
       toast.success(t('common.operateSuccess'))
@@ -115,10 +117,11 @@ export function SalesReturnDialog({ open, onOpenChange, doc }: SalesReturnDialog
             <DatePicker id="sales-return-date" value={date} onChange={setDate} />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-sm text-foreground" htmlFor="sales-return-reason">
+            <label className="text-sm text-foreground" htmlFor="sales-return-reason-code">
               {t('sales.field.reason')}
             </label>
-            <Input id="sales-return-reason" value={reason} maxLength={255} onChange={(e) => setReason(e.target.value)} />
+            <DictSelect dict="biz_return_reason" value={reasonCode} onChange={(v) => setReasonCode(String(v ?? ''))} />
+            <Input id="sales-return-reason" value={reason} maxLength={255} onChange={(e) => setReason(e.target.value)} placeholder={t('sales.field.reasonDetail')} />
           </div>
           <div className="flex flex-col gap-1 md:col-span-2">
             <label className="text-sm text-foreground" htmlFor="sales-return-remark">

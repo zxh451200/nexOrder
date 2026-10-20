@@ -93,6 +93,7 @@ type PurchaseReturn struct {
 	SupplierID      idgen.ID       `gorm:"column:supplier_id"`
 	WarehouseID     idgen.ID       `gorm:"column:warehouse_id"`
 	Reason          string         `gorm:"column:reason"`
+	ReasonCode      string         `gorm:"column:reason_code"`
 	Remark          string         `gorm:"column:remark"`
 	DeletedAt       gorm.DeletedAt `gorm:"column:deleted_at"`
 

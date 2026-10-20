@@ -72,6 +72,7 @@ export interface PurchaseReturn {
   docDate: string
   status: string
   reason: string
+  reasonCode: string
   originDocId: string
   totalQtyMilli: number
   totalAmountCent: number
@@ -144,6 +145,7 @@ export interface ReturnLineForm {
 export interface ReturnForm {
   docDate: string | null
   reason: string
+  reasonCode: string
   remark: string
   supplierId: string
   warehouseId: string

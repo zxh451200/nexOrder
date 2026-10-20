@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Checkbox } from '@/framework/ui/checkbox'
+import { DictSelect } from '@/framework/components/DictSelect'
 import { Input } from '@/framework/ui/input'
 import { Textarea } from '@/framework/ui/textarea'
 import { DatePicker } from '@/framework/components/DatePicker'
@@ -37,6 +38,7 @@ interface Row {
 export function PurchaseReturnDialog({ open, onOpenChange, doc }: PurchaseReturnDialogProps) {
   const { t, i18n } = useTranslation()
   const create = useCreatePurchaseReturn(doc.id)
+  const [reasonCode, setReasonCode] = useState('')
   const [reason, setReason] = useState('')
   const [remark, setRemark] = useState('')
   const [date, setDate] = useState('')
@@ -81,7 +83,7 @@ export function PurchaseReturnDialog({ open, onOpenChange, doc }: PurchaseReturn
       lines.push({ lineId: r.lineId, qtyMilli: qty })
     }
     // 供应商与仓库留空则沿用原单（后端 ReturnForm 的约定）
-    const body: ReturnForm = { docDate: date || null, reason, remark, supplierId: '', warehouseId: '', lines }
+    const body: ReturnForm = { docDate: date || null, reason, reasonCode, remark, supplierId: '', warehouseId: '', lines }
     try {
       await create.mutateAsync(body)
       toast.success(t('common.operateSuccess'))
@@ -117,10 +119,11 @@ export function PurchaseReturnDialog({ open, onOpenChange, doc }: PurchaseReturn
             <DatePicker id="purchase-return-date" value={date} onChange={setDate} />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-sm text-foreground" htmlFor="purchase-return-reason">
+            <label className="text-sm text-foreground" htmlFor="purchase-return-reason-code">
               {t('purchase.field.reason')}
             </label>
-            <Input id="purchase-return-reason" value={reason} maxLength={255} onChange={(e) => setReason(e.target.value)} />
+            <DictSelect dict="biz_return_reason" value={reasonCode} onChange={(v) => setReasonCode(String(v ?? ''))} />
+            <Input id="purchase-return-reason" value={reason} maxLength={255} onChange={(e) => setReason(e.target.value)} placeholder={t('purchase.field.reasonDetail')} />
           </div>
           <div className="flex flex-col gap-1 md:col-span-2">
             <label className="text-sm text-foreground" htmlFor="purchase-return-remark">

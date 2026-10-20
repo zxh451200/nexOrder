@@ -126,7 +126,7 @@ let docs: Purchase[] = [
 let returns: PurchaseReturn[] = [
   {
     id: '1880000000000000511', code: 'CT202503011', docDate: '2025-03-10T00:00:00.000Z',
-    status: DOC_STATUS.approved, reason: '来料尺寸超差', originDocId: '1880000000000000013',
+    status: DOC_STATUS.approved, reason: '来料尺寸超差', reasonCode: 'spec', originDocId: '1880000000000000013',
     supplierId: '1880000000000000202', supplierName: '示例供应商', originDocCode: 'CG202503013',
     totalQtyMilli: 2000, totalAmountCent: 632, warehouseId: '1880000000000000301',
     warehouseName: WAREHOUSES['1880000000000000301'], remark: '', createdAt: T,
@@ -298,7 +298,7 @@ defineMock([
       const warehouseId = String(f.warehouseId ?? '') || cur.warehouseId
       const row: PurchaseReturn = {
         id, code: `CT${id.slice(-9)}`, docDate: `${String(f.docDate ?? now.slice(0, 10))}T00:00:00.000Z`,
-        status: DOC_STATUS.draft, reason: f.reason ?? '', originDocId: cur.id,
+        status: DOC_STATUS.draft, reason: f.reason ?? '', reasonCode: '', originDocId: cur.id,
         supplierId: cur.supplierId, supplierName: cur.supplierName ?? '', originDocCode: cur.code,
         totalQtyMilli: items.reduce((a, it) => a + it.qtyMilli, 0),
         totalAmountCent: items.reduce((a, it) => a + it.amountCent + it.taxCent, 0),

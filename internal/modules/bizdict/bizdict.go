@@ -103,6 +103,13 @@ var spec = []Group{
 		{"reversed", "已红冲", "Reversed", "destructive"},
 		{"voided", "已作废", "Voided", "destructive"},
 	}},
+	{"biz_return_reason", "退货原因", []Item{
+		{"quality", "质量问题", "Quality issue", "warning"},
+		{"spec", "规格不符", "Specification mismatch", "warning"},
+		{"damage", "运输破损", "Damaged in transit", "destructive"},
+		{"wrong", "发错货", "Wrong item shipped", "destructive"},
+		{"other", "其他", "Other", "default"},
+	}},
 	{"biz_doc_type", "单据类型", []Item{
 		{"purchase_order", "采购订单", "Purchase order", "info"},
 		{"purchase_return", "采购退货单", "Purchase return", "warning"},

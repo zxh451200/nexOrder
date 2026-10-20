@@ -106,7 +106,7 @@ func toView(m *Sales) View {
 
 func toReturnView(m *SalesReturn) ReturnView {
 	return ReturnView{
-		ID: m.ID, Code: m.Code, DocDate: m.DocDate, Status: m.Status, Reason: m.Reason,
+		ID: m.ID, Code: m.Code, DocDate: m.DocDate, Status: m.Status, Reason: m.Reason, ReasonCode: m.ReasonCode,
 		OriginDocID: m.OriginDocID, TotalQtyMilli: m.TotalQtyMilli, TotalAmountCent: m.TotalAmountCent,
 		CustomerID: m.CustomerID, WarehouseID: m.WarehouseID, Remark: m.Remark, CreatedAt: m.CreatedAt,
 		Actions: actionsOf(m.Status),
@@ -958,7 +958,7 @@ func (s *Service) CreateReturn(ctx context.Context, id idgen.ID, f ReturnForm, a
 			OriginDocType: originDocType, OriginDocID: origin.ID,
 			CustomerID:  firstNonZero(f.CustomerID, origin.CustomerID),
 			WarehouseID: firstNonZero(f.WarehouseID, origin.WarehouseID),
-			Reason:      strings.TrimSpace(f.Reason), Remark: strings.TrimSpace(f.Remark),
+			Reason:      strings.TrimSpace(f.Reason), ReasonCode: strings.TrimSpace(f.ReasonCode), Remark: strings.TrimSpace(f.Remark),
 		}
 		if actor.UserID != 0 {
 			head.OwnerID = actor.UserID

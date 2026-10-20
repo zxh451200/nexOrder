@@ -121,7 +121,8 @@
       "docType": "单据类型",
       "originDocType": "来源单据类型",
       "direction": "方向",
-      "returnReason": "退货原因"
+      "returnReason": "退货原因",
+      "returnReasonCode": "退货原因（分类）"
     },
     "metric": {
       "amount": "金额",

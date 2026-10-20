@@ -88,6 +88,7 @@ type ReturnView struct {
 	DocDate         time.Time        `json:"docDate"`
 	Status          string           `json:"status"`
 	Reason          string           `json:"reason"`
+	ReasonCode      string           `json:"reasonCode"`
 	OriginDocID     idgen.ID         `json:"originDocId"`
 	TotalQtyMilli   int64            `json:"totalQtyMilli"`
 	TotalAmountCent int64            `json:"totalAmountCent"`
@@ -169,6 +170,7 @@ type ReturnLine struct {
 type ReturnForm struct {
 	DocDate     *string      `json:"docDate"`
 	Reason      string       `json:"reason" binding:"max=255"`
+	ReasonCode  string       `json:"reasonCode" binding:"max=64"`
 	Remark      string       `json:"remark"`
 	CustomerID  idgen.ID     `json:"customerId"`
 	WarehouseID idgen.ID     `json:"warehouseId"`

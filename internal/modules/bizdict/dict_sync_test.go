@@ -53,3 +53,20 @@ func TestDocStatusDictMatchesDocflow(t *testing.T) {
 		}
 	}
 }
+
+// 退货原因是报表分组维度，字典里必须有；质量问题是最高频的取值，缺了它报表里会显示裸编码。
+func TestReturnReasonDictPresent(t *testing.T) {
+	vals := Values("biz_return_reason")
+	if len(vals) == 0 {
+		t.Fatal("biz_return_reason 字典组缺失")
+	}
+	found := false
+	for _, v := range vals {
+		if v == "quality" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("退货原因字典里缺少 quality，实际 %v", vals)
+	}
+}

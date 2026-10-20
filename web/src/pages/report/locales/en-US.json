@@ -121,7 +121,8 @@
       "docType": "Document type",
       "originDocType": "Origin document type",
       "direction": "Direction",
-      "returnReason": "Return reason"
+      "returnReason": "Return reason",
+      "returnReasonCode": "Return reason (category)"
     },
     "metric": {
       "amount": "Amount",

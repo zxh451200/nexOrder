@@ -55,7 +55,8 @@
       "totalCent": "Amount incl. tax",
       "returnedMilli": "Returned / left",
       "deliveredMilli": "Delivered",
-      "reason": "Return reason"
+      "reason": "Return reason",
+      "reasonDetail": "Details"
     },
     "items": {
       "title": "Line items",

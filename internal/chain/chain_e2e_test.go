@@ -88,11 +88,14 @@ func TestFullChain(t *testing.T) {
 		t.Fatal("销售订单没有明细行，退货无从取行号")
 	}
 	sret, err := e.sales.CreateReturn(e.ctx, so.ID, sales.ReturnForm{
-		DocDate: &today, CustomerID: customer, WarehouseID: wh, Reason: "质量问题",
+		DocDate: &today, CustomerID: customer, WarehouseID: wh, Reason: "外箱破损", ReasonCode: "damage",
 		Lines: []sales.ReturnLine{{LineID: so.Items[0].ID, QtyMilli: 2000}},
 	}, e.salActor())
 	if err != nil {
 		t.Fatalf("建销售退货单失败: %v", err)
+	}
+	if sret.ReasonCode != "damage" {
+		t.Errorf("退货原因代码没落库：期望 damage，实际 %q", sret.ReasonCode)
 	}
 	// 退货单要先进入已生效状态才能驱动库存 —— 这个动作入口原本不存在（本次补上）。
 	e.stepReturnS(t, sret.ID, "submit")

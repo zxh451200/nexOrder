@@ -38,6 +38,7 @@ function ReturnRow({ ret }: { ret: SalesReturn }) {
       <span className="num text-sm font-medium text-foreground">{ret.code}</span>
       <span className="text-xs text-muted-foreground">{fmtDate(ret.docDate, i18n.language)}</span>
       <DictTag dict="biz_doc_status" value={ret.status} />
+      {ret.reasonCode ? <DictTag dict="biz_return_reason" value={ret.reasonCode} /> : null}
       <span className="text-xs text-muted-foreground">{ret.reason || '-'}</span>
       <span className="num text-sm text-foreground">
         {qtyText(ret.totalQtyMilli)} · {moneyText(ret.totalAmountCent, i18n.language)}

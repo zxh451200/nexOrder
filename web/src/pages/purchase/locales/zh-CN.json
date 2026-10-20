@@ -55,7 +55,8 @@
       "totalCent": "价税合计",
       "returnedMilli": "已退 / 剩余",
       "receivedMilli": "已入库",
-      "reason": "退货原因"
+      "reason": "退货原因",
+      "reasonDetail": "补充说明"
     },
     "items": {
       "title": "明细行",
