@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Can } from '@/framework/auth/Can'
@@ -13,6 +13,7 @@ import { Button } from '@/framework/ui/button'
 import { Input } from '@/framework/ui/input'
 import { useDeletePartners, usePartnerList, type Partner, type PartnerQuery } from './api'
 import { PartnerFormDialog } from './PartnerFormDialog'
+import { PartnerImportDialog } from './PartnerImportDialog'
 
 export default function PartnerPage() {
   const { t } = useTranslation()
@@ -23,6 +24,7 @@ export default function PartnerPage() {
   const [pageSize, setPageSize] = useState(10)
   const { data, isLoading } = usePartnerList({ ...filters, page, pageSize })
   const remove = useDeletePartners()
+  const [importOpen, setImportOpen] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Partner | null>(null)
@@ -92,12 +94,20 @@ export default function PartnerPage() {
         title={t('partner.menu')}
         description={t('partner.description')}
         actions={
-          <Can perm="partner:edit">
-            <Button onClick={() => openForm(null)}>
-              <Plus aria-hidden="true" />
-              {t('partner.action.add')}
-            </Button>
-          </Can>
+          <div className="flex flex-wrap items-center gap-2">
+            <Can perm="partner:edit">
+              <Button variant="outline" onClick={() => setImportOpen(true)}>
+                <Upload aria-hidden="true" />
+                {t('partner.import.button')}
+              </Button>
+            </Can>
+            <Can perm="partner:edit">
+              <Button onClick={() => openForm(null)}>
+                <Plus aria-hidden="true" />
+                {t('partner.action.add')}
+              </Button>
+            </Can>
+          </div>
         }
       />
 
@@ -167,6 +177,7 @@ export default function PartnerPage() {
       />
 
       <PartnerFormDialog open={formOpen} onOpenChange={setFormOpen} editing={editing} />
+      <PartnerImportDialog open={importOpen} onOpenChange={setImportOpen} />
     </PageContainer>
   )
 }

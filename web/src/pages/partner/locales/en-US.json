@@ -21,6 +21,19 @@
     },
     "validation": {
       "codeRequired": "Code is required"
+    },
+    "import": {
+      "button": "Import",
+      "title": "Import Partners",
+      "desc": "Download the template and fill in the columns. Existing codes are updated; empty cells keep the current value.",
+      "template": "Download template",
+      "choose": "Choose an xlsx file",
+      "submit": "Start import",
+      "done": "Import finished: {{created}} created, {{updated}} updated, {{skipped}} skipped",
+      "errors": "Errors ({{n}} total, showing up to 20)",
+      "row": "Row {{row}}",
+      "fileRequired": "Choose an xlsx file first",
+      "hint": "Only the first sheet is imported; the guide and sample live on other sheets. Max 5000 rows / 5 MB per file."
     }
   }
 }

@@ -21,6 +21,19 @@
     },
     "validation": {
       "codeRequired": "单位编码不能为空"
+    },
+    "import": {
+      "button": "导入",
+      "title": "导入往来单位",
+      "desc": "下载模板后按列填写。编码已存在时按编码更新，空单元格不会覆盖原有内容。",
+      "template": "下载模板",
+      "choose": "选择 xlsx 文件",
+      "submit": "开始导入",
+      "done": "导入完成：新建 {{created}}，更新 {{updated}}，跳过 {{skipped}}",
+      "errors": "错误明细（共 {{n}} 条，最多显示 20 条）",
+      "row": "第 {{row}} 行",
+      "fileRequired": "请先选择要导入的 xlsx 文件",
+      "hint": "导入只读取第一个 sheet；填法说明和示例在另外两个 sheet 里，不会被导入。单次最多 5000 行、5MB。"
     }
   }
 }

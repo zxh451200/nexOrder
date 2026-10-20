@@ -59,3 +59,40 @@ export function useDeletePartners() {
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }
+
+/** 导入结果：逐行交代，失败带 Excel 行号。 */
+export interface PartnerImportError {
+  row: number
+  message: string
+}
+
+export interface PartnerImportResult {
+  created: number
+  updated: number
+  skipped: number
+  errors: PartnerImportError[]
+}
+
+/** 上传 xlsx 导入往来单位（新建或按编码更新）。 */
+export function useImportPartners() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (file: File) => {
+      const fd = new FormData()
+      fd.append('file', file)
+      return api.post<PartnerImportResult>('/partners/import', fd, { timeout: 120_000 })
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+/** 下载导入模板（带登录态，所以走接口拿 Blob 再触发下载）。 */
+export async function downloadPartnerTemplate() {
+  const blob = await api.get<Blob>('/partners/import-template', undefined, { responseType: 'blob', silent: true })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'partners-import-template.xlsx'
+  a.click()
+  URL.revokeObjectURL(url)
+}
