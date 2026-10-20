@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Pencil, Undo2 } from 'lucide-react'
+import { ArrowLeft, Pencil, Printer, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Can } from '@/framework/auth/Can'
@@ -135,6 +135,12 @@ export default function PurchaseDetailPage() {
         actions={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <BackButton onBack={() => navigate('/purchase')} />
+            <Can perm="docprint:list">
+              <Button variant="outline" onClick={() => navigate(`/docprint?docType=purchase_order&docId=${doc.id}`)}>
+                <Printer aria-hidden="true" />
+                {t('common.print')}
+              </Button>
+            </Can>
             <Can perm="purchase:edit">
               <Button variant="outline" disabled={!doc.editable} onClick={() => setEditing(true)}>
                 <Pencil aria-hidden="true" />

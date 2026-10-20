@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Printer, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Can } from '@/framework/auth/Can'
@@ -240,6 +240,14 @@ export default function StockDocDetailPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {!isNew && doc ? <DictTag dict="biz_doc_status" value={doc.status} /> : null}
+            {!isNew && doc ? (
+              <Can perm="docprint:list">
+                <Button variant="outline" onClick={() => navigate(`/docprint?docType=${doc.docType}&docId=${doc.id}`)}>
+                  <Printer aria-hidden="true" />
+                  {t('common.print')}
+                </Button>
+              </Can>
+            ) : null}
             {editable ? (
               <Can perm="stock:edit">
                 <Button onClick={onSave} disabled={save.isPending}>

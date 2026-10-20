@@ -63,7 +63,8 @@
       "previewOk": "Preview done - not recorded in the print log",
       "queued": "Batch print job queued (job {jobId})",
       "batchHint": "Batch print runs as an async job. Progress and result:",
-      "jobs": "Export centre"
+      "jobs": "Export centre",
+      "presetDoc": "Opened from a document page: about to print this document"
     },
     "cheatsheet": {
       "title": "Referenceable fields and element types",

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Download, ExternalLink, Eye, Printer, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Can } from '@/framework/auth/Can'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/framework/ui/card'
 import { Button } from '@/framework/ui/button'
@@ -27,6 +27,9 @@ export function PrintArea({ preset }: PrintAreaProps) {
   const docTypes = useDocTypes()
   const batch = useBatchPrint()
   const { pdf, show, clear } = usePdfBlob()
+  // 单据详情页的「打印」按钮带着 ?docType=&docId= 进来：一次读入，之后用户改单据类型就不再套用。
+  const [searchParams] = useSearchParams()
+  const [fromDoc, setFromDoc] = useState<{ docType: string; docId: string } | null>(null)
   const [docType, setDocType] = useState('')
   const [templateId, setTemplateId] = useState('')
   const [copies, setCopies] = useState('1')
@@ -34,6 +37,14 @@ export function PrintArea({ preset }: PrintAreaProps) {
   const [keyword, setKeyword] = useState('')
   const [manualDocId, setManualDocId] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    const dt = (searchParams.get('docType') ?? '').trim()
+    const id = (searchParams.get('docId') ?? '').trim()
+    if (!dt || !id) return
+    setFromDoc({ docType: dt, docId: id })
+    setDocType(dt)
+  }, [searchParams])
 
   useEffect(() => {
     if (!docType && docTypes.data?.length) setDocType(docTypes.data[0].docType)
@@ -47,6 +58,12 @@ export function PrintArea({ preset }: PrintAreaProps) {
   }, [preset]) // eslint-disable-line react-hooks/exhaustive-deps -- clear 每次渲染都是新函数，进依赖表会变成每帧重跑
 
   const templates = useTemplateList({ docType, enabled: '1', page: 1, pageSize: 100 })
+  // 从单据页进来时默认选中第一份启用模板：用户仍可在下拉里换；没有模板时下面会提示先建模板。
+  useEffect(() => {
+    if (!fromDoc || docType !== fromDoc.docType || templateId) return
+    const first = templates.data?.list?.[0]
+    if (first) setTemplateId(first.id)
+  }, [fromDoc, docType, templateId, templates.data])
   const browsable = hasDocSource(docType)
   const copiesNum = Math.min(20, Math.max(1, Math.trunc(Number(copies) || 1)))
 
@@ -123,6 +140,27 @@ export function PrintArea({ preset }: PrintAreaProps) {
             </Button>
           </div>
         </div>
+
+        {fromDoc && docType === fromDoc.docType ? (
+          <div className="flex flex-col gap-3 rounded-md border border-primary/40 bg-primary/5 p-3 md:flex-row md:items-center">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-foreground">{t('docprint.printArea.presetDoc')}</p>
+              <p className="num text-xs text-muted-foreground">{fromDoc.docId}</p>
+            </div>
+            <Can perm="docprint:list">
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" className="h-11 md:h-9" disabled={busy || !templateId} onClick={() => print(fromDoc.docId, '', true)}>
+                  <Eye aria-hidden="true" />
+                  {t('common.preview')}
+                </Button>
+                <Button type="button" className="h-11 md:h-9" disabled={busy || !templateId} onClick={() => print(fromDoc.docId, '', false)}>
+                  <Printer aria-hidden="true" />
+                  {t('docprint.action.print')}
+                </Button>
+              </div>
+            </Can>
+          </div>
+        ) : null}
 
         {browsable ? (
           <DocCandidateTable docType={docType} keyword={keyword} busy={busy} batchPending={batch.isPending} onPrint={print} onBatch={runBatch} />

@@ -9,5 +9,8 @@
     "current": "当前开账期间：{{period}}",
     "closed": "本期已结账：单据将无法保存或审核，请联系财务反结账",
     "mismatch": "单据日期属于 {{docPeriod}}，与开账期间 {{period}} 不一致，保存会被拒绝"
+  },
+  "common": {
+    "print": "打印"
   }
 }
