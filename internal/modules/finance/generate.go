@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"nextorder--git/core/datascope"
 	"nextorder--git/internal/pkg/bizperiod"
 	"nextorder--git/internal/pkg/docflow"
 	"nextorder--git/pkg/idgen"
@@ -34,6 +35,98 @@ var sourceSpecs = map[string]sourceSpec{
 	"purchase_in":     {docType: "purchase_in", table: "biz_stock_doc", itemTable: "biz_stock_doc_item", partnerC: "partner_id", direction: "payable"},
 	"sales_return":    {docType: "sales_return", table: "biz_sales_return", itemTable: "biz_sales_return_item", partnerC: "customer_id", direction: "receivable", negative: true},
 	"purchase_return": {docType: "purchase_return", table: "biz_purchase_return", itemTable: "biz_purchase_return_item", partnerC: "supplier_id", direction: "payable", negative: true},
+}
+
+// SourceDocView 是「从单据生成账单」的候选行。
+//
+// 只有退货两类走这里：库存出入库单的候选列表归库存模块（GET /stock/docs），
+// 而退货单在销售/采购模块没有全局列表接口（只有挂在原单下的 /saleses/:id/returns），
+// 财务要生成红字应收/应付就得自己给出候选，否则界面上只能让用户手抄一个 19 位 ID。
+type SourceDocView struct {
+	ID              idgen.ID  `json:"id"`
+	Code            string    `json:"code"`
+	DocDate         time.Time `json:"docDate"`
+	Status          string    `json:"status"`
+	DocType         string    `json:"docType"`
+	PartnerID       idgen.ID  `json:"partnerId"`
+	PartnerName     string    `json:"partnerName"`
+	WarehouseName   string    `json:"warehouseName"`
+	TotalQtyMilli   int64     `json:"totalQtyMilli"`
+	TotalAmountCent int64     `json:"totalAmountCent"`
+}
+
+// returnSource 描述一类可生成账单的退货单怎么读。
+// table / partnerC 只来自下面这个固定映射，绝不接受请求传入的列名或表名。
+type returnSource struct {
+	table    string
+	partnerC string // 往来单位列名：销售退货叫 customer_id，采购退货叫 supplier_id
+}
+
+var returnSources = map[string]returnSource{
+	"sales_return":    {table: "biz_sales_return", partnerC: "customer_id"},
+	"purchase_return": {table: "biz_purchase_return", partnerC: "supplier_id"},
+}
+
+// ListSourceDocs 列出可生成账单的退货单（已生效、未删除、按操作者数据范围裁剪）。
+//
+// 「已经生成过账单」的单据仍会出现：生成接口会把它放进 skipped 名单并给出单号，
+// 让操作者看到「这张已经在里头了」，比在这里静默过滤更好解释。
+func (s *Service) ListSourceDocs(ctx context.Context, docType, keyword string, partnerID idgen.ID, sc *datascope.Scope, page, pageSize int) ([]SourceDocView, int64, error) {
+	src, ok := returnSources[trim(docType)]
+	if !ok {
+		return nil, 0, badReq("该单据类型没有财务候选接口；出入库单请用库存模块的列表接口选择")
+	}
+	if page <= 0 {
+		page = 1
+	}
+	if pageSize <= 0 || pageSize > 200 {
+		pageSize = 20
+	}
+	base := s.db.WithContext(ctx).Table(src.table).
+		Where("deleted_at IS NULL AND status IN ?", docflow.EffectiveStatuses)
+	if partnerID != 0 {
+		base = base.Where(src.partnerC+" = ?", int64(partnerID))
+	}
+	if kw := trim(keyword); kw != "" {
+		base = base.Where("code LIKE ?", likeArg(kw))
+	}
+	base = scoped(base, sc, "owner_id")
+
+	var total int64
+	if err := base.Session(&gorm.Session{}).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var rows []struct {
+		ID              int64
+		Code            string
+		DocDate         time.Time
+		Status          string
+		PartnerID       int64
+		TotalQtyMilli   int64
+		TotalAmountCent int64
+	}
+	sel := "id, code, doc_date, status, " + src.partnerC + " AS partner_id, total_qty_milli, total_amount_cent"
+	if err := base.Select(sel).Order("doc_date DESC, id DESC").
+		Offset((page - 1) * pageSize).Limit(pageSize).Scan(&rows).Error; err != nil {
+		return nil, 0, err
+	}
+	ids := make([]idgen.ID, 0, len(rows))
+	names := make(map[int64]string)
+	for i := range rows {
+		ids = append(ids, idgen.ID(rows[i].PartnerID))
+	}
+	if len(ids) > 0 {
+		names = s.partnerNames(ctx, ids)
+	}
+	out := make([]SourceDocView, len(rows))
+	for i, r := range rows {
+		out[i] = SourceDocView{
+			ID: idgen.ID(r.ID), Code: r.Code, DocDate: r.DocDate, Status: r.Status, DocType: trim(docType),
+			PartnerID: idgen.ID(r.PartnerID), PartnerName: names[r.PartnerID],
+			TotalQtyMilli: r.TotalQtyMilli, TotalAmountCent: r.TotalAmountCent,
+		}
+	}
+	return out, total, nil
 }
 
 type sourceDoc struct {

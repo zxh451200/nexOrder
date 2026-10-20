@@ -140,13 +140,13 @@
       "docTypeLabel": "Source type",
       "none": "No documents available",
       "empty": "No data",
-      "noSourceApi": "Return documents have no candidate-list API yet; copy the number from the return page and generate from it.",
       "types": {
         "sales_out": "Sales delivery",
         "purchase_in": "Purchase receipt",
         "sales_return": "Sales return",
         "purchase_return": "Purchase return"
-      }
+      },
+      "returnHint": "Return documents produce red-ink bills: the amount is negative and reduces receivables/payables in that period."
     },
     "items": {
       "empty": "No lines"

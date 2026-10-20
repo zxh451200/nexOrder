@@ -54,6 +54,8 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 
 	// 账单
 	g.GET("/bills", core.Perm("finance:list"), h.BillList)
+	// 生成账单的退货候选单：退货单在销售/采购模块没有全局列表接口，由财务出一份只读候选。
+	g.GET("/source-docs", core.Perm("finance:edit"), h.SourceDocs)
 	g.GET("/bills/:id", core.Perm("finance:list"), h.BillGet)
 	g.POST("/bills", core.Perm("finance:edit"), audit("finance", "create"), h.BillCreate)
 	g.PUT("/bills/:id", core.Perm("finance:edit"), audit("finance", "update"), h.BillUpdate)

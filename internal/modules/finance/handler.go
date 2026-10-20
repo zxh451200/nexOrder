@@ -96,6 +96,29 @@ func queryDate(c *gin.Context, name string) *time.Time {
 
 func queryInt(c *gin.Context, name string) string { return strings.TrimSpace(c.Query(name)) }
 
+// SourceDocs GET /finance/source-docs —— 可生成账单的退货单候选（销售退货 / 采购退货）。
+// 出入库单不在这里：它们的候选列表归库存模块（GET /stock/docs）。
+func (h *Handler) SourceDocs(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	page, size := response.ParsePage(c)
+	var partner idgen.ID
+	if v := queryInt(c, "partnerId"); v != "" {
+		if id, err := idgen.Parse(v); err == nil {
+			partner = id
+		}
+	}
+	list, total, err := h.svc.ListSourceDocs(c.Request.Context(), queryInt(c, "docType"),
+		queryInt(c, "keyword"), partner, ac.Scope, page, size)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.Page(c, list, total, page, size)
+}
+
 func (h *Handler) listQuery(c *gin.Context) ListQuery {
 	page, size := response.ParsePage(c)
 	q := ListQuery{Keyword: queryInt(c, "keyword"), Page: page, PageSize: size,

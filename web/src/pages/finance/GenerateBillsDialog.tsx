@@ -19,9 +19,9 @@ import { generateDocTypes, type GenerateResult } from './types'
  * 生成结果逐单交代：created 给新单号与来源单号，skipped 给「已生成过」的源单号，
  * rejected 给后端算出来的原因（未审核 / 没有往来单位 / 金额为 0），一个都不隐藏。
  *
- * 源单据的候选列表只能借库存模块的 GET /stock/docs（权限码 stock:list）：
- * 后端没有「财务专用候选单」接口，销售/采购退货单更是连列表接口都没开，
- * 所以退货两类只能在界面上说明，不假装可选。
+ * 源单据的候选列表：出入库单借库存模块的 GET /stock/docs（权限码 stock:list）；
+ * 退货两类走财务自己的 GET /finance/source-docs（退货单在销售/采购模块没有全局列表）。
+ * 退货生成的是红字账单（金额为负），界面上单独提示一句，避免看到负数时以为算错。
  */
 export function GenerateBillsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t, i18n } = useTranslation()
@@ -30,7 +30,7 @@ export function GenerateBillsDialog({ open, onOpenChange }: { open: boolean; onO
   const [selected, setSelected] = useState<string[]>([])
   const gen = useGenerateBills()
   const docs = useSourceDocs(docType, partnerId)
-  const listable = docType === 'sales_out' || docType === 'purchase_in'
+  const isReturn = docType === 'sales_return' || docType === 'purchase_return'
 
   const pickType = (v: string) => {
     setDocType(v)
@@ -69,7 +69,7 @@ export function GenerateBillsDialog({ open, onOpenChange }: { open: boolean; onO
         <>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t('common.close')}</Button>
           <Can perm="finance:edit">
-            <Button type="button" disabled={!listable || gen.isPending || docs.isLoading} onClick={run}>
+            <Button type="button" disabled={gen.isPending || docs.isLoading} onClick={run}>
               {gen.isPending ? t('common.loading') : t('finance.generate.submit')}
             </Button>
           </Can>
@@ -105,19 +105,18 @@ export function GenerateBillsDialog({ open, onOpenChange }: { open: boolean; onO
           onChange={(v) => setPartnerId(String(v ?? ''))}
         />
 
-        {listable ? (
-          <DataTable
-            columns={columns}
-            data={docs.data?.list ?? []}
-            rowKey="id"
-            loading={docs.isLoading}
-            pagination={false}
-            selection={{ selected, onChange: setSelected }}
-            emptyText={t('finance.generate.empty')}
-          />
-        ) : (
-          <p className="rounded-lg border border-border bg-muted p-3 text-sm text-muted-foreground">{t('finance.generate.noSourceApi')}</p>
-        )}
+        <DataTable
+          columns={columns}
+          data={docs.data?.list ?? []}
+          rowKey="id"
+          loading={docs.isLoading}
+          pagination={false}
+          selection={{ selected, onChange: setSelected }}
+          emptyText={t('finance.generate.empty')}
+        />
+        {isReturn ? (
+          <p className="rounded-lg border border-border bg-muted p-3 text-sm text-muted-foreground">{t('finance.generate.returnHint')}</p>
+        ) : null}
 
         <ResultBlock result={gen.data} />
       </div>

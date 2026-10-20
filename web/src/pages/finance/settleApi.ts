@@ -107,17 +107,28 @@ export interface SourceDoc {
   totalAmountCent: number
 }
 
+/** 退货两类由财务模块自己提供候选（GET /finance/source-docs）：销售/采购模块只有挂在原单下的退货列表。 */
+const RETURN_DOC_TYPES = ['sales_return', 'purchase_return']
+
 export function useSourceDocs(docType: string, partnerId?: string) {
+  const isReturn = RETURN_DOC_TYPES.includes(docType)
   return useQuery({
     queryKey: ['finance', 'source-docs', docType, partnerId ?? ''],
     queryFn: () =>
-      api.get<Page<SourceDoc>>('/stock/docs', {
-        docType,
-        partnerId: partnerId || undefined,
-        page: 1,
-        pageSize: 50,
-      }),
-    enabled: docType === 'sales_out' || docType === 'purchase_in',
+      isReturn
+        ? api.get<Page<SourceDoc>>('/finance/source-docs', {
+            docType,
+            partnerId: partnerId || undefined,
+            page: 1,
+            pageSize: 50,
+          })
+        : api.get<Page<SourceDoc>>('/stock/docs', {
+            docType,
+            partnerId: partnerId || undefined,
+            page: 1,
+            pageSize: 50,
+          }),
+    enabled: isReturn || docType === 'sales_out' || docType === 'purchase_in',
     placeholderData: keepPreviousData,
   })
 }

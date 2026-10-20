@@ -140,13 +140,13 @@
       "docTypeLabel": "源单据类型",
       "none": "没有可选的单据",
       "empty": "暂无数据",
-      "noSourceApi": "退货单暂未提供候选列表接口，请从退货单页面复制单号后再生成。",
       "types": {
         "sales_out": "销售出库",
         "purchase_in": "采购入库",
         "sales_return": "销售退货",
         "purchase_return": "采购退货"
-      }
+      },
+      "returnHint": "退货单生成的是红字账单：金额为负，用来冲减对应期间的应收/应付。"
     },
     "items": {
       "empty": "暂无明细"
