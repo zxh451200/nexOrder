@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	"nextorder--git/core/database"
+	"nextorder--git/pkg/idgen"
 )
 
 // Partner 对应表 biz_partner。往来单位（客户/供应商同表，roles 区分）。软删除。
@@ -25,3 +26,16 @@ type Partner struct {
 }
 
 func (Partner) TableName() string { return "biz_partner" }
+
+// PartnerPrice 对应 biz_partner_price：往来单位与商品的当前协议价（1e-4 元）。
+// 同一 (partner, goods) 只有一条有效行，改价更新原行；删除是软删。
+type PartnerPrice struct {
+	database.TenantModel
+	PartnerID  idgen.ID       `gorm:"column:partner_id"`
+	GoodsID    idgen.ID       `gorm:"column:goods_id"`
+	PriceMicro int64          `gorm:"column:price_micro"`
+	Remark     string         `gorm:"column:remark"`
+	DeletedAt  gorm.DeletedAt `gorm:"column:deleted_at"`
+}
+
+func (PartnerPrice) TableName() string { return "biz_partner_price" }

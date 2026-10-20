@@ -108,3 +108,40 @@ func (h *Handler) DeleteBatch(c *gin.Context) {
 	}
 	respond(c, nil, h.svc.Delete(c.Request.Context(), ids))
 }
+
+// ---- 协议价 ----
+
+func queryID(c *gin.Context, key string) idgen.ID {
+	id, err := idgen.Parse(c.Query(key))
+	if err != nil {
+		return 0
+	}
+	return id
+}
+
+// ListPrices GET /partner-prices?partnerId=&goodsId=&keyword=
+func (h *Handler) ListPrices(c *gin.Context) {
+	list, err := h.svc.ListPrices(c.Request.Context(), PriceQuery{
+		PartnerID: queryID(c, "partnerId"),
+		GoodsID:   queryID(c, "goodsId"),
+		Keyword:   strings.TrimSpace(c.Query("keyword")),
+	})
+	respond(c, list, err)
+}
+
+// SavePrice POST /partner-prices
+func (h *Handler) SavePrice(c *gin.Context) {
+	var f PriceForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.SavePrice(c.Request.Context(), f)
+	respond(c, v, err)
+}
+
+// DeletePrice DELETE /partner-prices/:id
+func (h *Handler) DeletePrice(c *gin.Context) {
+	if id, ok := paramID(c); ok {
+		respond(c, gin.H{"deleted": true}, h.svc.DeletePrice(c.Request.Context(), id))
+	}
+}

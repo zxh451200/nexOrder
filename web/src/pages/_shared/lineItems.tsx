@@ -131,6 +131,8 @@ export interface LineItemsEditorProps {
   uomDict?: string
   /** 每个商品上次的成交价（key = goodsId）：显示为可点的小字，点了就填进单价 */
   priceHints?: Record<string, { priceMicro: number; docDate: string }>
+  /** 每个商品的协议价（key = goodsId）：优先于上次成交价显示 */
+  agreedPrices?: Record<string, number>
 }
 
 export function LineItemsEditor({
@@ -141,6 +143,7 @@ export function LineItemsEditor({
   goodsUrl = '/goodses',
   uomDict = 'biz_unit',
   priceHints,
+  agreedPrices,
 }: LineItemsEditorProps) {
   const { t } = useTranslation()
 
@@ -209,7 +212,15 @@ export function LineItemsEditor({
               <div className="flex min-w-0 flex-col gap-1">
                 <label className="text-xs text-muted-foreground md:sr-only">{t(`${ns}.field.unitPriceMicro`)}</label>
                 <Input className={touchInput} inputMode="decimal" value={l.price} disabled={disabled} onChange={(e) => patch(l.key, { price: e.target.value })} />
-                {!disabled && priceHints?.[l.goodsId] ? (
+                {!disabled && agreedPrices?.[l.goodsId] !== undefined ? (
+                  <button
+                    type="button"
+                    className="text-start text-[11px] leading-tight text-primary underline-offset-2 hover:underline"
+                    onClick={() => patch(l.key, { price: priceText(agreedPrices[l.goodsId]) })}
+                  >
+                    {t('agreedPrice.hint', { price: priceText(agreedPrices[l.goodsId]) })}
+                  </button>
+                ) : !disabled && priceHints?.[l.goodsId] ? (
                   <button
                     type="button"
                     className="text-start text-[11px] leading-tight text-primary underline-offset-2 hover:underline"

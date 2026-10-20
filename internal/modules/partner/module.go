@@ -36,6 +36,12 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 	r.DELETE("/partners/:id", core.Perm("partner:delete"), h.Delete)
 	r.DELETE("/partners", core.Perm("partner:delete"), h.DeleteBatch)
 
+	// 协议价：往来单位 × 商品的当前约定单价。权限复用 partner:list/edit/delete，
+	// 不新增权限点，避免再种一套菜单按钮。
+	r.GET("/partner-prices", core.Perm("partner:list"), h.ListPrices)
+	r.POST("/partner-prices", core.Perm("partner:edit"), audit("往来单位", "price"), h.SavePrice)
+	r.DELETE("/partner-prices/:id", core.Perm("partner:delete"), audit("往来单位", "price_delete"), h.DeletePrice)
+
 	// Excel 导入：模板下载 + 上传。导入写多行数据，按用户限流并留审计。
 	r.GET("/partners/import-template", core.Perm("partner:edit"), h.ImportTemplate)
 	r.POST("/partners/import", core.Perm("partner:edit"),

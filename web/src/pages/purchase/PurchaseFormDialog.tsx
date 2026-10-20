@@ -10,6 +10,8 @@ import { RemoteSelect } from '@/framework/components/RemoteSelect'
 import { FormGrid, FormLayout } from '@/framework/components/FormLayout'
 import { ResponsiveDialog } from '@/framework/components/ResponsiveDialog'
 import { Button } from '@/framework/ui/button'
+import { api } from '@/framework/request/http'
+import type { PartnerPrice } from '@/pages/partner/api'
 import { Input } from '@/framework/ui/input'
 import { Textarea } from '@/framework/ui/textarea'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/framework/ui/form'
@@ -85,6 +87,24 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
     })
     return out
   }, [hintQueries, goodsIds])
+
+  // 协议价优先于「上次采购价」：供应商与商品都选定后按对精确查询。
+  const agreedQueries = useQueries({
+    queries: goodsIds.map((gid) => ({
+      queryKey: ['purchase', 'agreed-price', supplierId, gid],
+      queryFn: () => api.get<PartnerPrice[]>('/partner-prices', { partnerId: supplierId, goodsId: gid }),
+      enabled: !!supplierId,
+      staleTime: 5 * 60_000,
+    })),
+  })
+  const agreedPrices = useMemo(() => {
+    const out: Record<string, number> = {}
+    agreedQueries.forEach((q, i) => {
+      const row = q.data?.[0]
+      if (row) out[goodsIds[i]] = row.priceMicro
+    })
+    return out
+  }, [agreedQueries, goodsIds])
 
   // 打开时初始化：新建给一行空明细，编辑回读详情后带出行。
   useEffect(() => {
@@ -256,7 +276,7 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
             />
           </FormGrid>
 
-          <LineItemsEditor ns="purchase" lines={lines} onChange={setLines} disabled={!!editingId && isLoading} priceHints={priceHints} />
+          <LineItemsEditor ns="purchase" lines={lines} onChange={setLines} disabled={!!editingId && isLoading} priceHints={priceHints} agreedPrices={agreedPrices} />
         </FormLayout>
       </Form>
     </ResponsiveDialog>

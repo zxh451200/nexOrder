@@ -42,3 +42,30 @@ type ListQuery struct {
 	Page     int
 	PageSize int
 }
+
+// PriceView 是协议价返回体（带商品编码/名称，前端不用再查一次）。
+type PriceView struct {
+	ID         idgen.ID  `json:"id"`
+	PartnerID  idgen.ID  `json:"partnerId"`
+	GoodsID    idgen.ID  `json:"goodsId"`
+	GoodsCode  string    `json:"goodsCode"`
+	GoodsName  string    `json:"goodsName"`
+	PriceMicro int64     `json:"priceMicro"`
+	Remark     string    `json:"remark"`
+	UpdatedAt  time.Time `json:"updatedAt"`
+}
+
+// PriceForm 是新增/改价入参：同一 (partner, goods) 更新原行。
+type PriceForm struct {
+	PartnerID  idgen.ID `json:"partnerId"`
+	GoodsID    idgen.ID `json:"goodsId"`
+	PriceMicro int64    `json:"priceMicro"`
+	Remark     string   `json:"remark"`
+}
+
+// PriceQuery 是协议价列表条件；GoodsID 非 0 时可当「查这一对」的精确查询用。
+type PriceQuery struct {
+	PartnerID idgen.ID
+	GoodsID   idgen.ID
+	Keyword   string
+}

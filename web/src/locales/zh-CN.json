@@ -14,11 +14,24 @@
     "print": "打印"
   },
   "attachment": {
-    "title": "附件",
-    "empty": "暂无附件",
+    "title": "附件",    "empty": "暂无附件",
     "delete": "删除附件",
     "deleteConfirm": "删除附件「{{name}}」？（不会删除文件模块里的原文件）",
     "uploadFailed": "附件保存失败",
     "hint": "支持图片、PDF 等文件，单个文件大小以系统上传设置为准。"
+  },
+  "agreedPrice": {
+    "title": "协议价",
+    "goods": "商品",
+    "price": "协议价（元）",
+    "remark": "备注",
+    "save": "保存协议价",
+    "saved": "已保存协议价",
+    "empty": "暂无协议价",
+    "goodsRequired": "请选择商品",
+    "priceInvalid": "请输入有效的协议价",
+    "deleteConfirm": "删除「{{name}}」的协议价？",
+    "hint": "协议价 {{price}}",
+    "hintAdmin": "同一往来单位与商品只保留一条协议价，改价会更新原记录。"
   }
 }
