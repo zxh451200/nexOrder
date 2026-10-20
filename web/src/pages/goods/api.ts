@@ -13,6 +13,8 @@ export interface Goods {
   categoryId: string
   costMethod: string
   shelfLifeDays: number
+  /** 安全库存下限（1e-3 数量）；0 = 不预警 */
+  safetyStockMilli: number
   status: string
   remark: string
   image: UploadedFile[]
@@ -29,6 +31,7 @@ export interface GoodsForm {
   categoryId: string
   costMethod: string
   shelfLifeDays: number
+  safetyStockMilli: number
   status: string
   remark: string
   image: UploadedFile[]

@@ -19,10 +19,12 @@
       "shelfLifeDays": "保质期（天）",
       "status": "状态",
       "remark": "备注",
-      "image": "图片"
+      "image": "图片",
+      "safetyStock": "安全库存"
     },
     "validation": {
       "codeRequired": "商品编码不能为空"
-    }
+    },
+    "safetyStockHint": "库存低于该值时在通知中心提醒；0 表示不预警"
   }
 }

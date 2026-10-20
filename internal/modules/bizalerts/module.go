@@ -24,6 +24,7 @@ func init() { core.RegisterBuiltin(module{}) }
 const (
 	TaskExpiryScan = "biz.expiry.scan"
 	TaskAgingScan  = "biz.aging.scan"
+	TaskStockScan  = "biz.stock.scan"
 )
 
 type module struct{}
@@ -37,6 +38,7 @@ func (module) Register(_ *gin.RouterGroup, d *core.Deps) {
 	svc := NewService(d.DB)
 	bizqueue.RegisterHandler(TaskExpiryScan, svc.ScanExpiry)
 	bizqueue.RegisterHandler(TaskAgingScan, svc.ScanAging)
+	bizqueue.RegisterHandler(TaskStockScan, svc.ScanStock)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -73,7 +75,7 @@ func dispatchAll(ctx context.Context, svc *Service, d *core.Deps) {
 	day := time.Now().UTC().Format("20060102")
 	for _, tid := range tenants {
 		tctx := tenantCtx(ctx, tid)
-		for _, typ := range []string{TaskExpiryScan, TaskAgingScan} {
+		for _, typ := range []string{TaskExpiryScan, TaskAgingScan, TaskStockScan} {
 			err := bizqueue.Dispatch(tctx, typ, scanPayload{TenantID: tid}, bizqueue.Options{
 				Queue:     bizqueue.QueueLow,
 				DedupeKey: typ + ":" + itoa(tid) + ":" + day,

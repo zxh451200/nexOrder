@@ -36,12 +36,12 @@ func toView(m *Goods) View {
 		Unit:          m.Unit,
 		CategoryID:    m.CategoryID,
 		CostMethod:    m.CostMethod,
-		ShelfLifeDays: m.ShelfLifeDays,
-		Status:        m.Status,
-		Remark:        m.Remark,
-		Image:         rawJSON(m.Image),
-		CreatedAt:     m.CreatedAt,
-		UpdatedAt:     m.UpdatedAt,
+		ShelfLifeDays: m.ShelfLifeDays, SafetyStockMilli: m.SafetyStockMilli,
+		Status:    m.Status,
+		Remark:    m.Remark,
+		Image:     rawJSON(m.Image),
+		CreatedAt: m.CreatedAt,
+		UpdatedAt: m.UpdatedAt,
 	}
 }
 
@@ -55,6 +55,7 @@ func (f Form) apply(m *Goods) error {
 	m.CategoryID = f.CategoryID
 	m.CostMethod = f.CostMethod
 	m.ShelfLifeDays = f.ShelfLifeDays
+	m.SafetyStockMilli = f.SafetyStockMilli
 	m.Status = f.Status
 	m.Remark = f.Remark
 	m.Image = jsonText(f.Image)

@@ -171,7 +171,7 @@ func TestScanWritesNothingWithoutData(t *testing.T) {
 	db := openDB(t)
 	svc := NewService(db)
 	now := time.Now().UTC()
-	for _, scan := range []func(context.Context, int64, time.Time) (bool, error){svc.scanExpiry, svc.scanAging} {
+	for _, scan := range []func(context.Context, int64, time.Time) (bool, error){svc.scanExpiry, svc.scanAging, svc.scanStock} {
 		created, err := scan(context.Background(), int64(dbtest.TenantID), now)
 		if err != nil || created {
 			t.Fatalf("空库不应写通知: created=%v err=%v", created, err)
@@ -210,5 +210,69 @@ func TestScanRejectsPayloadWithoutTenant(t *testing.T) {
 	}
 	if err := svc.ScanAging(context.Background(), []byte(`not-json`)); err == nil {
 		t.Fatal("非法 JSON 应被拒绝")
+	}
+}
+
+func mkGoods(t *testing.T, db *gorm.DB, tenant int64, code string, safety int64) idgen.ID {
+	t.Helper()
+	id, err := idgen.Next()
+	if err != nil {
+		t.Fatalf("取主键失败: %v", err)
+	}
+	now := time.Now().UTC()
+	row := map[string]any{
+		"id": int64(id), "tenant_id": tenant, "code": code, "name": code, "unit": "pcs",
+		"cost_method": "fifo", "shelf_life_days": 0, "safety_stock_milli": safety, "status": "1",
+		"created_at": now, "updated_at": now,
+	}
+	if err := db.Table("biz_goods").Create(row).Error; err != nil {
+		t.Fatalf("插入商品失败: %v", err)
+	}
+	return id
+}
+
+func mkStockRow(t *testing.T, db *gorm.DB, tenant int64, goods idgen.ID, qty int64) {
+	t.Helper()
+	now := time.Now().UTC()
+	row := map[string]any{
+		"id": mustID(t), "tenant_id": tenant, "goods_id": int64(goods), "warehouse_id": 1,
+		"batch_id": 0, "qty_milli": qty, "avg_unit_cost_micro": 0,
+		"created_at": now, "updated_at": now,
+	}
+	if err := db.Table("biz_stock").Create(row).Error; err != nil {
+		t.Fatalf("插入库存失败: %v", err)
+	}
+}
+
+// 安全库存：低于下限（含完全没有库存行）的商品要报警，达到下限的、阈值为 0 的不报；
+// 同一天只留一条通知。
+func TestScanStockCountsGoodsBelowSafety(t *testing.T) {
+	db := openDB(t)
+	svc := NewService(db)
+	ctx := context.Background()
+	tid := int64(dbtest.TenantID)
+	now := time.Date(2026, 10, 20, 9, 0, 0, 0, time.UTC)
+
+	mkGoods(t, db, tid, "G-LOW", 5000) // 没有任何库存行 → 低于下限
+	okGoods := mkGoods(t, db, tid, "G-OK", 1000)
+	mkStockRow(t, db, tid, okGoods, 2000) // 2.000 >= 1.000 → 不报
+	mkGoods(t, db, tid, "G-NO-SAFETY", 0)
+
+	created, err := svc.scanStock(ctx, tid, now)
+	if err != nil || !created {
+		t.Fatalf("应写安全库存通知: created=%v err=%v", created, err)
+	}
+	var content string
+	if err := db.Raw("SELECT content FROM sys_notice WHERE tenant_id = ?", tid).Scan(&content).Error; err != nil {
+		t.Fatalf("读通知失败: %v", err)
+	}
+	if !strings.Contains(content, "有 1 个商品") {
+		t.Errorf("应只统计 1 个低于下限的商品，实际: %s", content)
+	}
+	if created, err = svc.scanStock(ctx, tid, now); err != nil || created {
+		t.Fatalf("同日重复扫描不应再写: created=%v err=%v", created, err)
+	}
+	if n := noticeCount(t, db, tid); n != 1 {
+		t.Errorf("通知数=%d，期望 1", n)
 	}
 }

@@ -80,6 +80,16 @@ func TestListReturnsFiltersAndEnriches(t *testing.T) {
 	if err != nil || total != 2 {
 		t.Fatalf("按状态过滤应命中 2 张，实际 total=%d err=%v", total, err)
 	}
+
+	// 日期区间是 [from, to]（按天闭区间）：明天起的区间应为空，覆盖到当天的应为 3 张
+	tomorrow := time.Date(2026, 4, 3, 0, 0, 0, 0, time.UTC)
+	if _, total, err = svc.ListReturns(ctx, ReturnListQuery{From: &tomorrow, Page: 1, PageSize: 20}, sc); err != nil || total != 0 {
+		t.Fatalf("明日开始的区间应为空，实际 total=%d err=%v", total, err)
+	}
+	today := time.Date(2026, 4, 2, 0, 0, 0, 0, time.UTC)
+	if _, total, err = svc.ListReturns(ctx, ReturnListQuery{To: &today, Page: 1, PageSize: 20}, sc); err != nil || total != 3 {
+		t.Fatalf("截止到单据当天的区间应命中 3 张，实际 total=%d err=%v", total, err)
+	}
 }
 
 func TestListReturnsRespectsLimitedScope(t *testing.T) {

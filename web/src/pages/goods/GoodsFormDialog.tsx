@@ -14,6 +14,7 @@ import { Button } from '@/framework/ui/button'
 import { Input } from '@/framework/ui/input'
 import { Textarea } from '@/framework/ui/textarea'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/framework/ui/form'
+import { qtyText, textToQtyMilli } from '@/pages/_shared/money'
 import { useSaveGoods, type Goods, type GoodsForm } from './api'
 
 export interface GoodsFormDialogProps {
@@ -31,6 +32,7 @@ interface FormValues {
   categoryId: string
   costMethod: string
   shelfLifeDays: string
+  safetyStock: string
   status: string
   remark: string
   image: UploadedFile[]
@@ -45,6 +47,7 @@ const empty: FormValues = {
   categoryId: '',
   costMethod: '',
   shelfLifeDays: '',
+  safetyStock: '',
   status: '',
   remark: '',
   image: [],
@@ -60,6 +63,7 @@ function toValues(r: Goods): FormValues {
     categoryId: r.categoryId,
     costMethod: r.costMethod,
     shelfLifeDays: String(r.shelfLifeDays),
+    safetyStock: qtyText(r.safetyStockMilli ?? 0),
     status: r.status,
     remark: r.remark,
     image: r.image,
@@ -76,6 +80,7 @@ function toBody(v: FormValues): GoodsForm {
     categoryId: v.categoryId,
     costMethod: v.costMethod,
     shelfLifeDays: Math.trunc(Number(v.shelfLifeDays) || 0),
+    safetyStockMilli: textToQtyMilli(v.safetyStock) ?? 0,
     status: v.status,
     remark: v.remark,
     image: v.image,
@@ -97,6 +102,7 @@ export function GoodsFormDialog({ open, onOpenChange, editing }: GoodsFormDialog
         categoryId: z.string(),
         costMethod: z.string(),
         shelfLifeDays: z.string().regex(/^-?\d*$/),
+        safetyStock: z.string().regex(/^-?\d*(\.\d{0,3})?$/),
         status: z.string(),
         remark: z.string(),
         image: z.array(z.custom<UploadedFile>()),
@@ -240,6 +246,19 @@ export function GoodsFormDialog({ open, onOpenChange, editing }: GoodsFormDialog
                   <FormLabel>{t('goods.field.shelfLifeDays')}</FormLabel>
                   <FormControl>
                     <Input {...field} value={field.value as string} type="number" inputMode="numeric" step={1} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="safetyStock"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('goods.field.safetyStock')}</FormLabel>
+                  <FormControl>
+                    <Input {...field} value={field.value as string} type="number" inputMode="decimal" step={0.001} min={0} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

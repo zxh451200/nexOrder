@@ -19,10 +19,12 @@
       "shelfLifeDays": "Shelf Life Days",
       "status": "Status",
       "remark": "Remark",
-      "image": "Image"
+      "image": "Image",
+      "safetyStock": "Safety stock"
     },
     "validation": {
       "codeRequired": "Code is required"
-    }
+    },
+    "safetyStockHint": "Notify when stock falls below; 0 disables the alert"
   }
 }

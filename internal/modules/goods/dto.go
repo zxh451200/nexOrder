@@ -10,20 +10,21 @@ import (
 
 // View 是接口返回的表示（ID 一律是字符串）。
 type View struct {
-	ID            idgen.ID        `json:"id"`
-	Code          string          `json:"code"`
-	Name          string          `json:"name"`
-	Spec          string          `json:"spec"`
-	BarCode       string          `json:"barCode"`
-	Unit          string          `json:"unit"`
-	CategoryID    idgen.ID        `json:"categoryId"`
-	CostMethod    string          `json:"costMethod"`
-	ShelfLifeDays int             `json:"shelfLifeDays"`
-	Status        string          `json:"status"`
-	Remark        string          `json:"remark"`
-	Image         json.RawMessage `json:"image"`
-	CreatedAt     time.Time       `json:"createdAt"`
-	UpdatedAt     time.Time       `json:"updatedAt"`
+	ID               idgen.ID        `json:"id"`
+	Code             string          `json:"code"`
+	Name             string          `json:"name"`
+	Spec             string          `json:"spec"`
+	BarCode          string          `json:"barCode"`
+	Unit             string          `json:"unit"`
+	CategoryID       idgen.ID        `json:"categoryId"`
+	CostMethod       string          `json:"costMethod"`
+	ShelfLifeDays    int             `json:"shelfLifeDays"`
+	SafetyStockMilli int64           `json:"safetyStockMilli"`
+	Status           string          `json:"status"`
+	Remark           string          `json:"remark"`
+	Image            json.RawMessage `json:"image"`
+	CreatedAt        time.Time       `json:"createdAt"`
+	UpdatedAt        time.Time       `json:"updatedAt"`
 }
 
 // Form 是新增 / 修改的请求体。
@@ -36,6 +37,7 @@ type Form struct {
 	CategoryID    idgen.ID        `json:"categoryId"`
 	CostMethod    string          `json:"costMethod" binding:"max=64"`
 	ShelfLifeDays int             `json:"shelfLifeDays"`
+	SafetyStockMilli int64         `json:"safetyStockMilli"`
 	Status        string          `json:"status" binding:"max=64"`
 	Remark        string          `json:"remark"`
 	Image         json.RawMessage `json:"image"`

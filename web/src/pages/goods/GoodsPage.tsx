@@ -12,6 +12,7 @@ import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
 import { RemoteSelect } from '@/framework/components/RemoteSelect'
 import { Button } from '@/framework/ui/button'
 import { Input } from '@/framework/ui/input'
+import { qtyText } from '@/pages/_shared/money'
 import { useDeleteGoodss, useGoodsList, type Goods, type GoodsQuery } from './api'
 import { GoodsFormDialog } from './GoodsFormDialog'
 
@@ -81,6 +82,11 @@ export default function GoodsPage() {
     {
       key: 'shelfLifeDays',
       title: t('goods.field.shelfLifeDays'),
+    },
+    {
+      key: 'safetyStockMilli',
+      title: t('goods.field.safetyStock'),
+      render: (r) => <span className="num">{r.safetyStockMilli ? qtyText(r.safetyStockMilli) : '-'}</span>,
     },
     {
       key: 'status',

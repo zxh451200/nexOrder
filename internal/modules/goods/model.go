@@ -12,18 +12,20 @@ import (
 // Goods 对应表 biz_goods。主数据会被历史单据引用，删除走软删除。
 type Goods struct {
 	database.TenantModel
-	Code          string         `gorm:"column:code"`
-	Name          string         `gorm:"column:name"`
-	Spec          string         `gorm:"column:spec"`
-	BarCode       string         `gorm:"column:bar_code"`
-	Unit          string         `gorm:"column:unit"`
-	CategoryID    idgen.ID       `gorm:"column:category_id"`
-	CostMethod    string         `gorm:"column:cost_method"`
-	ShelfLifeDays int            `gorm:"column:shelf_life_days"`
-	Status        string         `gorm:"column:status"`
-	Remark        string         `gorm:"column:remark"`
-	Image         string         `gorm:"column:image"`
-	DeletedAt     gorm.DeletedAt `gorm:"column:deleted_at"`
+	Code          string   `gorm:"column:code"`
+	Name          string   `gorm:"column:name"`
+	Spec          string   `gorm:"column:spec"`
+	BarCode       string   `gorm:"column:bar_code"`
+	Unit          string   `gorm:"column:unit"`
+	CategoryID    idgen.ID `gorm:"column:category_id"`
+	CostMethod    string   `gorm:"column:cost_method"`
+	ShelfLifeDays int      `gorm:"column:shelf_life_days"`
+	// SafetyStockMilli 是安全库存下限（1e-3 数量）；0 表示不预警。
+	SafetyStockMilli int64          `gorm:"column:safety_stock_milli"`
+	Status           string         `gorm:"column:status"`
+	Remark           string         `gorm:"column:remark"`
+	Image            string         `gorm:"column:image"`
+	DeletedAt        gorm.DeletedAt `gorm:"column:deleted_at"`
 }
 
 func (Goods) TableName() string { return "biz_goods" }
