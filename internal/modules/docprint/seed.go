@@ -4,6 +4,7 @@ import (
 	"gorm.io/gorm"
 
 	"nextorder--git/core/seed"
+	"nextorder--git/internal/pkg/bizmenu"
 )
 
 // seedMenus 补齐打印相关菜单与按钮权限：按业务键 code 匹配，缺才插，已存在（哪怕被改过）不动。
@@ -13,12 +14,13 @@ import (
 // 否则菜单会显示成裸 key。
 func seedMenus(db *gorm.DB) error {
 	_, err := seed.Menus(db, []seed.MenuItem{
-		{Code: PermList, Type: "menu", Title: "docprint.menuTemplates", Icon: "Printer", Path: "/docprint",
+		bizmenu.Print(),
+		{Parent: "dir:/docprint", Code: PermList, Type: "menu", Title: "docprint.menuTemplates", Icon: "Printer", Path: "/docprint",
 			Component: "docprint/TemplatePage", Perm: PermList, Sort: 400, KeepAlive: true},
 		{Parent: PermList, Code: "docprint:edit", Type: "button", Title: "common.edit", Perm: PermEdit, Sort: 10},
 		{Parent: PermList, Code: "docprint:design", Type: "button", Title: "docprint.action.design", Perm: PermDesign, Sort: 20},
 
-		{Code: "docprint:logs", Type: "menu", Title: "docprint.menuLogs", Icon: "ScrollText", Path: "/docprint/logs",
+		{Parent: "dir:/docprint", Code: "docprint:logs", Type: "menu", Title: "docprint.menuLogs", Icon: "ScrollText", Path: "/docprint/logs",
 			Component: "docprint/LogPage", Perm: PermList, Sort: 401, KeepAlive: true},
 	})
 	return err

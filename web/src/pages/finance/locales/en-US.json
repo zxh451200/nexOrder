@@ -1,12 +1,12 @@
 {
   "finance": {
     "menu": "Finance",
-    "description": "Manage finance",
+    "description": "Receivables and payables: entry, approval, settlement and period close",
     "searchPlaceholder": "Search keyword",
     "empty": "No data yet",
     "action": {
-      "add": "Add finance",
-      "edit": "Edit finance",
+      "add": "New",
+      "edit": "Edit",
       "submit": "Submit",
       "approve": "Approve",
       "reject": "Reject",
@@ -52,7 +52,7 @@
       "paymentCode": "Receipt / Payment"
     },
     "validation": {
-      "codeRequired": "Code is required",
+      "codeRequired": "Document number is required",
       "amountNonZero": "Amount cannot be zero",
       "amountPositive": "Amount must be greater than zero",
       "amountRequired": "Amount is required",

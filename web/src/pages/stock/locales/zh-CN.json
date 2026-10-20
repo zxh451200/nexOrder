@@ -1,12 +1,12 @@
 {
   "stock": {
     "menu": "库存",
-    "description": "管理Stock",
+    "description": "库存单据、出入库流水与库存台账",
     "searchPlaceholder": "搜索关键字",
     "empty": "暂无数据",
     "action": {
-      "add": "新增Stock",
-      "edit": "编辑Stock",
+      "add": "新增库存单据",
+      "edit": "编辑库存单据",
       "view": "查看",
       "submit": "提交审核",
       "approve": "审核",
@@ -59,7 +59,7 @@
       "updatedAt": "更新时间"
     },
     "validation": {
-      "codeRequired": "Code不能为空",
+      "codeRequired": "单号不能为空",
       "dateRequired": "请选择业务日期",
       "warehouseRequired": "请选择仓库",
       "targetRequired": "调拨单必须选择目标仓库",

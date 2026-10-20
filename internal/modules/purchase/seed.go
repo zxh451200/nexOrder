@@ -4,6 +4,7 @@ import (
 	"gorm.io/gorm"
 
 	"nextorder--git/core/seed"
+	"nextorder--git/internal/pkg/bizmenu"
 )
 
 // docActions 是状态机动作与它们的按钮标题 key（键名与 web/src/pages/purchase/locales 里的
@@ -25,7 +26,8 @@ var docActions = []struct{ name, icon string }{
 // 状态机将来加一个动作，这里与 module.go 都只改那张动作表一处。
 func seedMenus(db *gorm.DB) error {
 	items := []seed.MenuItem{
-		{Code: perm("list"), Type: "menu", Title: "purchase.menu", Icon: "FileText", Path: "/purchase",
+		bizmenu.Purchase(),
+		{Parent: "dir:/purchase", Code: perm("list"), Type: "menu", Title: "purchase.menu", Icon: "FileText", Path: "/purchase",
 			Component: "purchase/PurchasePage", Perm: perm("list"), Sort: 100, KeepAlive: true},
 		{Parent: perm("list"), Code: perm("edit"), Type: "button", Title: "common.edit", Perm: perm("edit"), Sort: 10},
 		{Parent: perm("list"), Code: perm("delete"), Type: "button", Title: "common.delete", Perm: perm("delete"), Sort: 20},

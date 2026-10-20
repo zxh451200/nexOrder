@@ -1,12 +1,12 @@
 {
   "stock": {
     "menu": "Stock",
-    "description": "Manage stock",
+    "description": "Stock documents, movement ledger and balances",
     "searchPlaceholder": "Search keyword",
     "empty": "No data yet",
     "action": {
-      "add": "Add stock",
-      "edit": "Edit stock",
+      "add": "New Stock Document",
+      "edit": "Edit Stock Document",
       "view": "View",
       "submit": "Submit",
       "approve": "Approve",
@@ -59,7 +59,7 @@
       "updatedAt": "Updated At"
     },
     "validation": {
-      "codeRequired": "Code is required",
+      "codeRequired": "Document number is required",
       "dateRequired": "Document date is required",
       "warehouseRequired": "Warehouse is required",
       "targetRequired": "A transfer needs a target warehouse",

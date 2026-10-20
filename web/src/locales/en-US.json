@@ -1,4 +1,10 @@
 {
+  "menu": {
+    "master": "Master Data",
+    "purchase": "Purchasing",
+    "sales": "Sales",
+    "print": "Printing"
+  },
   "period": {
     "current": "Open period: {{period}}",
     "closed": "This period is closed: documents cannot be saved or approved. Ask finance to reopen it.",

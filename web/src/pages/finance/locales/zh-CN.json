@@ -1,12 +1,12 @@
 {
   "finance": {
     "menu": "财务",
-    "description": "管理Finance",
+    "description": "往来账款的录入、审核、核销与结账",
     "searchPlaceholder": "搜索关键字",
     "empty": "暂无数据",
     "action": {
-      "add": "新增Finance",
-      "edit": "编辑Finance",
+      "add": "新增",
+      "edit": "编辑",
       "submit": "提交审核",
       "approve": "审核",
       "reject": "驳回",
@@ -52,7 +52,7 @@
       "paymentCode": "收付款单"
     },
     "validation": {
-      "codeRequired": "Code不能为空",
+      "codeRequired": "单号不能为空",
       "amountNonZero": "金额不能为 0",
       "amountPositive": "金额必须大于 0",
       "amountRequired": "请填写金额",

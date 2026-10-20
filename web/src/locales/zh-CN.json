@@ -1,4 +1,10 @@
 {
+  "menu": {
+    "master": "主数据",
+    "purchase": "采购",
+    "sales": "销售",
+    "print": "打印"
+  },
   "period": {
     "current": "当前开账期间：{{period}}",
     "closed": "本期已结账：单据将无法保存或审核，请联系财务反结账",
