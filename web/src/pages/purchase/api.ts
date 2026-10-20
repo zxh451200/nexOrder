@@ -75,6 +75,9 @@ export interface PurchaseReturn {
   originDocId: string
   totalQtyMilli: number
   totalAmountCent: number
+  supplierId: string
+  supplierName: string
+  originDocCode: string
   warehouseId: string
   warehouseName: string
   remark: string
@@ -216,6 +219,15 @@ export function usePurchaseReturnAction(id: string) {
   return useMutation({
     mutationFn: (action: DocAction) => api.post<PurchaseReturn>(`/purchase-returns/${id}/${action}`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+/** 退货单全局列表：按单号/状态/供应商/日期筛选，数据范围由后端裁剪。 */
+export function useReturnList(query: Record<string, unknown>) {
+  return useQuery({
+    queryKey: ['purchase', 'returns', query],
+    queryFn: () => api.get<Page<PurchaseReturn>>('/purchase-returns', query as never),
+    placeholderData: keepPreviousData,
   })
 }
 

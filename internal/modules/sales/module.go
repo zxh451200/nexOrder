@@ -82,6 +82,9 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 		}
 	}
 
+	// 退货单全局列表：原单详情之外再给一个查询入口（按单号/状态/客户/日期）。
+	r.GET("/sales-returns", core.Perm(perm("list")), h.ListReturns)
+
 	// 退货单的状态动作。退货单没有独立的动作权限码，复用订单那一组（见 handler 注释）。
 	// 少了这一段，退货单永远停在 draft：库存的上游名单只认已生效单据，退货入库就无从生成。
 	for _, name := range []string{"submit", "approve", "reject", "unapprove", "void", "reverse"} {

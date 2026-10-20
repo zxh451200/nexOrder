@@ -91,6 +91,9 @@ type ReturnView struct {
 	OriginDocID     idgen.ID         `json:"originDocId"`
 	TotalQtyMilli   int64            `json:"totalQtyMilli"`
 	TotalAmountCent int64            `json:"totalAmountCent"`
+	CustomerID      idgen.ID         `json:"customerId"`
+	CustomerName    string           `json:"customerName"`
+	OriginDocCode   string           `json:"originDocCode"`
 	WarehouseID     idgen.ID         `json:"warehouseId"`
 	WarehouseName   string           `json:"warehouseName"`
 	Remark          string           `json:"remark"`

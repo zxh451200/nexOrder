@@ -2,6 +2,7 @@ package sales
 
 import (
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -200,6 +201,33 @@ func (h *Handler) Action(action string) gin.HandlerFunc {
 		v, err := h.svc.Action(c.Request.Context(), id, act)
 		respond(c, v, err)
 	}
+}
+
+// ListReturns GET /sales-returns —— 退货单全局列表（数据范围裁剪）。
+func (h *Handler) ListReturns(c *gin.Context) {
+	sc, ok := h.scope(c)
+	if !ok {
+		return
+	}
+	page, size := response.ParsePage(c)
+	q := ReturnListQuery{Keyword: c.Query("keyword"), Status: c.Query("status"), Page: page, PageSize: size}
+	if v := c.Query("partnerId"); v != "" {
+		if id, err := idgen.Parse(v); err == nil {
+			q.Partner = id
+		}
+	}
+	if t, err := time.Parse("2006-01-02", c.Query("from")); err == nil {
+		q.From = &t
+	}
+	if t, err := time.Parse("2006-01-02", c.Query("to")); err == nil {
+		q.To = &t
+	}
+	list, total, err := h.svc.ListReturns(c.Request.Context(), q, sc)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.Page(c, list, total, page, size)
 }
 
 // ReturnAction POST /sales-returns/:id/<action>

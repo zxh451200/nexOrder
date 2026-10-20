@@ -32,6 +32,8 @@ func seedMenus(db *gorm.DB) error {
 		{Parent: perm("list"), Code: perm("edit"), Type: "button", Title: "common.edit", Perm: perm("edit"), Sort: 10},
 		{Parent: perm("list"), Code: perm("delete"), Type: "button", Title: "common.delete", Perm: perm("delete"), Sort: 20},
 		{Parent: perm("list"), Code: perm("return"), Type: "button", Title: "purchase.action.return", Perm: perm("return"), Sort: 30},
+		{Parent: "dir:/purchase", Code: "purchase:returns", Type: "menu", Title: "purchase.returnMenu", Icon: "Undo2",
+			Path: "/purchase/returns", Component: "purchase/ReturnListPage", Perm: perm("list"), Sort: 110, KeepAlive: true},
 	}
 	for i, a := range docActions {
 		items = append(items, seed.MenuItem{

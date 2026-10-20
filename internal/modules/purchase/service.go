@@ -108,7 +108,7 @@ func toReturnView(m *PurchaseReturn) ReturnView {
 	return ReturnView{
 		ID: m.ID, Code: m.Code, DocDate: m.DocDate, Status: m.Status, Reason: m.Reason,
 		OriginDocID: m.OriginDocID, TotalQtyMilli: m.TotalQtyMilli, TotalAmountCent: m.TotalAmountCent,
-		WarehouseID: m.WarehouseID, Remark: m.Remark, CreatedAt: m.CreatedAt,
+		SupplierID: m.SupplierID, WarehouseID: m.WarehouseID, Remark: m.Remark, CreatedAt: m.CreatedAt,
 		Actions: actionsOf(m.Status),
 	}
 }
@@ -721,6 +721,121 @@ func (s *Service) Action(ctx context.Context, id idgen.ID, action docflow.Action
 		return nil, err
 	}
 	return s.Get(ctx, id)
+}
+
+// ReturnListQuery 是退货单列表的筛选条件。
+type ReturnListQuery struct {
+	Keyword  string
+	Status   string
+	Partner  idgen.ID
+	From, To *time.Time
+	Page     int
+	PageSize int
+}
+
+// ListReturns 列出采购退货单：按数据范围裁剪，可按单号/状态/供应商/日期过滤。
+func (s *Service) ListReturns(ctx context.Context, q ReturnListQuery, sc *datascope.Scope) ([]ReturnView, int64, error) {
+	if q.Page <= 0 {
+		q.Page = 1
+	}
+	if q.PageSize <= 0 || q.PageSize > 200 {
+		q.PageSize = 20
+	}
+	tx := s.db.WithContext(ctx).Model(&PurchaseReturn{})
+	tx = scopedDocs(tx, sc, "owner_id", "dept_id")
+	if kw := strings.TrimSpace(q.Keyword); kw != "" {
+		tx = tx.Where("code LIKE ?", "%"+kw+"%")
+	}
+	if st := strings.TrimSpace(q.Status); st != "" {
+		tx = tx.Where("status = ?", st)
+	}
+	if q.Partner != 0 {
+		tx = tx.Where("supplier_id = ?", int64(q.Partner))
+	}
+	if q.From != nil {
+		tx = tx.Where("doc_date >= ?", *q.From)
+	}
+	if q.To != nil {
+		tx = tx.Where("doc_date < ?", q.To.AddDate(0, 0, 1))
+	}
+	var total int64
+	if err := tx.Session(&gorm.Session{}).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var rows []PurchaseReturn
+	if err := tx.Order("doc_date DESC, id DESC").Offset((q.Page - 1) * q.PageSize).Limit(q.PageSize).Find(&rows).Error; err != nil {
+		return nil, 0, err
+	}
+	out := make([]ReturnView, len(rows))
+	for i := range rows {
+		out[i] = toReturnView(&rows[i])
+	}
+	if err := s.enrichReturns(ctx, out, rows); err != nil {
+		return nil, 0, err
+	}
+	return out, total, nil
+}
+
+// enrichReturns 批量补供应商名、仓库名与原单号。
+func (s *Service) enrichReturns(ctx context.Context, views []ReturnView, rows []PurchaseReturn) error {
+	supIDs := make([]int64, 0, len(rows))
+	whIDs := make([]int64, 0, len(rows))
+	originIDs := make([]int64, 0, len(rows))
+	for i := range rows {
+		if rows[i].SupplierID != 0 {
+			supIDs = append(supIDs, int64(rows[i].SupplierID))
+		}
+		if rows[i].WarehouseID != 0 {
+			whIDs = append(whIDs, int64(rows[i].WarehouseID))
+		}
+		if rows[i].OriginDocID != 0 {
+			originIDs = append(originIDs, int64(rows[i].OriginDocID))
+		}
+	}
+	names := func(table string, ids []int64) (map[int64]string, error) {
+		out := map[int64]string{}
+		if len(ids) == 0 {
+			return out, nil
+		}
+		var rs []struct {
+			ID   int64
+			Name string
+		}
+		if err := s.db.WithContext(ctx).Table(table).Select("id, name").Where("id IN ?", ids).Scan(&rs).Error; err != nil {
+			return nil, err
+		}
+		for _, r := range rs {
+			out[r.ID] = r.Name
+		}
+		return out, nil
+	}
+	sup, err := names("biz_partner", supIDs)
+	if err != nil {
+		return err
+	}
+	wh, err := names("biz_warehouse", whIDs)
+	if err != nil {
+		return err
+	}
+	origin := map[int64]string{}
+	if len(originIDs) > 0 {
+		var rs []struct {
+			ID   int64
+			Code string
+		}
+		if err := s.db.WithContext(ctx).Table("biz_purchase").Select("id, code").Where("id IN ?", originIDs).Scan(&rs).Error; err != nil {
+			return err
+		}
+		for _, r := range rs {
+			origin[r.ID] = r.Code
+		}
+	}
+	for i := range views {
+		views[i].SupplierName = sup[int64(rows[i].SupplierID)]
+		views[i].WarehouseName = wh[int64(rows[i].WarehouseID)]
+		views[i].OriginDocCode = origin[int64(rows[i].OriginDocID)]
+	}
+	return nil
 }
 
 // ReturnAction 推进退货单自己的状态（提交/审核/驳回/反审核/作废/红冲）。

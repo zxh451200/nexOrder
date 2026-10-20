@@ -81,7 +81,8 @@
       "amountHint": "The final return amount is recalculated by the server from line price and tax rate; this is only a preview."
     },
     "returns": {
-      "title": "Returns created from this document"
+      "title": "Returns created from this document",
+      "origin": "Sales Order"
     },
     "validation": {
       "codeRequired": "Code is required",
@@ -93,6 +94,10 @@
       "qtyPositive": "Quantity must be greater than 0",
       "priceNonNegative": "Unit price cannot be negative",
       "rateRange": "Tax rate must be between 0 and 100"
-    }
+    },
+    "returnMenu": "Sales Returns",
+    "returnDescription": "Approve and print return documents, trace back to the sales order",
+    "searchReturnPlaceholder": "Search return number",
+    "returnEmpty": "No returns"
   }
 }

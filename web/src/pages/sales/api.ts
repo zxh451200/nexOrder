@@ -70,6 +70,9 @@ export interface SalesReturn {
   originDocId: string
   totalQtyMilli: number
   totalAmountCent: number
+  customerId: string
+  customerName: string
+  originDocCode: string
   warehouseId: string
   warehouseName: string
   remark: string
@@ -215,6 +218,15 @@ export function useSalesReturnAction(id: string) {
   return useMutation({
     mutationFn: (action: DocAction) => api.post<SalesReturn>(`/sales-returns/${id}/${action}`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+/** 退货单全局列表：按单号/状态/客户/日期筛选，数据范围由后端裁剪。 */
+export function useReturnList(query: Record<string, unknown>) {
+  return useQuery({
+    queryKey: ['sales', 'returns', query],
+    queryFn: () => api.get<Page<SalesReturn>>('/sales-returns', query as never),
+    placeholderData: keepPreviousData,
   })
 }
 
