@@ -92,7 +92,9 @@ func (f TemplateForm) apply(t *PrintTemplate) error {
 	switch t.PageSize {
 	case "A3", "A4", "A5", "LETTER":
 	default:
-		return badReq("纸张只支持 A3 / A4 / A5 / LETTER")
+		if _, _, ok := customPageSize(t.PageSize); !ok {
+			return badReq("纸张只支持 A3 / A4 / A5 / LETTER，或宽x高（毫米，如 100x60）")
+		}
 	}
 	t.MarginTopMM = clampMM(f.MarginTopMM, 10)
 	t.MarginBottomMM = clampMM(f.MarginBottomMM, 10)

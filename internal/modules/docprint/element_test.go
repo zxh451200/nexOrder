@@ -120,3 +120,22 @@ func TestRegistryCoversEveryPrintableDocType(t *testing.T) {
 		}
 	}
 }
+
+// TestPageSizeCustom 自定义纸张（条码标签）按毫米解析；非法写法退回 A4，别让打印整单失败。
+func TestPageSizeCustom(t *testing.T) {
+	if w, h := PageSize("100x60", "portrait"); w != 100 || h != 60 {
+		t.Errorf("100x60 应为 100x60mm，实际 %vx%v", w, h)
+	}
+	if w, h := PageSize("100×60", "portrait"); w != 100 || h != 60 {
+		t.Errorf("全角 × 也应解析，实际 %vx%v", w, h)
+	}
+	if w, h := PageSize("100x60", "landscape"); w != 60 || h != 100 {
+		t.Errorf("横向应交换宽高，实际 %vx%v", w, h)
+	}
+	if w, h := PageSize("bad", "portrait"); w != 210 || h != 297 {
+		t.Errorf("非法纸张应退回 A4，实际 %vx%v", w, h)
+	}
+	if _, _, ok := customPageSize("10x10"); ok {
+		t.Error("过小的自定义纸张应被拒")
+	}
+}

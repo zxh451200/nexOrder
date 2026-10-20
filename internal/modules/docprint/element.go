@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 )
 
@@ -97,7 +98,8 @@ func ParseElements(text string) ([]Element, error) {
 	return els, nil
 }
 
-// PageSize 返回纸张尺寸（mm）。未知名字按 A4 处理，别因为一个拼写错误让打印整单失败。
+// PageSize 返回纸张尺寸（mm）。支持标准纸与「宽x高」自定义（条码标签用，如 100x60）。
+// 未知名字按 A4 处理，别因为一个拼写错误让打印整单失败。
 func PageSize(size, orientation string) (w, h float64) {
 	var lw, lh float64
 	switch strings.ToUpper(strings.TrimSpace(size)) {
@@ -107,13 +109,35 @@ func PageSize(size, orientation string) (w, h float64) {
 		lw, lh = 148, 210
 	case "LETTER":
 		lw, lh = 215.9, 279.4
-	default: // A4
+	case "A4", "":
 		lw, lh = 210, 297
+	default:
+		if cw, ch, ok := customPageSize(size); ok {
+			lw, lh = cw, ch
+		} else {
+			lw, lh = 210, 297
+		}
 	}
 	if strings.EqualFold(strings.TrimSpace(orientation), "landscape") {
 		return lh, lw
 	}
 	return lw, lh
+}
+
+// customPageSize 解析「宽x高」（毫米，20~1000），大小写 x 与全角 × 都接受。
+func customPageSize(size string) (w, h float64, ok bool) {
+	s := strings.ToLower(strings.TrimSpace(size))
+	s = strings.ReplaceAll(s, "×", "x")
+	parts := strings.Split(s, "x")
+	if len(parts) != 2 {
+		return 0, 0, false
+	}
+	cw, err1 := strconv.ParseFloat(strings.TrimSpace(parts[0]), 64)
+	ch, err2 := strconv.ParseFloat(strings.TrimSpace(parts[1]), 64)
+	if err1 != nil || err2 != nil || cw < 20 || ch < 20 || cw > 1000 || ch > 1000 {
+		return 0, 0, false
+	}
+	return cw, ch, true
 }
 
 // ValidateElements 校验元素清单：数量、坐标落在版心内、类型与引用可解析。

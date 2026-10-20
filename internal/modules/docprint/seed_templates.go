@@ -32,9 +32,28 @@ func defaultTemplates(tenantID int64) []PrintTemplate {
 		t.TenantID = idgen.ID(tenantID)
 		return t
 	}
+	labelEls := []Element{
+		{Key: "barcode", X: 4, Y: 4, W: 55, H: 18, Source: "main.code", Format: FmtBarcode},
+		{Key: "code", X: 4, Y: 23, W: 55, H: 6, FontSize: 9, Bold: true, Source: "main.code"},
+		{Key: "partner", X: 4, Y: 30, W: 55, H: 6, FontSize: 8, Source: "main.partner_name"},
+		{Key: "qty", X: 62, Y: 4, W: 34, H: 6, Source: "main.total_qty", Format: FmtNumber, Align: "right"},
+		{Key: "amount", X: 62, Y: 12, W: 34, H: 6, Source: "main.total_amount", Format: FmtMoney, Align: "right"},
+		{Key: "date", X: 62, Y: 20, W: 34, H: 6, Source: "main.doc_date", Format: FmtDate, Align: "right"},
+		{Key: "warehouse", X: 62, Y: 28, W: 34, H: 5, FontSize: 7, Source: "main.warehouse_name", Align: "right"},
+		{Key: "qr", X: 4, Y: 37, W: 18, H: 18, Source: "main.code", Format: FmtQRCode},
+	}
+	labelRaw, _ := json.Marshal(labelEls)
+	label := PrintTemplate{
+		Code: "default-delivery-label", Name: "送货标签", DocType: "sales_out",
+		PageSize: "100x60", Orientation: "portrait",
+		MarginTopMM: 3, MarginBottomMM: 3, MarginLeftMM: 3, MarginRightMM: 3,
+		Enabled: true, Remark: "出厂模板：送货标签（100x60mm，条码+二维码）", Elements: string(labelRaw),
+	}
+	label.TenantID = idgen.ID(tenantID)
 	return []PrintTemplate{
 		mk("default-sales-order", "销售订单", "sales_order", "销售订单", "customer_name", "出厂模板：销售订单（A4）"),
 		mk("default-delivery-note", "送货单", "sales_out", "送货单", "partner_name", "出厂模板：送货单；三联请在打印份数里选 3"),
+		label,
 	}
 }
 

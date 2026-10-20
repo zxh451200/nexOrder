@@ -19,7 +19,7 @@ export interface Values {
   remark: string
 }
 
-export const PAGE_SIZES = ['A3', 'A4', 'A5', 'LETTER']
+export const PAGE_SIZES = ['A3', 'A4', 'A5', 'LETTER', '100x60', '60x40']
 export const MARGIN_FIELDS = ['marginTopMm', 'marginBottomMm', 'marginLeftMm', 'marginRightMm'] as const
 
 export const blank: Values = {
