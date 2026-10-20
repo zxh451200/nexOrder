@@ -19,6 +19,7 @@ import { moneyText, priceText, qtyText, rateText } from '@/pages/_shared/money'
 
 function ReturnRow({ ret }: { ret: SalesReturn }) {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const confirm = useConfirm()
   const action = useSalesReturnAction(ret.id)
   const run = async (a: DocAction) => {
@@ -46,6 +47,11 @@ function ReturnRow({ ret }: { ret: SalesReturn }) {
       <span className="text-xs text-muted-foreground">
         {(ret.items ?? []).map((it) => it.goodsName || it.goodsCode).filter(Boolean).join('，')}
       </span>
+      <Can perm="docprint:list">
+        <Button variant="ghost" size="icon" className="h-11 w-11 md:h-9 md:w-9" aria-label={t('common.print')} onClick={() => navigate(`/docprint?docType=sales_return&docId=${ret.id}`)}>
+          <Printer aria-hidden="true" />
+        </Button>
+      </Can>
       <DocActionButtons ns="sales" actions={ret.actions} onRun={run} variant="icon" disabled={action.isPending} />
     </li>
   )

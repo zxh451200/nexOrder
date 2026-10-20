@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Eye, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Eye, Pencil, Plus, Printer, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Can } from '@/framework/auth/Can'
 import { useConfirm } from '@/framework/components/ConfirmDialog'
@@ -154,6 +155,7 @@ export default function PaymentPage() {
 /** 详情：收付款单本身 + 它的核销记录（GET /finance/payments/:id 才带 settles）。 */
 function PaymentDetailDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const { data } = usePayment(id ?? undefined)
 
   const settleColumns: Column<Settle>[] = [
@@ -165,7 +167,18 @@ function PaymentDetailDialog({ id, onClose }: { id: string | null; onClose: () =
   ]
 
   return (
-    <ResponsiveDialog open={!!id} onOpenChange={() => onClose()} size="lg" title={t('finance.paymentDetail.title')}>
+    <ResponsiveDialog open={!!id} onOpenChange={() => onClose()} size="lg" title={t('finance.paymentDetail.title')}
+      footer={
+        id ? (
+          <Can perm="docprint:list">
+            <Button variant="outline" onClick={() => navigate(`/docprint?docType=payment&docId=${id}`)}>
+              <Printer aria-hidden="true" />
+              {t('common.print')}
+            </Button>
+          </Can>
+        ) : null
+      }
+    >
       {data ? (
         <div className="flex flex-col gap-4">
           <dl className="grid grid-cols-2 gap-2 text-sm md:grid-cols-3">

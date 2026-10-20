@@ -1,7 +1,11 @@
+import { Printer } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
+import { Can } from '@/framework/auth/Can'
 import { DataTable, type Column } from '@/framework/components/DataTable'
 import { DictTag } from '@/framework/components/DictTag'
 import { ResponsiveDialog } from '@/framework/components/ResponsiveDialog'
+import { Button } from '@/framework/ui/button'
 import { fmtDate } from '@/pages/_shared/doc'
 import { qtyText } from '@/pages/_shared/money'
 import { useBill } from './api'
@@ -17,6 +21,7 @@ import type { BillItem, Settle } from './types'
 export function BillDetailDialog({ id, onOpenChange }: { id: string | null; onOpenChange: (open: boolean) => void }) {
   const { t, i18n } = useTranslation()
   const { data: detail } = useBill(id ?? undefined)
+  const navigate = useNavigate()
 
   const itemColumns: Column<BillItem>[] = [
     { key: 'lineNo', title: t('finance.field.lineNo'), width: 56, align: 'end' },
@@ -36,7 +41,18 @@ export function BillDetailDialog({ id, onOpenChange }: { id: string | null; onOp
   ]
 
   return (
-    <ResponsiveDialog open={!!id} onOpenChange={onOpenChange} size="lg" title={t('finance.billDetail.title')}>
+    <ResponsiveDialog open={!!id} onOpenChange={onOpenChange} size="lg" title={t('finance.billDetail.title')}
+      footer={
+        id ? (
+          <Can perm="docprint:list">
+            <Button variant="outline" onClick={() => navigate(`/docprint?docType=bill&docId=${id}`)}>
+              <Printer aria-hidden="true" />
+              {t('common.print')}
+            </Button>
+          </Can>
+        ) : null
+      }
+    >
       {detail ? (
         <div className="flex flex-col gap-4">
           <dl className="grid grid-cols-2 gap-2 text-sm md:grid-cols-3">

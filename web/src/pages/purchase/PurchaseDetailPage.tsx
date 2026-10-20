@@ -19,6 +19,7 @@ import { PurchaseReturnDialog } from './PurchaseReturnDialog'
 
 function ReturnRow({ ret }: { ret: PurchaseReturn }) {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const confirm = useConfirm()
   const action = usePurchaseReturnAction(ret.id)
   const run = async (a: DocAction) => {
@@ -46,6 +47,11 @@ function ReturnRow({ ret }: { ret: PurchaseReturn }) {
       <span className="text-xs text-muted-foreground">
         {(ret.items ?? []).map((it) => it.goodsName || it.goodsCode).filter(Boolean).join('，')}
       </span>
+      <Can perm="docprint:list">
+        <Button variant="ghost" size="icon" className="h-11 w-11 md:h-9 md:w-9" aria-label={t('common.print')} onClick={() => navigate(`/docprint?docType=purchase_return&docId=${ret.id}`)}>
+          <Printer aria-hidden="true" />
+        </Button>
+      </Can>
       <DocActionButtons ns="purchase" actions={ret.actions} onRun={run} variant="icon" disabled={action.isPending} />
     </li>
   )
