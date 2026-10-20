@@ -7,7 +7,10 @@
     "btn": {
       "submit": "Submit for Approval",
       "approve": "Approve",
-      "all": "View All Pending Approvals"
+      "all": "View All Pending Approvals",
+      "transfer": "Transfer",
+      "addSign": "Add Approver",
+      "withdraw": "Withdraw"
     },
     "defDescription": "Configure the approval chain per document type: amount tiers, any-approver and all-approver signing, approver source.",
     "todoDescription": "Approval tasks waiting on you; only the task at the current node can be decided.",

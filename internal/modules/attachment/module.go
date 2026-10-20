@@ -2,6 +2,7 @@ package attachment
 
 import (
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	"nextorder--git/core"
 	logmod "nextorder--git/modules/log"
@@ -12,6 +13,11 @@ func init() { core.RegisterBuiltin(module{}) }
 type module struct{}
 
 func (module) Name() string { return "attachment" }
+
+// Seed / SeedOnStartup 只补权限点（隐藏菜单承载），幂等。
+func (module) Seed(db *gorm.DB) error { return seedMenus(db) }
+
+func (module) SeedOnStartup(db *gorm.DB) error { return seedMenus(db) }
 
 // Register 注册单据附件路由。权限码 attachment:list / attachment:edit / attachment:delete；
 // 附件不单独建菜单，入口在各单据详情页。

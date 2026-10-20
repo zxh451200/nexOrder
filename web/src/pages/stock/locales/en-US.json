@@ -14,7 +14,8 @@
       "unapprove": "Unapprove",
       "finish": "Complete",
       "void": "Void",
-      "reverse": "Reverse"
+      "reverse": "Reverse",
+      "receive": "Receive"
     },
     "field": {
       "code": "Code",

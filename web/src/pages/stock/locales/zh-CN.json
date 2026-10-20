@@ -14,7 +14,8 @@
       "unapprove": "反审核",
       "finish": "完成",
       "void": "作废",
-      "reverse": "红冲"
+      "reverse": "红冲",
+      "receive": "收货"
     },
     "field": {
       "code": "单号",

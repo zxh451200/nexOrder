@@ -7,7 +7,10 @@
     "btn": {
       "submit": "提交送审",
       "approve": "审批",
-      "all": "查看全部待办"
+      "all": "查看全部待办",
+      "transfer": "转签",
+      "addSign": "加签",
+      "withdraw": "撤回"
     },
     "defDescription": "按单据类型配置审批链：金额分级、或签与会签、审批人来源",
     "todoDescription": "等待我处理的审批任务；只有当前节点的待办可以裁决",

@@ -29,6 +29,7 @@ func seedMenus(db *gorm.DB) error {
 		{Parent: "stock:list", Code: "stock:reject", Type: "button", Title: "stock.action.reject", Perm: "stock:reject", Sort: 50},
 		{Parent: "stock:list", Code: "stock:unapprove", Type: "button", Title: "stock.action.unapprove", Perm: "stock:unapprove", Sort: 60},
 		{Parent: "stock:list", Code: "stock:finish", Type: "button", Title: "stock.action.finish", Perm: "stock:finish", Sort: 70},
+		{Parent: "stock:list", Code: "stock:receive", Type: "button", Title: "stock.action.receive", Perm: "stock:receive", Sort: 75},
 		{Parent: "stock:list", Code: "stock:void", Type: "button", Title: "stock.action.void", Perm: "stock:void", Sort: 80},
 		{Parent: "stock:list", Code: "stock:reverse", Type: "button", Title: "stock.action.reverse", Perm: "stock:reverse", Sort: 90},
 
