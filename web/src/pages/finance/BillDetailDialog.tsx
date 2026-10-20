@@ -7,6 +7,7 @@ import { DictTag } from '@/framework/components/DictTag'
 import { ResponsiveDialog } from '@/framework/components/ResponsiveDialog'
 import { Button } from '@/framework/ui/button'
 import { Attachments } from '@/pages/_shared/Attachments'
+import { WithdrawButton } from '@/pages/_shared/WithdrawButton'
 import { fmtDate } from '@/pages/_shared/doc'
 import { qtyText } from '@/pages/_shared/money'
 import { useBill } from './api'
@@ -45,12 +46,17 @@ export function BillDetailDialog({ id, onOpenChange }: { id: string | null; onOp
     <ResponsiveDialog open={!!id} onOpenChange={onOpenChange} size="lg" title={t('finance.billDetail.title')}
       footer={
         id ? (
-          <Can perm="docprint:list">
-            <Button variant="outline" onClick={() => navigate(`/docprint?docType=bill&docId=${id}`)}>
-              <Printer aria-hidden="true" />
-              {t('common.print')}
-            </Button>
-          </Can>
+          <div className="flex flex-wrap gap-2">
+            {detail?.status === 'submitted' ? (
+              <WithdrawButton docType="bill" docId={id} code={detail.code} invalidateKey={['finance']} />
+            ) : null}
+            <Can perm="docprint:list">
+              <Button variant="outline" onClick={() => navigate(`/docprint?docType=bill&docId=${id}`)}>
+                <Printer aria-hidden="true" />
+                {t('common.print')}
+              </Button>
+            </Can>
+          </div>
         ) : null
       }
     >

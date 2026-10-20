@@ -7,6 +7,7 @@ import { Can } from '@/framework/auth/Can'
 import { useConfirm } from '@/framework/components/ConfirmDialog'
 import { DatePicker } from '@/framework/components/DatePicker'
 import { FormGrid, FormLayout, FormSection } from '@/framework/components/FormLayout'
+import { Attachments } from '@/pages/_shared/Attachments'
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
 import { RemoteSelect } from '@/framework/components/RemoteSelect'
 import { Button } from '@/framework/ui/button'
@@ -194,6 +195,7 @@ export default function StocktakeDetailPage() {
           ) : null}
         </FormSection>
       </FormLayout>
+      {!isNew && doc ? <Attachments docType="stocktake" docId={doc.id} /> : null}
     </PageContainer>
   )
 }

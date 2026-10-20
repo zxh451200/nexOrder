@@ -115,3 +115,15 @@ func TestSafeFileURL(t *testing.T) {
 		}
 	}
 }
+
+// TestDocTablesMatchSchema 白名单里的每张单据表都必须真实存在且带 owner_id/dept_id：
+// 拼错表名或换了归属列名时，挂附件会在运行期才 500，这里提前在两种引擎上拦住。
+func TestDocTablesMatchSchema(t *testing.T) {
+	db := dbtest.Open(t)
+	for docType, table := range docTables {
+		var rows []map[string]any
+		if err := db.Table(table).Select("owner_id, dept_id").Limit(1).Find(&rows).Error; err != nil {
+			t.Errorf("docType=%s 指向的表 %s 不可用（缺表或缺归属列）: %v", docType, table, err)
+		}
+	}
+}

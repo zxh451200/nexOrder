@@ -24,6 +24,7 @@ var docTables = map[string]string{
 	"settle":          "biz_settle",
 	"sales_return":    "biz_sales_return",
 	"purchase_return": "biz_purchase_return",
+	"stocktake":       "biz_stocktake",
 }
 
 const maxFileSize = 200 << 20 // 与框架文件模块的上限同量级，挡掉明显异常的 size。

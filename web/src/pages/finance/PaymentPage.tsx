@@ -18,6 +18,7 @@ import { Input } from '@/framework/ui/input'
 import { fmtDate } from '@/pages/_shared/doc'
 import type { DocAction } from '@/pages/_shared/doc'
 import { Attachments } from '@/pages/_shared/Attachments'
+import { WithdrawButton } from '@/pages/_shared/WithdrawButton'
 import { DocActionButtons } from '@/pages/_shared/DocActionButtons'
 import { useDeletePayments, usePayment, usePaymentAction, usePaymentList, type PaymentQuery } from './api'
 import { PaymentFormDialog } from './PaymentFormDialog'
@@ -171,12 +172,17 @@ function PaymentDetailDialog({ id, onClose }: { id: string | null; onClose: () =
     <ResponsiveDialog open={!!id} onOpenChange={() => onClose()} size="lg" title={t('finance.paymentDetail.title')}
       footer={
         id ? (
-          <Can perm="docprint:list">
-            <Button variant="outline" onClick={() => navigate(`/docprint?docType=payment&docId=${id}`)}>
-              <Printer aria-hidden="true" />
-              {t('common.print')}
-            </Button>
-          </Can>
+          <div className="flex flex-wrap gap-2">
+            {data?.status === 'submitted' ? (
+              <WithdrawButton docType="payment" docId={id} code={data.code} invalidateKey={['finance']} />
+            ) : null}
+            <Can perm="docprint:list">
+              <Button variant="outline" onClick={() => navigate(`/docprint?docType=payment&docId=${id}`)}>
+                <Printer aria-hidden="true" />
+                {t('common.print')}
+              </Button>
+            </Can>
+          </div>
         ) : null
       }
     >
