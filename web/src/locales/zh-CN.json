@@ -12,5 +12,13 @@
   },
   "common": {
     "print": "打印"
+  },
+  "attachment": {
+    "title": "附件",
+    "empty": "暂无附件",
+    "delete": "删除附件",
+    "deleteConfirm": "删除附件「{{name}}」？（不会删除文件模块里的原文件）",
+    "uploadFailed": "附件保存失败",
+    "hint": "支持图片、PDF 等文件，单个文件大小以系统上传设置为准。"
   }
 }

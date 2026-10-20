@@ -12,5 +12,13 @@
   },
   "common": {
     "print": "Print"
+  },
+  "attachment": {
+    "title": "Attachments",
+    "empty": "No attachments",
+    "delete": "Delete attachment",
+    "deleteConfirm": "Delete attachment \"{{name}}\"? The original file in the file module is kept.",
+    "uploadFailed": "Failed to save the attachment",
+    "hint": "Images, PDFs and Office documents are supported; size limits follow the system upload settings."
   }
 }

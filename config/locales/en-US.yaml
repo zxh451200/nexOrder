@@ -1,0 +1,7 @@
+attachment:
+  docRequired: Missing document identifier
+  docTypeInvalid: Unsupported document type
+  fileRequired: Upload a file first
+  fieldTooLong: Attachment metadata is too long
+  sizeInvalid: Invalid file size
+  urlInvalid: Invalid file URL

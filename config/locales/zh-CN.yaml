@@ -1,0 +1,7 @@
+attachment:
+  docRequired: 缺少单据标识
+  docTypeInvalid: 不支持的单据类型
+  fileRequired: 请先上传文件
+  fieldTooLong: 附件信息过长
+  sizeInvalid: 文件大小不合法
+  urlInvalid: 文件地址不合法

@@ -4,6 +4,7 @@ package modules
 
 import (
 	// nexadmin:modules:begin
+	_ "nextorder--git/internal/modules/attachment"
 	_ "nextorder--git/internal/modules/bizalerts"
 	_ "nextorder--git/internal/modules/bizdict"
 	_ "nextorder--git/internal/modules/bizqueue"

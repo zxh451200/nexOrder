@@ -9,6 +9,7 @@ import { DictTag } from '@/framework/components/DictTag'
 import { FormGrid, FormLayout, FormSection } from '@/framework/components/FormLayout'
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
 import { PeriodBanner } from '@/pages/_shared/PeriodBanner'
+import { Attachments } from '@/pages/_shared/Attachments'
 import { RemoteSelect } from '@/framework/components/RemoteSelect'
 import { DatePicker } from '@/framework/components/DatePicker'
 import { Button } from '@/framework/ui/button'
@@ -515,6 +516,7 @@ export default function StockDocDetailPage() {
           </div>
         </FormSection>
       </FormLayout>
+      {doc ? <Attachments docType="stock" docId={doc.id} /> : null}
     </PageContainer>
   )
 }
