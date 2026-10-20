@@ -148,6 +148,7 @@ func (h *Handler) Render(c *gin.Context) {
 		response.Fail(c, err)
 		return
 	}
+	spec.Copies = req.Copies
 	doc, err := h.ds.Load(c.Request.Context(), spec.DocType, int64(req.DocID))
 	if err != nil {
 		response.Fail(c, err)

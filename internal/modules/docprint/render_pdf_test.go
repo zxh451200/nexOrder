@@ -127,3 +127,30 @@ func TestRenderWithBarcodeElement(t *testing.T) {
 		t.Fatalf("条码 PDF 不完整：%d 字节", len(out))
 	}
 }
+
+// pdfPages 数 PDF 里的页面对象：/Type /Pages 是页树，排除后才是真实页数。
+func pdfPages(b []byte) int {
+	return bytes.Count(b, []byte("/Type /Page")) - bytes.Count(b, []byte("/Type /Pages"))
+}
+
+// TestRenderCopiesMultipliesPages 打印份数必须真的落到 PDF 上：
+// 三联单选 3 份就是 3 张纸，而不是只在日志里写 3。
+func TestRenderCopiesMultipliesPages(t *testing.T) {
+	r := NewRenderer(testFont(t))
+	one, err := r.Render(billSpec(), billDoc())
+	if err != nil {
+		t.Fatalf("单份渲染失败: %v", err)
+	}
+	spec := billSpec()
+	spec.Copies = 3
+	three, err := r.Render(spec, billDoc())
+	if err != nil {
+		t.Fatalf("三份渲染失败: %v", err)
+	}
+	if got := pdfPages(one); got != 1 {
+		t.Fatalf("单份账单应为 1 页，实际 %d", got)
+	}
+	if got := pdfPages(three); got != 3 {
+		t.Fatalf("三份账单应为 3 页，实际 %d（份数没进渲染器）", got)
+	}
+}

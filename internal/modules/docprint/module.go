@@ -25,11 +25,21 @@ type module struct{}
 
 func (module) Name() string { return "docprint" }
 
-// Seed 种入菜单与按钮权限（setup.Seeder），幂等。
-func (module) Seed(db *gorm.DB) error { return seedMenus(db) }
+// Seed 种入菜单与按钮权限（setup.Seeder），幂等；同时给每个启用租户补出厂打印模板。
+func (module) Seed(db *gorm.DB) error {
+	if err := seedMenus(db); err != nil {
+		return err
+	}
+	return seedDefaultTemplates(db)
+}
 
-// SeedOnStartup 每次启动补齐缺失的菜单（setup.StartupSeeder）。
-func (module) SeedOnStartup(db *gorm.DB) error { return seedMenus(db) }
+// SeedOnStartup 每次启动补齐缺失的菜单与出厂模板（setup.StartupSeeder）。
+func (module) SeedOnStartup(db *gorm.DB) error {
+	if err := seedMenus(db); err != nil {
+		return err
+	}
+	return seedDefaultTemplates(db)
+}
 
 // Register 注册路由、审计、限流，并把批量打印登记到任务队列。
 func (module) Register(r *gin.RouterGroup, d *core.Deps) {

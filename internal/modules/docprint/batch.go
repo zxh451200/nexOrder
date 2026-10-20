@@ -84,6 +84,10 @@ func (b *BatchRunner) Run(ctx context.Context, p BatchParams, report job.Report)
 	if copies < 1 {
 		copies = 1
 	}
+	if copies > 20 {
+		copies = 20
+	}
+	spec.Copies = copies
 
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)

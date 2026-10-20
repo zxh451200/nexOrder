@@ -37,6 +37,8 @@ type Spec struct {
 	HeaderText string
 	FooterText string
 	Elements   []Element
+	// Copies 是整份文档的打印份数（三联单 = 3）。每份都完整分页，页脚编号按份内页码。
+	Copies int
 }
 
 // Renderer 用一份 TTF 渲染 PDF。字体缺失由 FontPath 在调用前拦掉，这里不再兜底。
@@ -64,20 +66,31 @@ func (r *Renderer) Render(spec *Spec, doc *Doc) ([]byte, error) {
 
 	statics, table := splitElements(spec.Elements)
 	pag := planPages(meta, spec, table, len(doc.Lines))
+	copies := spec.Copies
+	if copies < 1 {
+		copies = 1
+	}
 
-	for pageIdx := 0; pageIdx < pag.pages; pageIdx++ {
-		pdf.AddPage()
-		if err := r.drawPageHeadFoot(pdf, spec, pageIdx, pag.pages); err != nil {
-			return nil, err
-		}
-		for _, e := range statics {
-			if err := r.drawStatic(pdf, spec, e, doc); err != nil {
+	for copyIdx := 0; copyIdx < copies; copyIdx++ {
+		for pageIdx := 0; pageIdx < pag.pages; pageIdx++ {
+			pdf.AddPage()
+			if err := r.drawPageHeadFoot(pdf, spec, pageIdx, pag.pages); err != nil {
 				return nil, err
 			}
-		}
-		if table != nil {
-			if err := r.drawTable(pdf, spec, meta, *table, doc, pageIdx, pag); err != nil {
-				return nil, err
+			if copies > 1 {
+				if err := r.drawCopyLabel(pdf, spec, copyIdx+1, copies); err != nil {
+					return nil, err
+				}
+			}
+			for _, e := range statics {
+				if err := r.drawStatic(pdf, spec, e, doc); err != nil {
+					return nil, err
+				}
+			}
+			if table != nil {
+				if err := r.drawTable(pdf, spec, meta, *table, doc, pageIdx, pag); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}
@@ -273,6 +286,20 @@ func (r *Renderer) drawPageHeadFoot(pdf *gopdf.GoPdf, spec *Spec, idx, total int
 }
 
 // drawStatic 画一个非明细元素。
+// drawCopyLabel 在多联单每页右上角标注「第 X 联 / 共 N 联」，存根与客户联一眼可分。
+func (r *Renderer) drawCopyLabel(pdf *gopdf.GoPdf, spec *Spec, copy, total int) error {
+	if err := r.setFont(pdf, 8, false); err != nil {
+		return err
+	}
+	text := "第 " + strconv.Itoa(copy) + " 联 / 共 " + strconv.Itoa(total) + " 联"
+	x := spec.PageW - spec.Margins.Right - 28
+	if x < spec.Margins.Left {
+		x = spec.Margins.Left
+	}
+	pdf.SetXY(x*mmToPt, 4*mmToPt)
+	return pdf.Cell(nil, text)
+}
+
 func (r *Renderer) drawStatic(pdf *gopdf.GoPdf, spec *Spec, e Element, doc *Doc) error {
 	ns, key, err := e.ref()
 	if err != nil {
