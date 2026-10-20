@@ -895,3 +895,27 @@ func TestWithdrawBlockedAfterPartialApproval(t *testing.T) {
 		t.Fatalf("撤回失败后单据应仍为 submitted，实际 %s", got)
 	}
 }
+
+// TestWithdrawWithoutFlow 没配流程的单据提交后也能由发起人撤回：
+// Submit 已经把它推到 submitted 等模块审核，反悔时不应被「不在审批流里」挡住。
+func TestWithdrawWithoutFlow(t *testing.T) {
+	f := newFx(t)
+	doc := f.mkSalesDoc(t, 2_500, statusDraft, day(2026, 10, 5))
+	res, err := f.svc.Submit(f.ctx, f.ac, "sales_order", doc)
+	if err != nil {
+		t.Fatalf("无流程提交失败: %v", err)
+	}
+	if res.Required || res.Status != statusSubmitted {
+		t.Fatalf("无流程提交应直接 submitted，实际 %+v", res)
+	}
+	status, err := f.svc.Withdraw(f.ctx, f.ac, "sales_order", doc)
+	if err != nil {
+		t.Fatalf("无流程撤回失败: %v", err)
+	}
+	if status != statusDraft || f.docStatus(t, doc) != statusDraft {
+		t.Fatalf("撤回后应为 draft，实际 %s / %s", status, f.docStatus(t, doc))
+	}
+	if n := f.countTasks(t, doc, ""); n != 0 {
+		t.Fatalf("无流程撤回不应产生任务行，实际 %d", n)
+	}
+}

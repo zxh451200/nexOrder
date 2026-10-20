@@ -10,6 +10,7 @@ import { DictTag } from '@/framework/components/DictTag'
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
 import { PeriodBanner } from '@/pages/_shared/PeriodBanner'
 import { Attachments } from '@/pages/_shared/Attachments'
+import { WithdrawButton } from '@/pages/_shared/WithdrawButton'
 import { Button } from '@/framework/ui/button'
 import { DocActionButtons } from '@/pages/_shared/DocActionButtons'
 import { fmtDate } from '@/pages/_shared/doc'
@@ -164,6 +165,9 @@ export default function PurchaseDetailPage() {
             </Can>
             {/* 可用动作与权限都由后端/Can 决定，见 _shared/DocActionButtons */}
             <DocActionButtons ns="purchase" actions={doc.actions} onRun={run} disabled={action.isPending} />
+            {doc.status === 'submitted' ? (
+              <WithdrawButton docType="purchase_order" docId={doc.id} code={doc.code} invalidateKey={['purchase']} />
+            ) : null}
           </div>
         }
       />

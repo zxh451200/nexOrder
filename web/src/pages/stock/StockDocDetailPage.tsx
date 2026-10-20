@@ -10,6 +10,7 @@ import { FormGrid, FormLayout, FormSection } from '@/framework/components/FormLa
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
 import { PeriodBanner } from '@/pages/_shared/PeriodBanner'
 import { Attachments } from '@/pages/_shared/Attachments'
+import { WithdrawButton } from '@/pages/_shared/WithdrawButton'
 import { RemoteSelect } from '@/framework/components/RemoteSelect'
 import { DatePicker } from '@/framework/components/DatePicker'
 import { Button } from '@/framework/ui/button'
@@ -249,6 +250,9 @@ export default function StockDocDetailPage() {
                   {t('common.print')}
                 </Button>
               </Can>
+            ) : null}
+            {!isNew && doc && doc.status === 'submitted' && (doc.docType === 'sales_out' || doc.docType === 'purchase_in') ? (
+              <WithdrawButton docType={doc.docType} docId={doc.id} code={doc.code} invalidateKey={['stock']} />
             ) : null}
             {editable ? (
               <Can perm="stock:edit">

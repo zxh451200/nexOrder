@@ -197,6 +197,9 @@ func (s *Service) AddSign(ctx context.Context, ac Actor, taskID, user idgen.ID, 
 
 // Withdraw 撤回：发起人把 submitted 的单收回草稿，同时把本轮待办置 skipped。
 //
+// 没配流程的单据也允许撤回：Submit 会把它推到 submitted 等模块自己审核，
+// 发起人反悔时同样应该能收回草稿（此时没有待办要取消）。
+//
 // 不做期间闸：撤回没有金额影响，期间已结账也不该把单据永久卡在审批中；
 // 草稿再保存时才会撞上期间闸，那才是应该拦的地方。
 func (s *Service) Withdraw(ctx context.Context, ac Actor, docType string, docID idgen.ID) (string, error) {
@@ -214,33 +217,34 @@ func (s *Service) Withdraw(ctx context.Context, ac Actor, docType string, docID 
 	if err != nil {
 		return "", err
 	}
-	if len(pending) == 0 {
-		return "", conflict("这张单据不在审批流里，无需撤回")
-	}
-	round := pending[0].Round
-	var decided int64
-	if err := s.db.WithContext(ctx).Model(&Task{}).
-		Where("doc_type = ? AND doc_id = ? AND round_no = ? AND status IN ?",
-			docType, int64(docID), round, []string{statusApproved, statusRejected}).
-		Count(&decided).Error; err != nil {
-		return "", err
-	}
-	if decided > 0 {
-		return "", conflict("本轮已经有审批记录，不能撤回；请找审批人驳回")
+	if len(pending) > 0 {
+		round := pending[0].Round
+		var decided int64
+		if err := s.db.WithContext(ctx).Model(&Task{}).
+			Where("doc_type = ? AND doc_id = ? AND round_no = ? AND status IN ?",
+				docType, int64(docID), round, []string{statusApproved, statusRejected}).
+			Count(&decided).Error; err != nil {
+			return "", err
+		}
+		if decided > 0 {
+			return "", conflict("本轮已经有审批记录，不能撤回；请找审批人驳回")
+		}
 	}
 
 	meta := docMetas[docType]
 	now := time.Now().UTC()
 	var status string
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		upd := tx.Model(&Task{}).
-			Where("doc_type = ? AND doc_id = ? AND status = ?", docType, int64(docID), statusPending).
-			Updates(map[string]any{"status": statusSkipped, "decided_at": now, "comment": "发起人撤回"})
-		if upd.Error != nil {
-			return upd.Error
-		}
-		if upd.RowsAffected == 0 {
-			return conflict("待办状态已变化，请刷新后重试")
+		if len(pending) > 0 {
+			upd := tx.Model(&Task{}).
+				Where("doc_type = ? AND doc_id = ? AND status = ?", docType, int64(docID), statusPending).
+				Updates(map[string]any{"status": statusSkipped, "decided_at": now, "comment": "发起人撤回"})
+			if upd.Error != nil {
+				return upd.Error
+			}
+			if upd.RowsAffected == 0 {
+				return conflict("待办状态已变化，请刷新后重试")
+			}
 		}
 		to, e := docflow.ApplyOnTable(ctx, tx, nil, meta.Table, int64(docID), statusSubmitted, docflow.ActionWithdraw,
 			docflow.Options{TenantID: ac.TenantID})

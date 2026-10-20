@@ -10,6 +10,7 @@ import { DictTag } from '@/framework/components/DictTag'
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
 import { PeriodBanner } from '@/pages/_shared/PeriodBanner'
 import { Attachments } from '@/pages/_shared/Attachments'
+import { WithdrawButton } from '@/pages/_shared/WithdrawButton'
 import { Button } from '@/framework/ui/button'
 import { useSales, useSalesAction, useSalesReturnAction, type DocAction, type SalesItem, type SalesReturn } from './api'
 import { SalesFormDialog } from './SalesFormDialog'
@@ -162,6 +163,9 @@ export default function SalesDetailPage() {
             </Can>
             {/* 可用动作与权限都由后端/Can 决定，见 _shared/DocActionButtons */}
             <DocActionButtons ns="sales" actions={doc.actions} onRun={run} disabled={action.isPending} />
+            {doc.status === 'submitted' ? (
+              <WithdrawButton docType="sales_order" docId={doc.id} code={doc.code} invalidateKey={['sales']} />
+            ) : null}
           </div>
         }
       />

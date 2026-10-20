@@ -17,6 +17,7 @@ import { Button } from '@/framework/ui/button'
 import { Input } from '@/framework/ui/input'
 import { fmtDate } from '@/pages/_shared/doc'
 import type { DocAction } from '@/pages/_shared/doc'
+import { Attachments } from '@/pages/_shared/Attachments'
 import { DocActionButtons } from '@/pages/_shared/DocActionButtons'
 import { useDeletePayments, usePayment, usePaymentAction, usePaymentList, type PaymentQuery } from './api'
 import { PaymentFormDialog } from './PaymentFormDialog'
@@ -193,6 +194,7 @@ function PaymentDetailDialog({ id, onClose }: { id: string | null; onClose: () =
             <h3 className="mb-2 text-sm font-semibold text-foreground">{t('finance.paymentDetail.settles')}</h3>
             <DataTable columns={settleColumns} data={data.settles ?? []} rowKey="id" pagination={false} emptyText={t('finance.settleEmpty')} />
           </section>
+          <Attachments docType="payment" docId={id ?? ''} />
         </div>
       ) : (
         <p className="py-6 text-sm text-muted-foreground">{t('finance.paymentDetail.loadFailed')}</p>

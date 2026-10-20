@@ -6,6 +6,7 @@ import { DataTable, type Column } from '@/framework/components/DataTable'
 import { DictTag } from '@/framework/components/DictTag'
 import { ResponsiveDialog } from '@/framework/components/ResponsiveDialog'
 import { Button } from '@/framework/ui/button'
+import { Attachments } from '@/pages/_shared/Attachments'
 import { fmtDate } from '@/pages/_shared/doc'
 import { qtyText } from '@/pages/_shared/money'
 import { useBill } from './api'
@@ -74,6 +75,7 @@ export function BillDetailDialog({ id, onOpenChange }: { id: string | null; onOp
             <h3 className="mb-2 text-sm font-semibold text-foreground">{t('finance.billDetail.settles')}</h3>
             <DataTable columns={settleColumns} data={detail.settles ?? []} rowKey="id" pagination={false} emptyText={t('finance.settleEmpty')} />
           </section>
+          <Attachments docType="bill" docId={id ?? ''} />
         </div>
       ) : (
         <p className="py-6 text-sm text-muted-foreground">{t('finance.billDetail.loadFailed')}</p>
