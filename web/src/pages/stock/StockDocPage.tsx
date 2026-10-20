@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Can } from '@/framework/auth/Can'
@@ -14,6 +14,7 @@ import { RemoteSelect } from '@/framework/components/RemoteSelect'
 import { Button } from '@/framework/ui/button'
 import { Input } from '@/framework/ui/input'
 import { fmtMoney, fmtQty, useDeleteDocs, useDocList, type StockDoc } from './api'
+import { StockOpeningImportDialog } from './StockOpeningImportDialog'
 
 function fmtDate(v: string | null, lang: string) {
   if (!v) return '-'
@@ -33,6 +34,7 @@ export default function StockDocPage() {
   const { data, isLoading } = useDocList({ ...filters, page, pageSize })
   const remove = useDeleteDocs()
   const [selected, setSelected] = useState<string[]>([])
+  const [openingOpen, setOpeningOpen] = useState(false)
 
   const onDelete = async (ids: string[]) => {
     if (!(await confirm({ destructive: true, description: t('common.deleteConfirm') }))) return
@@ -106,12 +108,20 @@ export default function StockDocPage() {
         title={t('stock.docMenu')}
         description={t('stock.docDescription')}
         actions={
-          <Can perm="stock:edit">
-            <Button onClick={() => navigate('/stock/new')}>
-              <Plus aria-hidden="true" />
-              {t('stock.action.add')}
-            </Button>
-          </Can>
+          <div className="flex flex-wrap items-center gap-2">
+            <Can perm="stock:edit">
+              <Button variant="outline" onClick={() => setOpeningOpen(true)}>
+                <Upload aria-hidden="true" />
+                {t('stock.openingImport.button')}
+              </Button>
+            </Can>
+            <Can perm="stock:edit">
+              <Button onClick={() => navigate('/stock/new')}>
+                <Plus aria-hidden="true" />
+                {t('stock.action.add')}
+              </Button>
+            </Can>
+          </div>
         }
       />
 
@@ -200,6 +210,7 @@ export default function StockDocPage() {
         )}
         emptyText={t('stock.empty')}
       />
-    </PageContainer>
+          <StockOpeningImportDialog open={openingOpen} onOpenChange={setOpeningOpen} />
+</PageContainer>
   )
 }

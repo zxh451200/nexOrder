@@ -109,6 +109,11 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 	auditStocktakeRoutes(r, d, h, "/stock/stocktakes/:id")
 
 	// 台账与流水
+	// 期初导入：模板 + 上传；导入即走「期初建账」单据并提交审核（数量/流水/成本层由 postDoc 保证一致）。
+	r.GET("/stock/opening/import-template", core.Perm(permEdit), h.OpeningImportTemplate)
+	r.POST("/stock/opening/import", core.Perm(permEdit), auditLimit(d), opLog("库存单据", "opening_import"), h.OpeningImport)
+
+	// 查询：结存 / 流水 / 对账
 	r.GET("/stock/balances", core.Perm(permList), h.ListBalances)
 	r.GET("/stock/ledger", core.Perm(permList), h.ListLedger)
 	r.GET("/stock/balance/check", core.Perm(permList), h.CheckBalance)

@@ -461,3 +461,43 @@ export function toMilli(v: string | number) {
 export function toMicro(v: string | number) {
   return textToPriceMicro(String(v)) ?? 0
 }
+
+/** 期初导入结果：按「仓库+日期」合并成期初建账单，逐单交代是否审核通过。 */
+export interface OpeningImportError {
+  row: number
+  message: string
+}
+
+export interface OpeningImportDoc {
+  code: string
+  warehouseId: string
+  lines: number
+  approved: boolean
+}
+
+export interface OpeningImportResult {
+  docs: OpeningImportDoc[]
+  errors: OpeningImportError[]
+}
+
+export function useImportOpening() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (file: File) => {
+      const fd = new FormData()
+      fd.append('file', file)
+      return api.post<OpeningImportResult>('/stock/opening/import', fd, { timeout: 180_000 })
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export async function downloadOpeningTemplate() {
+  const blob = await api.get<Blob>('/stock/opening/import-template', undefined, { responseType: 'blob', silent: true })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'opening-stock-template.xlsx'
+  a.click()
+  URL.revokeObjectURL(url)
+}

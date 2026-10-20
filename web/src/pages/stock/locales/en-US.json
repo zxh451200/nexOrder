@@ -152,6 +152,23 @@
       "amountNote": "Gain/loss value uses the cost computed by the server.",
       "actualHint": "Leave the counted quantity empty to keep the book value.",
       "newHint": "Choose a warehouse to generate count lines, then enter counted quantities."
+    },
+    "openingImport": {
+      "button": "Import opening",
+      "title": "Import Opening Stock",
+      "desc": "Rows are merged into opening documents per warehouse and date, then submitted and approved. Each (warehouse, product) can only be imported once.",
+      "template": "Download template",
+      "choose": "Choose an xlsx file",
+      "submit": "Start import",
+      "done": "Import finished: {{docs}} opening document(s) approved",
+      "partial": "{{docs}} approved, {{errors}} row error(s) to fix",
+      "errors": "Errors ({{n}} total, showing up to 20)",
+      "row": "Row {{row}}",
+      "lines": "line(s)",
+      "approved": "Approved",
+      "draft": "Draft (approval failed)",
+      "fileRequired": "Choose an xlsx file first",
+      "hint": "Opening stock is only allowed before business starts; warehouses with non-opening movements are rejected. Cost layers are created by the server."
     }
   }
 }
