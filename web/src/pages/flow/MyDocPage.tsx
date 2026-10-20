@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Reply, Route } from 'lucide-react'
+import { Reply, Route, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Can } from '@/framework/auth/Can'
+import { useConfirm } from '@/framework/components/ConfirmDialog'
 import { DataTable, type Column } from '@/framework/components/DataTable'
 import { DictTag } from '@/framework/components/DictTag'
 import { FilterBar } from '@/framework/components/FilterBar'
@@ -11,7 +12,7 @@ import { Button } from '@/framework/ui/button'
 import { Input } from '@/framework/ui/input'
 import { fmtDate } from '@/pages/_shared/doc'
 import { moneyText } from '@/pages/_shared/money'
-import { useMyDocs, useSubmitDoc, type FlowDoc, type MyDocQuery } from './api'
+import { useMyDocs, useSubmitDoc, useWithdrawDoc, type FlowDoc, type MyDocQuery } from './api'
 import { DocTypeSelect, DocTypeTag } from './DocTypePicker'
 import { TraceDialog, type TraceTarget } from './TraceDialog'
 
@@ -27,7 +28,19 @@ export default function MyDocPage() {
   const [pageSize, setPageSize] = useState(10)
   const { data, isLoading } = useMyDocs({ ...filters, page, pageSize })
   const submit = useSubmitDoc()
+  const withdraw = useWithdrawDoc()
+  const confirm = useConfirm()
   const [traceTarget, setTraceTarget] = useState<TraceTarget | null>(null)
+
+  const onWithdraw = async (row: FlowDoc) => {
+    if (!(await confirm({ destructive: true, description: t('flow.delegate.withdrawConfirm', { code: row.code }) }))) return
+    try {
+      await withdraw.mutateAsync({ docType: row.docType, docId: String(row.docId) })
+      toast.success(t('flow.delegate.withdrawn'))
+    } catch {
+      // 已有审批记录 / 非本人 / 状态已变，后端给出原因
+    }
+  }
 
   const onResubmit = async (row: FlowDoc) => {
     try {
@@ -115,6 +128,14 @@ export default function MyDocPage() {
                 <Button variant="ghost" size="sm" className="h-11 min-w-11 px-3 md:h-9" onClick={() => onResubmit(r)}>
                   <Reply aria-hidden="true" />
                   {t('flow.action.resubmit')}
+                </Button>
+              </Can>
+            ) : null}
+            {r.status === 'submitted' && r.currentNodeNo > 0 ? (
+              <Can perm="flow:withdraw">
+                <Button variant="ghost" size="sm" className="h-11 min-w-11 px-3 md:h-9" onClick={() => onWithdraw(r)}>
+                  <Undo2 aria-hidden="true" />
+                  {t('flow.action.withdraw')}
                 </Button>
               </Can>
             ) : null}

@@ -44,9 +44,9 @@ let flows: Flow[] = [
 ]
 
 let tasks: FlowTask[] = [
-  { id: '1880000000000000201', flowId: '1880000000000000001', flowName: '销售订单审批', nodeNo: 1, nodeName: '主管审批', mode: 'or_sign', docType: 'sales_order', docId: '1880000000000000101', docCode: 'SO20250301001', docAmountCent: 1280000, docStatus: 'submitted', approverId: '1', approverName: '张三', status: 'pending', comment: '', decidedAt: null, createdAt: NOW, isCurrent: true },
-  { id: '1880000000000000202', flowId: '1880000000000000001', flowName: '销售订单审批', nodeNo: 2, nodeName: '总经理审批', mode: 'countersign', docType: 'sales_order', docId: '1880000000000000101', docCode: 'SO20250301001', docAmountCent: 1280000, docStatus: 'submitted', approverId: '1', approverName: '张三', status: 'pending', comment: '', decidedAt: null, createdAt: NOW, isCurrent: false },
-  { id: '1880000000000000203', flowId: '1880000000000000002', flowName: '采购订单审批', nodeNo: 1, nodeName: '采购经理审批', mode: 'or_sign', docType: 'purchase_order', docId: '1880000000000000102', docCode: 'PO20250228007', docAmountCent: 4500000, docStatus: 'approved', approverId: '1', approverName: '张三', status: 'approved', comment: '同意', decidedAt: NOW, createdAt: NOW, isCurrent: false },
+  { id: '1880000000000000201', flowId: '1880000000000000001', flowName: '销售订单审批', nodeNo: 1, nodeName: '主管审批', mode: 'or_sign', docType: 'sales_order', docId: '1880000000000000101', docCode: 'SO20250301001', docAmountCent: 1280000, docStatus: 'submitted', approverId: '1', approverName: '张三', status: 'pending', comment: '', originApproverId: '0', addedBy: '0', transferNote: '', decidedAt: null, createdAt: NOW, isCurrent: true },
+  { id: '1880000000000000202', flowId: '1880000000000000001', flowName: '销售订单审批', nodeNo: 2, nodeName: '总经理审批', mode: 'countersign', docType: 'sales_order', docId: '1880000000000000101', docCode: 'SO20250301001', docAmountCent: 1280000, docStatus: 'submitted', approverId: '1', approverName: '张三', status: 'pending', comment: '', originApproverId: '0', addedBy: '0', transferNote: '', decidedAt: null, createdAt: NOW, isCurrent: false },
+  { id: '1880000000000000203', flowId: '1880000000000000002', flowName: '采购订单审批', nodeNo: 1, nodeName: '采购经理审批', mode: 'or_sign', docType: 'purchase_order', docId: '1880000000000000102', docCode: 'PO20250228007', docAmountCent: 4500000, docStatus: 'approved', approverId: '1', approverName: '张三', status: 'approved', comment: '同意', originApproverId: '0', addedBy: '0', transferNote: '', decidedAt: NOW, createdAt: NOW, isCurrent: false },
 ]
 
 const findFlow = (id: string) => flows.find((f) => f.id === id) ?? mockError(404, 'flow not found')
@@ -102,7 +102,7 @@ defineMock([
       const first = chain[0]
       if (first) {
         for (const ref of first.approverRefs ?? []) {
-          tasks = [...tasks, { id: genId(), flowId: flow?.id ?? '0', flowName: flow?.name ?? '', nodeNo: first.nodeNo, nodeName: first.name, mode: first.mode, docType: doc.docType, docId: doc.docId, docCode: doc.code, docAmountCent: doc.amountCent, docStatus: doc.status, approverId: ref, approverName: first.approverNames?.[first.approverRefs.indexOf(ref)] ?? ref, status: 'pending', comment: '', decidedAt: null, createdAt: NOW, isCurrent: true }]
+          tasks = [...tasks, { id: genId(), flowId: flow?.id ?? '0', flowName: flow?.name ?? '', nodeNo: first.nodeNo, nodeName: first.name, mode: first.mode, docType: doc.docType, docId: doc.docId, docCode: doc.code, docAmountCent: doc.amountCent, docStatus: doc.status, approverId: ref, approverName: first.approverNames?.[first.approverRefs.indexOf(ref)] ?? ref, status: 'pending', comment: '', originApproverId: '0', addedBy: '0', transferNote: '', decidedAt: null, createdAt: NOW, isCurrent: true }]
         }
       }
       refreshCurrent()
@@ -140,8 +140,56 @@ defineMock([
       return { taskId: t.id, nodePassed: nodeOpen === 0, docStatus: doc?.status ?? '', nextNodeNo: min, remainingInNode: nodeOpen }
     },
   },
-  { method: 'GET', url: '/flow/docs', handler: ({ query }) => paged(docs.map(asDocView), query) },
   {
+    method: 'POST',
+    url: '/flow/tasks/:id/transfer',
+    handler: ({ params, body }): FlowTask => {
+      const t = findTask(params.id)
+      if (t.status !== 'pending') mockError(409, 'task already decided')
+      t.originApproverId = t.approverId
+      t.approverId = String(body.toUserId ?? '')
+      t.approverName = t.approverId
+      t.transferNote = String(body.comment ?? '')
+      refreshCurrent()
+      return t
+    },
+  },
+  {
+    method: 'POST',
+    url: '/flow/tasks/:id/add-sign',
+    handler: ({ params, body }): FlowTask => {
+      const t = findTask(params.id)
+      if (t.status !== 'pending') mockError(409, 'task already decided')
+      const row: FlowTask = {
+        ...t, id: genId(), approverId: String(body.userId ?? ''), approverName: String(body.userId ?? ''),
+        addedBy: t.approverId, comment: '', transferNote: String(body.comment ?? ''), decidedAt: null, createdAt: NOW,
+      }
+      tasks = [...tasks, row]
+      refreshCurrent()
+      return row
+    },
+  },
+  {
+    method: 'POST',
+    url: '/flow/docs/:docType/:docId/withdraw',
+    handler: ({ params }) => {
+      const doc = docOf(params.docType, params.docId)
+      if (!doc) mockError(404, 'doc not found')
+      if (doc.status !== 'submitted') mockError(409, 'not submitted')
+      for (const t of tasks) {
+        if (t.docType === doc.docType && t.docId === doc.docId && t.status === 'pending') {
+          t.status = 'skipped'
+          t.comment = '发起人撤回'
+          t.decidedAt = NOW
+        }
+      }
+      doc.status = 'draft'
+      for (const t of tasks) if (t.docType === doc.docType && t.docId === doc.docId) t.docStatus = 'draft'
+      refreshCurrent()
+      return { status: 'draft' }
+    },
+  },
+  { method: 'GET', url: '/flow/docs', handler: ({ query }) => paged(docs.map(asDocView), query) },  {
     method: 'GET',
     url: '/flow/trace/:id',
     handler: ({ params, query }) => {

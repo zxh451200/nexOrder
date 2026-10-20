@@ -67,6 +67,13 @@ type Task struct {
 	Status     string     `gorm:"column:status"`
 	DecidedAt  *time.Time `gorm:"column:decided_at"`
 	Comment    string     `gorm:"column:comment"`
+	// OriginApproverID 转签前的审批人；AddedBy 加签发起人；TransferNote 转签原因。
+	OriginApproverID idgen.ID `gorm:"column:origin_approver_id"`
+	AddedBy          idgen.ID `gorm:"column:added_by"`
+	TransferNote     string   `gorm:"column:transfer_note"`
+	// Round 是审批轮次：每重新提交一次 +1，历史行留在表里当轨迹。
+	// 判断「本轮是否已裁决」只看它，不看时间（时区）也不看 id（转签沿用旧行 id）。
+	Round int `gorm:"column:round_no"`
 }
 
 func (Task) TableName() string { return "biz_flow_task" }

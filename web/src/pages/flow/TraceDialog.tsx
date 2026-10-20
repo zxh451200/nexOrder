@@ -51,11 +51,14 @@ function Step({ task, lang }: { task: FlowTask; lang: string }) {
           <span className="text-sm font-medium text-foreground">{task.nodeName || t('flow.trace.nodeFallback', { no: task.nodeNo })}</span>
           <DictTag dict="biz_flow_task_status" value={task.status} />
           <DictTag dict="biz_flow_mode" value={task.mode} />
+          {task.originApproverId && task.originApproverId !== '0' ? <span className="text-xs text-muted-foreground">{t('flow.trace.transferred')}</span> : null}
+          {task.addedBy && task.addedBy !== '0' ? <span className="text-xs text-muted-foreground">{t('flow.trace.added')}</span> : null}
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
           {task.approverName || '-'}
           <span className="num ms-2">{task.decidedAt ? fmtDate(task.decidedAt, lang, true) : fmtDate(task.createdAt, lang, true)}</span>
         </p>
+        {task.transferNote ? <p className="mt-1 text-xs text-muted-foreground">{t('flow.trace.transferNote')}：{task.transferNote}</p> : null}
         {task.comment ? <p className="mt-1 rounded-md bg-muted px-2 py-1 text-sm text-foreground">{task.comment}</p> : null}
       </div>
     </li>

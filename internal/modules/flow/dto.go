@@ -48,9 +48,14 @@ type TaskView struct {
 	ApproverName  string   `json:"approverName"`
 	Status        string   `json:"status"`
 	Comment       string   `json:"comment"`
-	DecidedAt     *string  `json:"decidedAt"`
-	CreatedAt     string   `json:"createdAt"`
-	IsCurrent     bool     `json:"isCurrent"` // 是否属于当前待办节点（顺序审批：只能处理它）
+	// 加签/转签轨迹：originApproverId 非 0 表示这一行是转签来的；
+	// addedBy 非 0 表示这一行是别人加签出来的。
+	OriginApproverID idgen.ID `json:"originApproverId"`
+	AddedBy          idgen.ID `json:"addedBy"`
+	TransferNote     string   `json:"transferNote"`
+	DecidedAt        *string  `json:"decidedAt"`
+	CreatedAt        string   `json:"createdAt"`
+	IsCurrent        bool     `json:"isCurrent"` // 是否属于当前待办节点（顺序审批：只能处理它）
 }
 
 // DocView 是「我发起的」列表里的一张单据。
@@ -136,6 +141,18 @@ type SubmitForm struct {
 type DecideForm struct {
 	Approve bool   `json:"approve"`
 	Comment string `json:"comment"`
+}
+
+// TransferForm 是转签入参：把当前待办改派给 toUserId。
+type TransferForm struct {
+	ToUserID idgen.ID `json:"toUserId"`
+	Comment  string   `json:"comment"`
+}
+
+// AddSignForm 是加签入参：在当前节点再加一个审批人。
+type AddSignForm struct {
+	UserID  idgen.ID `json:"userId"`
+	Comment string   `json:"comment"`
 }
 
 // ListQuery 是本模块的列表条件（与各生成文件保持同名结构，便于两侧一致）。

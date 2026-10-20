@@ -56,6 +56,7 @@ func (s *Service) taskViews(ctx context.Context, rows []Task) ([]TaskView, error
 			ID: t.ID, FlowID: t.FlowID, NodeNo: t.NodeNo, DocType: t.DocType, DocID: t.DocID,
 			ApproverID: t.ApproverID, ApproverName: users[int64(t.ApproverID)],
 			Status: t.Status, Comment: t.Comment, CreatedAt: t.CreatedAt.UTC().Format("2006-01-02 15:04:05"),
+			OriginApproverID: t.OriginApproverID, AddedBy: t.AddedBy, TransferNote: t.TransferNote,
 		}
 		v.FlowName = flows[int64(t.FlowID)]
 		v.NodeName = nodeNames[nodeKey{int64(t.FlowID), t.NodeNo}]

@@ -106,11 +106,15 @@ func (s *Service) Submit(ctx context.Context, ac Actor, docType string, docID id
 		plans = append(plans, plan{node: n, users: users})
 	}
 
+	round, err := s.nextRound(ctx, docType, docID)
+	if err != nil {
+		return nil, err
+	}
 	rows := make([]Task, 0, len(plans)*4)
 	for _, p := range plans {
 		for _, u := range p.users {
 			t := Task{FlowID: flow.ID, NodeNo: p.node.NodeNo, DocType: docType, DocID: idgen.ID(doc.ID),
-				ApproverID: idgen.ID(u), Status: statusPending}
+				ApproverID: idgen.ID(u), Status: statusPending, Round: round}
 			t.TenantID = idgen.ID(ac.TenantID)
 			rows = append(rows, t)
 		}

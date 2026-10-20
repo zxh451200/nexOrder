@@ -47,6 +47,9 @@ const (
 	ActionFinish    Action = "finish"
 	ActionVoid      Action = "void"
 	ActionReverse   Action = "reverse" // 红字冲销
+	// ActionWithdraw 撤回：发起人把 submitted 的单收回草稿。只能由审批流模块编排——
+	// 撤回必须同时把在跑的待办置 skipped，只改状态会留下永远批不完的任务。
+	ActionWithdraw Action = "withdraw"
 )
 
 // rule 是一条转移：从 From 做 Action 到 To，需要的权限动作后缀是 Perm。
@@ -68,6 +71,7 @@ var matrix = []rule{
 	{StatusSubmitted, ActionApprove, StatusApproved, "approve"},
 	{StatusSubmitted, ActionReject, StatusRejected, "reject"},
 	{StatusRejected, ActionSubmit, StatusSubmitted, "submit"},
+	{StatusSubmitted, ActionWithdraw, StatusDraft, "withdraw"},
 	{StatusApproved, ActionUnapprove, StatusDraft, "unapprove"},
 	{StatusApproved, ActionFinish, StatusDone, "finish"},
 	{StatusApproved, ActionReverse, StatusReversed, "reverse"},
@@ -98,10 +102,13 @@ func Target(from string, action Action) (to string, perm string, err error) {
 
 // Allowed 返回某状态下还能做哪些动作，供前端只渲染可用按钮。
 // 前端拿到的是动作名，权限码仍由模块自己按 PermFor 拼，避免状态机知道模块命名。
+//
+// withdraw 不在返回里：撤回必须由审批流模块连带取消待办，单据模块的通用动作路由
+// 没有注册它；放进动作清单只会渲染出一个点了就 400 的按钮。
 func Allowed(from string) []Action {
 	var out []Action
 	for _, r := range matrix {
-		if r.From == from {
+		if r.From == from && r.Action != ActionWithdraw {
 			out = append(out, r.Action)
 		}
 	}

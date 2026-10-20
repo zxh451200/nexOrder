@@ -18,6 +18,7 @@ func TestTargetLegalTransitions(t *testing.T) {
 		{StatusSubmitted, ActionApprove, StatusApproved, "approve"},
 		{StatusSubmitted, ActionReject, StatusRejected, "reject"},
 		{StatusRejected, ActionSubmit, StatusSubmitted, "submit"},
+		{StatusSubmitted, ActionWithdraw, StatusDraft, "withdraw"},
 		{StatusApproved, ActionUnapprove, StatusDraft, "unapprove"},
 		{StatusApproved, ActionFinish, StatusDone, "finish"},
 		{StatusApproved, ActionReverse, StatusReversed, "reverse"},
@@ -54,6 +55,8 @@ func TestTargetIllegalTransitions(t *testing.T) {
 		{StatusVoided, ActionReverse, "已作废是终态，不能红冲"},
 		{StatusDone, ActionApprove, "已完成不能再审核"},
 		{StatusDone, ActionUnapprove, "已完成不能反审核，只能红冲"},
+		{StatusApproved, ActionWithdraw, "已审核不能撤回，只能反审核"},
+		{StatusDraft, ActionWithdraw, "草稿本来就没提交，无从撤回"},
 	}
 	for _, c := range cases {
 		if to, _, err := Target(c.from, c.action); err == nil {
@@ -134,5 +137,18 @@ func TestApplyRejectsUnknownActionWithoutTouchingDB(t *testing.T) {
 	}
 	if respErr.Status != 409 {
 		t.Fatalf("非法动作应落 409，实际 %d", respErr.Status)
+	}
+}
+
+// TestWithdrawIsOrchestratedOnly 撤回可以由审批流推进，但不能出现在单据模块的通用动作清单里
+// —— 单据模块没有注册 withdraw 路由，放进去只会渲染出一个点了就 400 的按钮。
+func TestWithdrawIsOrchestratedOnly(t *testing.T) {
+	if to, perm, err := Target(StatusSubmitted, ActionWithdraw); err != nil || to != StatusDraft || perm != "withdraw" {
+		t.Fatalf("submitted --withdraw--> 应为 draft/withdraw，实际 (%s,%s,%v)", to, perm, err)
+	}
+	for _, a := range Allowed(StatusSubmitted) {
+		if a == ActionWithdraw {
+			t.Fatal("Allowed(submitted) 不应暴露 withdraw（它必须由审批流连同待办一起处理）")
+		}
 	}
 }

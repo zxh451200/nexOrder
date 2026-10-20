@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Route, X } from 'lucide-react'
+import { Check, Route, Shuffle, UserPlus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Can } from '@/framework/auth/Can'
 import { DataTable, type Column } from '@/framework/components/DataTable'
@@ -12,6 +12,7 @@ import { fmtDate } from '@/pages/_shared/doc'
 import { moneyText } from '@/pages/_shared/money'
 import { useTaskList, type FlowTask, type TaskQuery } from './api'
 import { DecideDialog } from './DecideDialog'
+import { DelegateDialog, type DelegateMode } from './DelegateDialog'
 import { DocTypeSelect, DocTypeTag } from './DocTypePicker'
 import { TraceDialog, type TraceTarget } from './TraceDialog'
 
@@ -34,6 +35,7 @@ export default function TaskPage() {
   const [decideOpen, setDecideOpen] = useState(false)
   const [decideTask, setDecideTask] = useState<FlowTask | null>(null)
   const [decideApprove, setDecideApprove] = useState(true)
+  const [delegate, setDelegate] = useState<{ task: FlowTask; mode: DelegateMode } | null>(null)
   const [traceTarget, setTraceTarget] = useState<TraceTarget | null>(null)
 
   const openDecide = (row: FlowTask, approve: boolean) => {
@@ -145,6 +147,22 @@ export default function TaskPage() {
                 </Button>
               </Can>
             ) : null}
+            {r.isCurrent ? (
+              <>
+                <Can perm="flow:transfer">
+                  <Button variant="ghost" size="sm" className="h-11 min-w-11 px-3 md:h-9" onClick={() => setDelegate({ task: r, mode: 'transfer' })}>
+                    <Shuffle aria-hidden="true" />
+                    {t('flow.action.transfer')}
+                  </Button>
+                </Can>
+                <Can perm="flow:add_sign">
+                  <Button variant="ghost" size="sm" className="h-11 min-w-11 px-3 md:h-9" onClick={() => setDelegate({ task: r, mode: 'addSign' })}>
+                    <UserPlus aria-hidden="true" />
+                    {t('flow.action.addSign')}
+                  </Button>
+                </Can>
+              </>
+            ) : null}
             <Button
               variant="ghost"
               size="icon"
@@ -159,6 +177,7 @@ export default function TaskPage() {
       />
 
       <DecideDialog open={decideOpen} onOpenChange={setDecideOpen} task={decideTask} approve={decideApprove} />
+      <DelegateDialog open={!!delegate} onOpenChange={(o) => !o && setDelegate(null)} task={delegate?.task ?? null} mode={delegate?.mode ?? 'transfer'} />
       <TraceDialog open={!!traceTarget} onOpenChange={(o) => !o && setTraceTarget(null)} target={traceTarget} />
     </PageContainer>
   )

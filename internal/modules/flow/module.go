@@ -59,6 +59,18 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 		core.Perm("flow:approve"),
 		middleware.RateLimit(d.Cache, d.Log, "flow:decide", middleware.ByUser(), 60, time.Minute),
 		audit("decide"), h.Decide)
+	g.POST("/tasks/:id/transfer",
+		core.Perm("flow:transfer"),
+		middleware.RateLimit(d.Cache, d.Log, "flow:transfer", middleware.ByUser(), 60, time.Minute),
+		audit("transfer"), h.Transfer)
+	g.POST("/tasks/:id/add-sign",
+		core.Perm("flow:add_sign"),
+		middleware.RateLimit(d.Cache, d.Log, "flow:add-sign", middleware.ByUser(), 60, time.Minute),
+		audit("add_sign"), h.AddSign)
+	g.POST("/docs/:docType/:docId/withdraw",
+		core.Perm("flow:withdraw"),
+		middleware.RateLimit(d.Cache, d.Log, "flow:withdraw", middleware.ByUser(), 30, time.Minute),
+		audit("withdraw"), h.Withdraw)
 
 	// 待办、我发起的、审批轨迹
 	g.GET("/tasks", core.Perm("flow:list"), h.MyTasks)

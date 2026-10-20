@@ -79,6 +79,9 @@ export interface FlowTask {
   approverName: string
   status: string
   comment: string
+  originApproverId: string
+  addedBy: string
+  transferNote: string
   decidedAt: string | null
   createdAt: string
   /** 后端给出的「是否属于当前待办节点」：能不能处理它只看这个字段，前端不判状态机 */
@@ -215,6 +218,36 @@ export function useDecideTask() {
   return useMutation({
     mutationFn: ({ id, approve, comment }: { id: string; approve: boolean; comment: string }) =>
       api.post<DecideResult>(`/flow/tasks/${id}/decide`, { approve, comment }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+/** POST /flow/tasks/:id/transfer：把当前待办改派给别的在职用户 */
+export function useTransferTask() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, toUserId, comment }: { id: string; toUserId: string; comment: string }) =>
+      api.post<FlowTask>(`/flow/tasks/${id}/transfer`, { toUserId, comment }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+/** POST /flow/tasks/:id/add-sign：在当前节点追加一个审批人 */
+export function useAddSignTask() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, userId, comment }: { id: string; userId: string; comment: string }) =>
+      api.post<FlowTask>(`/flow/tasks/${id}/add-sign`, { userId, comment }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+/** POST /flow/docs/:docType/:docId/withdraw：发起人撤回审批中的单据 */
+export function useWithdrawDoc() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ docType, docId }: { docType: string; docId: string }) =>
+      api.post<{ status: string }>(`/flow/docs/${docType}/${docId}/withdraw`),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }

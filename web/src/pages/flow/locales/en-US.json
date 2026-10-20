@@ -21,7 +21,10 @@
       "approve": "Approve",
       "reject": "Reject",
       "trace": "Approval History",
-      "resubmit": "Resubmit for Approval"
+      "resubmit": "Resubmit for Approval",
+      "transfer": "Transfer",
+      "addSign": "Add Approver",
+      "withdraw": "Withdraw"
     },
     "confirm": {
       "delete": "Delete workflow “{{name}}”? Documents of this type will skip approval afterwards; tasks already running are unaffected."
@@ -91,6 +94,19 @@
       "nodePassed": "This node has passed",
       "nodeWaiting": "This node still needs {{left}} more approver(s)"
     },
+    "delegate": {
+      "transferTitle": "Transfer Task",
+      "addSignTitle": "Add Approver",
+      "transferHint": "After transferring, the task belongs to the other user and you can no longer decide it. The original approver and the note stay in the approval history.",
+      "addSignHint": "Adding an approver only affects the current node: all-approver nodes also need the new approver, any-approver nodes pass with either one.",
+      "toUser": "Transfer to",
+      "addUser": "New approver",
+      "commentPlaceholder": "Optional reason for the transfer",
+      "transferred": "Task transferred",
+      "added": "Approver added",
+      "withdrawConfirm": "Withdraw the approval of {{code}}? All pending tasks will be cancelled and the document returns to draft.",
+      "withdrawn": "Withdrawn; the document is back in draft"
+    },
     "trace": {
       "title": "Approval History",
       "steps": "Approval Steps",
@@ -101,7 +117,10 @@
       "nodeFallback": "Node {{no}}",
       "matchedFlow": "Workflow matched for this amount: {{name}}",
       "noFlow": "No enabled workflow matched for this amount: {{reason}}",
-      "unapproveHint": "After a document is un-approved it must be submitted for approval again; the previous round stays in the history."
+      "unapproveHint": "After a document is un-approved it must be submitted for approval again; the previous round stays in the history.",
+      "transferred": "Transferred",
+      "added": "Added",
+      "transferNote": "Transfer note"
     },
     "validation": {
       "codeRequired": "Workflow code is required",
@@ -114,7 +133,8 @@
       "nodeAmountFrom": "Node {{no}} has an invalid lower amount bound",
       "nodeAmountTo": "Node {{no}} has an invalid upper amount bound",
       "nodeAmountRange": "Node {{no}}: the upper amount bound cannot be lower than the lower one",
-      "commentRequired": "A comment is required when rejecting"
+      "commentRequired": "A comment is required when rejecting",
+      "delegateUserRequired": "Please choose an approver"
     }
   }
 }

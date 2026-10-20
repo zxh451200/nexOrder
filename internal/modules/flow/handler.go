@@ -231,3 +231,56 @@ func (h *Handler) Required(c *gin.Context) {
 	v, err := h.svc.Required(c.Request.Context(), strings.TrimSpace(c.Query("docType")), amount)
 	respond(c, v, err)
 }
+
+// ---- 转签 / 加签 / 撤回 ----
+
+// Transfer POST /flow/tasks/:id/transfer
+func (h *Handler) Transfer(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
+	var f TransferForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.Transfer(c.Request.Context(), ac, id, f.ToUserID, f.Comment)
+	respond(c, v, err)
+}
+
+// AddSign POST /flow/tasks/:id/add-sign
+func (h *Handler) AddSign(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
+	var f AddSignForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.AddSign(c.Request.Context(), ac, id, f.UserID, f.Comment)
+	respond(c, v, err)
+}
+
+// Withdraw POST /flow/docs/:docType/:docId/withdraw
+func (h *Handler) Withdraw(c *gin.Context) {
+	ac, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	docID, err := idgen.Parse(c.Param("docId"))
+	if err != nil || docID == 0 {
+		response.Fail(c, response.BadRequest("error.bad_request"))
+		return
+	}
+	status, err := h.svc.Withdraw(c.Request.Context(), ac, c.Param("docType"), docID)
+	respond(c, gin.H{"status": status}, err)
+}

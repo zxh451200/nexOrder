@@ -21,7 +21,10 @@
       "approve": "通过",
       "reject": "驳回",
       "trace": "审批轨迹",
-      "resubmit": "重新提交送审"
+      "resubmit": "重新提交送审",
+      "transfer": "转签",
+      "addSign": "加签",
+      "withdraw": "撤回"
     },
     "confirm": {
       "delete": "确定删除流程「{{name}}」？删除后该单据类型将不再走审批，已在跑的待办不受影响。"
@@ -91,6 +94,19 @@
       "nodePassed": "本节点已通过",
       "nodeWaiting": "本节点还需 {{left}} 人审批"
     },
+    "delegate": {
+      "transferTitle": "转签待办",
+      "addSignTitle": "加签审批人",
+      "transferHint": "转签后这条待办归对方处理，你将不能再裁决；原审批人与原因会留在审批轨迹里。",
+      "addSignHint": "加签只影响当前节点：会签节点需要新增的审批人也通过，或签节点任一人通过即可。",
+      "toUser": "转签给",
+      "addUser": "加签审批人",
+      "commentPlaceholder": "可填写转签/加签原因",
+      "transferred": "已转签",
+      "added": "已加签",
+      "withdrawConfirm": "撤回单据 {{code}} 的审批？待办将全部取消，单据回到草稿。",
+      "withdrawn": "已撤回，单据回到草稿"
+    },
     "trace": {
       "title": "审批轨迹",
       "steps": "审批过程",
@@ -101,7 +117,10 @@
       "nodeFallback": "节点 {{no}}",
       "matchedFlow": "按当前金额命中的流程：{{name}}",
       "noFlow": "该金额未命中启用的审批流程：{{reason}}",
-      "unapproveHint": "单据被反审核后需重新提交送审，上一轮的审批记录会保留在轨迹里。"
+      "unapproveHint": "单据被反审核后需重新提交送审，上一轮的审批记录会保留在轨迹里。",
+      "transferred": "转签",
+      "added": "加签",
+      "transferNote": "转签说明"
     },
     "validation": {
       "codeRequired": "流程编码不能为空",
@@ -114,7 +133,8 @@
       "nodeAmountFrom": "节点 {{no}} 的金额下限格式不正确",
       "nodeAmountTo": "节点 {{no}} 的金额上限格式不正确",
       "nodeAmountRange": "节点 {{no}} 的金额上限不能小于下限",
-      "commentRequired": "驳回必须填写审批意见"
+      "commentRequired": "驳回必须填写审批意见",
+      "delegateUserRequired": "请选择审批人"
     }
   }
 }

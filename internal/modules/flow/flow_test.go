@@ -717,3 +717,181 @@ func TestFlowCodeConflictAndPendingGuard(t *testing.T) {
 		t.Fatal("有在跑的待办时竟然删了流程")
 	}
 }
+
+// TestTransferAndAddSign 转签/加签：改派只动自己那条待办，加签给同级再加一行；
+// 非本人、目标不存在、重复挂同一人都要被拒。
+func TestTransferAndAddSign(t *testing.T) {
+	f := newFx(t)
+	a := f.mkUser(t, "转签甲", 0)
+	b := f.mkUser(t, "转签乙", 0)
+	c := f.mkUser(t, "接手丙", 0)
+	outsider := f.mkUser(t, "局外人", 0)
+	f.saveFlow(t, FlowForm{Code: "F-DELEGATE", Name: "转签流程", DocType: "sales_order", Enabled: true,
+		Nodes: []NodeForm{nodeForm(1, "双人", "countersign", srcUser, refStr(a, b), 0, 0)}})
+
+	doc := f.mkSalesDoc(t, 12_000, statusDraft, day(2026, 10, 2))
+	if _, err := f.svc.Submit(f.ctx, f.ac, "sales_order", doc); err != nil {
+		t.Fatalf("提交失败: %v", err)
+	}
+	tasks := f.pending(t, doc)
+	var ta *Task
+	for i := range tasks {
+		if tasks[i].ApproverID == a {
+			ta = &tasks[i]
+		}
+	}
+	if ta == nil {
+		t.Fatal("找不到甲的待办")
+	}
+
+	// 非本人不能转签
+	if _, err := f.svc.Transfer(f.ctx, actorOf(outsider), ta.ID, c, "越权"); err == nil {
+		t.Fatal("非本人转签竟然放行")
+	} else {
+		errStatus(t, err, 403)
+	}
+	if _, err := f.svc.Transfer(f.ctx, actorOf(a), ta.ID, a, "给自己"); err == nil {
+		t.Fatal("转签给自己竟然放行")
+	}
+	if _, err := f.svc.Transfer(f.ctx, actorOf(a), ta.ID, idgen.ID(999999), "不存在"); err == nil {
+		t.Fatal("转签给不存在的人竟然放行")
+	}
+
+	v, err := f.svc.Transfer(f.ctx, actorOf(a), ta.ID, c, "出差")
+	if err != nil {
+		t.Fatalf("转签失败: %v", err)
+	}
+	if v.ApproverID != c || v.OriginApproverID != a || v.TransferNote != "出差" {
+		t.Fatalf("转签后的轨迹不对: %+v", v)
+	}
+	// 转签后甲不能再批，丙可以
+	if _, err := f.svc.Decide(f.ctx, actorOf(a), ta.ID, true, "还想批"); err == nil {
+		t.Fatal("转签后原审批人还能裁决")
+	}
+	if _, err := f.svc.Decide(f.ctx, actorOf(c), ta.ID, true, "接手同意"); err != nil {
+		t.Fatalf("接手人裁决失败: %v", err)
+	}
+
+	// 加签：给乙这条待办再加一个人（此时同节点只剩乙 pending）
+	var tb *Task
+	for i := range f.pending(t, doc) {
+		if f.pending(t, doc)[i].ApproverID == b {
+			tb = &f.pending(t, doc)[i]
+		}
+	}
+	if tb == nil {
+		t.Fatal("找不到乙的待办")
+	}
+	if _, err := f.svc.AddSign(f.ctx, actorOf(outsider), tb.ID, outsider, "越权加签"); err == nil {
+		t.Fatal("非本人加签竟然放行")
+	} else {
+		errStatus(t, err, 403)
+	}
+	if _, err := f.svc.AddSign(f.ctx, actorOf(b), tb.ID, b, "自己"); err == nil {
+		t.Fatal("加签给自己竟然放行")
+	}
+	if _, err := f.svc.AddSign(f.ctx, actorOf(b), tb.ID, c, "重复"); err == nil {
+		t.Fatal("给已有待办的人重复加签竟然放行")
+	}
+	// 丙的待办已在上一段裁决掉，这里加签丁
+	d := f.mkUser(t, "加签丁", 0)
+	av, err := f.svc.AddSign(f.ctx, actorOf(b), tb.ID, d, "帮忙看图")
+	if err != nil {
+		t.Fatalf("加签失败: %v", err)
+	}
+	if av.ApproverID != d || av.AddedBy != b || av.TransferNote != "帮忙看图" {
+		t.Fatalf("加签轨迹不对: %+v", av)
+	}
+	// 会签节点：乙、丁都通过之前单据不能 approved
+	if _, err := f.svc.Decide(f.ctx, actorOf(b), tb.ID, true, "同意"); err != nil {
+		t.Fatalf("乙裁决失败: %v", err)
+	}
+	if got := f.docStatus(t, doc); got != statusSubmitted {
+		t.Fatalf("会签还缺丁，单据应停在 submitted，实际 %s", got)
+	}
+	if _, err := f.svc.Decide(f.ctx, actorOf(d), av.ID, true, "也同意"); err != nil {
+		t.Fatalf("丁裁决失败: %v", err)
+	}
+	if got := f.docStatus(t, doc); got != "approved" {
+		t.Fatalf("会签齐了应 approved，实际 %s", got)
+	}
+}
+
+// TestWithdrawSubmittedDoc 撤回：本人可撤，撤后待办全部 skipped、单据回草稿；
+// 有裁决记录后不能再撤，非发起人也不能撤。
+func TestWithdrawSubmittedDoc(t *testing.T) {
+	f := newFx(t)
+	approver := f.mkUser(t, "撤回审批", 0)
+	f.saveFlow(t, FlowForm{Code: "F-WITHDRAW", Name: "撤回流程", DocType: "sales_order", Enabled: true,
+		Nodes: []NodeForm{nodeForm(1, "一级", "or_sign", srcUser, refStr(approver), 0, 0)}})
+
+	doc := f.mkSalesDoc(t, 4_000, statusDraft, day(2026, 10, 3))
+	if _, err := f.svc.Submit(f.ctx, f.ac, "sales_order", doc); err != nil {
+		t.Fatalf("提交失败: %v", err)
+	}
+	// 非发起人（受限范围）不能撤
+	other := actorOf(approver)
+	if _, err := f.svc.Withdraw(f.ctx, other, "sales_order", doc); err == nil {
+		t.Fatal("非发起人撤回应被拒")
+	} else {
+		errStatus(t, err, 403)
+	}
+	status, err := f.svc.Withdraw(f.ctx, f.ac, "sales_order", doc)
+	if err != nil {
+		t.Fatalf("撤回失败: %v", err)
+	}
+	if status != statusDraft || f.docStatus(t, doc) != statusDraft {
+		t.Fatalf("撤回后应为 draft，实际 %s / %s", status, f.docStatus(t, doc))
+	}
+	if n := f.countTasks(t, doc, statusPending); n != 0 {
+		t.Fatalf("撤回后不该留待办，实际 %d", n)
+	}
+	if n := f.countTasks(t, doc, statusSkipped); n != 1 {
+		t.Fatalf("撤回应把待办置 skipped 留轨迹，实际 %d", n)
+	}
+	// 撤回后可以重新提交；新起一轮待办
+	// 上一轮 pending 已清，Submit 会按 draft 状态重新建任务
+	if _, err := f.svc.Submit(f.ctx, f.ac, "sales_order", doc); err != nil {
+		t.Fatalf("撤回后重新提交失败: %v", err)
+	}
+	if n := f.countTasks(t, doc, statusPending); n != 1 {
+		t.Fatalf("重新提交应新起 1 行待办，实际 %d", n)
+	}
+	// 审批人通过后不能再撤回
+	tasks := f.pending(t, doc)
+	if _, err := f.svc.Decide(f.ctx, actorOf(tasks[0].ApproverID), tasks[0].ID, true, "同意"); err != nil {
+		t.Fatalf("裁决失败: %v", err)
+	}
+	if got := f.docStatus(t, doc); got != "approved" {
+		t.Fatalf("应 approved，实际 %s", got)
+	}
+	if _, err := f.svc.Withdraw(f.ctx, f.ac, "sales_order", doc); err == nil {
+		t.Fatal("已审核的单据还能撤回")
+	}
+}
+
+// TestWithdrawBlockedAfterPartialApproval 会签只批了一半也不能撤回：
+// 本轮已经有人做过裁决，撤回会把那张审批记录变成悬空历史，只能走驳回。
+func TestWithdrawBlockedAfterPartialApproval(t *testing.T) {
+	f := newFx(t)
+	a := f.mkUser(t, "半程甲", 0)
+	b := f.mkUser(t, "半程乙", 0)
+	f.saveFlow(t, FlowForm{Code: "F-HALF", Name: "半程流程", DocType: "sales_order", Enabled: true,
+		Nodes: []NodeForm{nodeForm(1, "双人", "countersign", srcUser, refStr(a, b), 0, 0)}})
+	doc := f.mkSalesDoc(t, 2_000, statusDraft, day(2026, 10, 4))
+	if _, err := f.svc.Submit(f.ctx, f.ac, "sales_order", doc); err != nil {
+		t.Fatalf("提交失败: %v", err)
+	}
+	tasks := f.pending(t, doc)
+	if _, err := f.svc.Decide(f.ctx, actorOf(tasks[0].ApproverID), tasks[0].ID, true, "我同意"); err != nil {
+		t.Fatalf("第一签失败: %v", err)
+	}
+	if _, err := f.svc.Withdraw(f.ctx, f.ac, "sales_order", doc); err == nil {
+		t.Fatal("本轮已有裁决，撤回竟然放行")
+	} else {
+		errStatus(t, err, 409)
+	}
+	if got := f.docStatus(t, doc); got != statusSubmitted {
+		t.Fatalf("撤回失败后单据应仍为 submitted，实际 %s", got)
+	}
+}
