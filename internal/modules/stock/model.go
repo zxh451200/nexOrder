@@ -143,6 +143,32 @@ type StockLedger struct {
 
 func (StockLedger) TableName() string { return "biz_stock_ledger" }
 
+// StockTransit 对应 biz_stock_transit：调拨单审核后、目标仓收货前的在途货物。
+type StockTransit struct {
+	database.TenantModel
+	DocID           idgen.ID   `gorm:"column:doc_id"`
+	LineID          idgen.ID   `gorm:"column:line_id"`
+	GoodsID         idgen.ID   `gorm:"column:goods_id"`
+	BatchID         idgen.ID   `gorm:"column:batch_id"`
+	FromWarehouseID idgen.ID   `gorm:"column:from_warehouse_id"`
+	ToWarehouseID   idgen.ID   `gorm:"column:to_warehouse_id"`
+	QtyMilli        int64      `gorm:"column:qty_milli"`
+	UnitCostMicro   int64      `gorm:"column:unit_cost_micro"`
+	AmountCent      int64      `gorm:"column:amount_cent"`
+	Status          string     `gorm:"column:status"`
+	ReceivedAt      *time.Time `gorm:"column:received_at"`
+	OwnerID         idgen.ID   `gorm:"column:owner_id"`
+	DeptID          idgen.ID   `gorm:"column:dept_id"`
+}
+
+func (StockTransit) TableName() string { return "biz_stock_transit" }
+
+const (
+	transitInTransit = "in_transit"
+	transitReceived  = "received"
+	transitCancelled = "cancelled"
+)
+
 // CostLayer 对应 biz_stock_cost_layer：FIFO / 个别计价的成本层。按 seq 顺序消耗 qty_left_milli。
 type CostLayer struct {
 	database.TenantModel

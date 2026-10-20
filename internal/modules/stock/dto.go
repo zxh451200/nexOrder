@@ -34,18 +34,20 @@ type DocItemView struct {
 
 // DocView 是单据主表返回结构。View 带出名称，前端不必再拿裸 ID 反查。
 type DocView struct {
-	ID                  idgen.ID      `json:"id"`
-	Code                string        `json:"code"`
-	DocDate             *Date         `json:"docDate"`
-	Status              string        `json:"status"`
-	DocType             string        `json:"docType"`
-	OwnerID             idgen.ID      `json:"ownerId"`
-	DeptID              idgen.ID      `json:"deptId"`
-	Period              string        `json:"period"`
-	OriginDocType       string        `json:"originDocType"`
-	OriginDocID         idgen.ID      `json:"originDocId"`
-	TotalQtyMilli       int64         `json:"totalQtyMilli"`
-	TotalAmountCent     int64         `json:"totalAmountCent"`
+	ID              idgen.ID `json:"id"`
+	Code            string   `json:"code"`
+	DocDate         *Date    `json:"docDate"`
+	Status          string   `json:"status"`
+	DocType         string   `json:"docType"`
+	OwnerID         idgen.ID `json:"ownerId"`
+	DeptID          idgen.ID `json:"deptId"`
+	Period          string   `json:"period"`
+	OriginDocType   string   `json:"originDocType"`
+	OriginDocID     idgen.ID `json:"originDocId"`
+	TotalQtyMilli   int64    `json:"totalQtyMilli"`
+	TotalAmountCent int64    `json:"totalAmountCent"`
+	// InTransitQtyMilli 调拨单仍在途的数量（已审核未收货）；非调拨单恒为 0。
+	InTransitQtyMilli   int64         `json:"inTransitQtyMilli"`
 	WarehouseID         idgen.ID      `json:"warehouseId"`
 	WarehouseName       string        `json:"warehouseName"`
 	TargetWarehouseID   idgen.ID      `json:"targetWarehouseId"`

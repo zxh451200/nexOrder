@@ -112,7 +112,9 @@
       "noActions": "当前状态没有可执行的操作",
       "costNote": "金额与成本由后端计算，页面只做显示换算。",
       "newHint": "填写单据信息与明细后保存为草稿，再提交审核。",
-      "savedTotals": "保存后的合计以后端返回为准"
+      "savedTotals": "保存后的合计以后端返回为准",
+      "receive": "收货",
+      "inTransitHint": "该调拨单已审核：源仓已扣减 {{qty}}，货物在途。点「收货」后计入目标仓。"
     },
     "balance": {
       "checkTitle": "台账对账",

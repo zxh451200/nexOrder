@@ -97,6 +97,11 @@ func (s *Service) DoDocAction(ctx context.Context, id idgen.ID, action docflow.A
 		switch action {
 		case docflow.ActionApprove:
 			return s.postDoc(ctx, tx, tid, &doc, idemScope, opts.Serials)
+		case docflow.ActionFinish:
+			if specOf(doc.DocType).Transfer {
+				return s.receiveTransfer(ctx, tx, tid, &doc, idemScope)
+			}
+			return nil
 		case docflow.ActionUnapprove, docflow.ActionReverse:
 			return s.reverseDoc(ctx, tx, tid, &doc, idemScope)
 		}
@@ -150,17 +155,22 @@ func (s *Service) postDoc(ctx context.Context, tx *gorm.DB, tid int64, doc *Stoc
 		totalAmount += amount
 
 		if spec.Transfer {
-			// 调拨目标仓按源仓算出的单价入库：货动了，价值也动了，但总价值不变。
+			// 调拨两阶段：审核只扣源仓并记一条在途，目标仓收货（finish）时才入库。
+			// 目标仓单价沿用源仓算出的出库成本：货动了，价值也动了，但总价值不变。
 			dstDelta := spec.deltaOf(it.QtyMilli, true)
-			dstMeta := s.metaOf(doc, &it, idemScope, "t")
-			dstMv := move{Key: stockKeyOf(tid, it.GoodsID, doc.TargetWarehouseID, it.BatchID), Mode: modeForDelta(dstDelta),
-				DeltaMilli: dstDelta, Method: method, InCostMicro: unit, RevCostMicro: unit, Meta: dstMeta}
-			_, amount2, err := applyMove(ctx, tx, dstMv)
-			if err != nil {
-				return describeMoveError(err, doc, &it)
+			dstAmount := amountCentOf(dstDelta, unit)
+			row := StockTransit{
+				DocID: doc.ID, LineID: it.ID, GoodsID: it.GoodsID, BatchID: it.BatchID,
+				FromWarehouseID: doc.WarehouseID, ToWarehouseID: doc.TargetWarehouseID,
+				QtyMilli: dstDelta, UnitCostMicro: unit, AmountCent: dstAmount,
+				Status: transitInTransit, OwnerID: doc.OwnerID, DeptID: doc.DeptID,
+			}
+			row.TenantID = idgen.ID(tid)
+			if err := tx.Create(&row).Error; err != nil {
+				return fmt.Errorf("stock: 记在途失败: %w", err)
 			}
 			totalQty += dstDelta
-			totalAmount += amount2
+			totalAmount += dstAmount
 		}
 
 		// 出库序列号：审核时才扫码，落库前先把数量与序列号对齐。
@@ -195,6 +205,14 @@ func (s *Service) postDoc(ctx context.Context, tx *gorm.DB, tid int64, doc *Stoc
 // 状态机已保证 reverse / unapprove 各自只能成功一次（已红冲的单据没有出边），
 // 所以不会出现二次冲销把库存冲多。
 func (s *Service) reverseDoc(ctx context.Context, tx *gorm.DB, tid int64, doc *StockDoc, idemScope string) error {
+	// 未收货的调拨先取消在途；已收货的调拨在途行已是 received，靠镜像流水回退目标仓。
+	if specOf(doc.DocType).Transfer {
+		if err := tx.Model(&StockTransit{}).
+			Where("tenant_id = ? AND doc_id = ? AND status = ?", tid, int64(doc.ID), transitInTransit).
+			Update("status", transitCancelled).Error; err != nil {
+			return fmt.Errorf("stock: 取消在途失败: %w", err)
+		}
+	}
 	var rows []StockLedger
 	if err := tx.Where("tenant_id = ? AND doc_id = ?", tid, int64(doc.ID)).Order("id ASC").Find(&rows).Error; err != nil {
 		return fmt.Errorf("stock: 查待冲流水失败: %w", err)

@@ -492,6 +492,20 @@ func (s *Service) docViews(ctx context.Context, tx *gorm.DB, rows []StockDoc) ([
 		return nil, 0, err
 	}
 	byDoc := make(map[idgen.ID][]DocItemView, len(rows))
+	transitQty := map[idgen.ID]int64{}
+	var trRows []struct {
+		DocID idgen.ID `gorm:"column:doc_id"`
+		Qty   int64    `gorm:"column:qty"`
+	}
+	if err := tx.WithContext(ctx).Model(&StockTransit{}).
+		Select("doc_id, SUM(qty_milli) AS qty").
+		Where("doc_id IN ? AND status = ?", idList(docIDs), transitInTransit).
+		Group("doc_id").Scan(&trRows).Error; err != nil {
+		return nil, 0, fmt.Errorf("stock: 统计在途失败: %w", err)
+	}
+	for _, r := range trRows {
+		transitQty[r.DocID] = r.Qty
+	}
 	for _, it := range items {
 		byDoc[it.DocID] = append(byDoc[it.DocID], DocItemView{
 			ID: it.ID, DocID: it.DocID, LineNo: it.LineNo, GoodsID: it.GoodsID,
@@ -508,7 +522,7 @@ func (s *Service) docViews(ctx context.Context, tx *gorm.DB, rows []StockDoc) ([
 			ID: r.ID, Code: r.Code, Status: r.Status, DocType: r.DocType,
 			OwnerID: r.OwnerID, DeptID: r.DeptID, Period: r.Period,
 			OriginDocType: r.OriginDocType, OriginDocID: r.OriginDocID,
-			TotalQtyMilli: r.TotalQtyMilli, TotalAmountCent: r.TotalAmountCent,
+			TotalQtyMilli: r.TotalQtyMilli, TotalAmountCent: r.TotalAmountCent, InTransitQtyMilli: transitQty[r.ID],
 			WarehouseID: r.WarehouseID, WarehouseName: np.wh[r.WarehouseID],
 			TargetWarehouseID: r.TargetWarehouseID, TargetWarehouseName: np.wh[r.TargetWarehouseID],
 			PartnerID: r.PartnerID, PartnerName: pn[r.PartnerID],

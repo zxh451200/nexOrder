@@ -57,6 +57,10 @@ func auditRoutes(r *gin.RouterGroup, d *core.Deps, h *Handler, prefix string) {
 	write("/reject", docflow.ActionReject)
 	write("/unapprove", docflow.ActionUnapprove)
 	write("/finish", docflow.ActionFinish)
+	// 调拨收货：与 finish 同一条状态转移（approved -> done），单独一个权限码，
+	// 前端在调拨单上把它显示成「收货」而不是「完成」。
+	r.POST(prefix+"/receive", core.Perm("stock:receive"), auditLimit(d), opLog("库存单据", "receive"),
+		h.docActionFor(docflow.ActionFinish))
 	write("/void", docflow.ActionVoid)
 	write("/reverse", docflow.ActionReverse)
 }

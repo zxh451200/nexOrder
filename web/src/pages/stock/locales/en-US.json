@@ -112,7 +112,9 @@
       "noActions": "No actions available in this status",
       "costNote": "Amounts and cost are computed by the server; the page only formats them.",
       "newHint": "Fill in the document and its lines, save as draft, then submit for approval.",
-      "savedTotals": "Totals shown are the values returned by the server"
+      "savedTotals": "Totals shown are the values returned by the server",
+      "receive": "Receive",
+      "inTransitHint": "This transfer is approved: {{qty}} has left the source warehouse and is in transit. Click Receive to book it into the target warehouse."
     },
     "balance": {
       "checkTitle": "Ledger Reconciliation",

@@ -237,6 +237,16 @@ func auditIn(t *testing.T, svc *Service, wh, goods idgen.ID, qtyMilli, costMicro
 	return approveOK(t, svc, v.ID)
 }
 
+// receiveOK 是调拨单的「收货」（finish 动作）。
+func receiveOK(t *testing.T, svc *Service, id idgen.ID) *DocView {
+	t.Helper()
+	v, err := svc.DoDocAction(testCtx(), id, docflow.ActionFinish, AuditOptions{Scope: allScope()})
+	if err != nil {
+		t.Fatalf("收货失败: %v", err)
+	}
+	return v
+}
+
 // ---- 并发：不超卖 ----
 
 // TestConcurrentDeductNeverOversells 是本模块的验收主闸：
@@ -869,14 +879,44 @@ func TestTransferBalancesBothWarehouses(t *testing.T) {
 	if got := stockQty(t, db, goods, src, 0); got != 1_000 {
 		t.Errorf("源仓应为 1000，实际 %d", got)
 	}
-	if got := stockQty(t, db, goods, dst, 0); got != 3_000 {
-		t.Errorf("目标仓应为 3000，实际 %d", got)
+	// 两阶段：审核只扣源仓，目标仓还没入，货在途
+	if got := stockQty(t, db, goods, dst, 0); got != 0 {
+		t.Errorf("未收货时目标仓不应有货，实际 %d", got)
+	}
+	if got := ledgerSum(t, db, goods, dst, 0); got != 0 {
+		t.Errorf("未收货时目标仓不应有流水，实际 %d", got)
+	}
+	var transitQty int64
+	if err := db.Model(&StockTransit{}).Where("tenant_id = ? AND doc_id = ? AND status = ?", dbtest.TenantID, int64(tr.ID), transitInTransit).
+		Select("COALESCE(SUM(qty_milli),0)").Scan(&transitQty).Error; err != nil {
+		t.Fatalf("查在途失败: %v", err)
+	}
+	if transitQty != 3_000 {
+		t.Errorf("审核后应有 3000 在途，实际 %d", transitQty)
 	}
 	if got := ledgerSum(t, db, goods, src, 0); got != 1_000 {
 		t.Errorf("源仓 Σ流水应为 1000，实际 %d", got)
 	}
+
+	// 收货：目标仓入库，在途清零
+	receiveOK(t, svc, tr.ID)
+	if got := stockQty(t, db, goods, dst, 0); got != 3_000 {
+		t.Errorf("收货后目标仓应为 3000，实际 %d", got)
+	}
 	if got := ledgerSum(t, db, goods, dst, 0); got != 3_000 {
-		t.Errorf("目标仓 Σ流水应为 3000，实际 %d", got)
+		t.Errorf("收货后目标仓 Σ流水应为 3000，实际 %d", got)
+	}
+	var openTransit int64
+	if err := db.Model(&StockTransit{}).Where("tenant_id = ? AND doc_id = ? AND status = ?", dbtest.TenantID, int64(tr.ID), transitInTransit).
+		Count(&openTransit).Error; err != nil {
+		t.Fatalf("数在途失败: %v", err)
+	}
+	if openTransit != 0 {
+		t.Errorf("收货后不应还有在途行，实际 %d", openTransit)
+	}
+	// 重复收货必须被状态机拒绝
+	if _, err := svc.DoDocAction(testCtx(), tr.ID, docflow.ActionFinish, AuditOptions{Scope: allScope()}); err == nil {
+		t.Fatal("重复收货竟然放行")
 	}
 	// 目标仓的入库单价必须等于源仓的出库单价：货动了，总价值不变
 	var outRow, inRow StockLedger
@@ -1192,6 +1232,7 @@ func TestInvariantAfterMixedOperations(t *testing.T) {
 			})
 			submitOK(t, svc, tr.ID)
 			approveOK(t, svc, tr.ID)
+			receiveOK(t, svc, tr.ID)
 		}},
 		{"报损", func() {
 			ls := saveDocOK(t, svc, DocForm{
@@ -1271,4 +1312,48 @@ func TestInvariantAfterMixedOperations(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestTransferUnapproveCancelsTransit 在途调拨反审核：源仓回补、在途取消，草稿不能再收货。
+func TestTransferUnapproveCancelsTransit(t *testing.T) {
+	db := dbtest.Open(t)
+	svc := NewService(db)
+	goods := mkGoods(t, db, "G-TR-U", "在途反审", costMovingAvg, 0)
+	src := mkWarehouse(t, db, "W-TR-US")
+	dst := mkWarehouse(t, db, "W-TR-UD")
+	auditIn(t, svc, src, goods, 4_000, 500_000, docOpening)
+
+	tr := saveDocOK(t, svc, DocForm{
+		DocDate: MakeDate(time.Date(2026, 11, 26, 0, 0, 0, 0, time.UTC)),
+		DocType: docTransfer, WarehouseID: src, TargetWarehouseID: dst,
+		Items: []DocItemForm{{GoodsID: goods, QtyMilli: 2_000}},
+	})
+	submitOK(t, svc, tr.ID)
+	approveOK(t, svc, tr.ID)
+	if got := stockQty(t, db, goods, src, 0); got != 2_000 {
+		t.Fatalf("审核后源仓应为 2000，实际 %d", got)
+	}
+	if _, err := svc.DoDocAction(testCtx(), tr.ID, docflow.ActionUnapprove, AuditOptions{Scope: allScope()}); err != nil {
+		t.Fatalf("反审核失败: %v", err)
+	}
+	if got := stockQty(t, db, goods, src, 0); got != 4_000 {
+		t.Errorf("反审核后源仓应回补到 4000，实际 %d", got)
+	}
+	if got := stockQty(t, db, goods, dst, 0); got != 0 {
+		t.Errorf("未收货的调拨反审核后目标仓仍应为 0，实际 %d", got)
+	}
+	var open, cancelled int64
+	if err := db.Model(&StockTransit{}).Where("tenant_id = ? AND doc_id = ? AND status = ?", dbtest.TenantID, int64(tr.ID), transitInTransit).Count(&open).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(&StockTransit{}).Where("tenant_id = ? AND doc_id = ? AND status = ?", dbtest.TenantID, int64(tr.ID), transitCancelled).Count(&cancelled).Error; err != nil {
+		t.Fatal(err)
+	}
+	if open != 0 || cancelled != 1 {
+		t.Errorf("反审核后应在途 0 条、取消 1 条，实际 open=%d cancelled=%d", open, cancelled)
+	}
+	if _, err := svc.DoDocAction(testCtx(), tr.ID, docflow.ActionFinish, AuditOptions{Scope: allScope()}); err == nil {
+		t.Fatal("草稿状态的调拨单竟然能收货")
+	}
+	requireBalanced(t, svc)
 }

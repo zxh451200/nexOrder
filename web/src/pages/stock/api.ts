@@ -50,6 +50,7 @@ export interface StockDoc {
   originDocId: string
   totalQtyMilli: number
   totalAmountCent: number
+  inTransitQtyMilli: number
   warehouseId: string
   warehouseName: string
   targetWarehouseId: string
