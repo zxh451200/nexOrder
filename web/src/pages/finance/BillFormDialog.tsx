@@ -139,7 +139,7 @@ export function BillFormDialog({ open, onOpenChange, editingId }: { open: boolea
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      size="lg"
+      size="xl"
       title={editingId ? t('finance.bill.edit') : t('finance.bill.add')}
       footer={
         <>

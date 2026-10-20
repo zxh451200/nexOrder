@@ -18,6 +18,9 @@ import {
   textToRateMicro,
 } from './money'
 
+// md 以上表头与明细行共用同一套列宽（含税率列），否则两行各排各的会错位。
+const GRID_COLS = 'md:grid-cols-[minmax(9rem,1fr)_6rem_4.5rem_6.5rem_4.5rem_4.5rem_5.5rem_2.5rem]'
+
 /**
  * 单据明细的可增删行编辑器（sales / purchase 共用）。
  *
@@ -165,12 +168,13 @@ export function LineItemsEditor({
       {lines.length === 0 ? <p className="py-3 text-sm text-muted-foreground">{t(`${ns}.items.empty`)}</p> : null}
 
       {/* 桌面表头：手机上不显示，字段自带 label */}
-      <div className="hidden grid-cols-[minmax(9rem,1.4fr)_5rem_5.5rem_5.5rem_4.5rem_5rem_2.75rem] items-center gap-2 text-xs text-muted-foreground md:grid">
+      <div className={`hidden items-center gap-2 text-xs text-muted-foreground md:grid md:px-3 ${GRID_COLS}`}>
         <span>{t(`${ns}.items.goods`)}</span>
         <span className="text-end">{t(`${ns}.field.uom`)}</span>
         <span className="text-end">{t(`${ns}.field.qtyMilli`)}</span>
         <span className="text-end">{t(`${ns}.field.unitPriceMicro`)}</span>
         <span className="text-end">{t(`${ns}.field.discountCent`)}</span>
+        <span className="text-end">{t(`${ns}.field.taxRateMicro`)}</span>
         <span className="text-end">{t(`${ns}.field.amountCent`)}</span>
         <span />
       </div>
@@ -179,8 +183,8 @@ export function LineItemsEditor({
         {lines.map((l, i) => {
           const p = lineTotal(l)
           return (
-            <li key={l.key} className="flex flex-col gap-3 rounded-lg border border-border p-3 md:flex-row md:items-end md:gap-2">
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <li key={l.key} className={`flex flex-col gap-3 rounded-lg border border-border p-3 md:grid md:items-center md:gap-2 ${GRID_COLS}`}>
+              <div className="flex min-w-0 flex-col gap-1">
                 <span className="text-xs text-muted-foreground md:hidden">
                   {t(`${ns}.items.rowNo`, { no: i + 1 })}
                 </span>
@@ -194,43 +198,43 @@ export function LineItemsEditor({
                   onChange={(v: string) => patch(l.key, { goodsId: String(v ?? '') })}
                 />
               </div>
-              <div className="flex flex-col gap-1 md:w-24">
+              <div className="flex min-w-0 flex-col gap-1">
                 <label className="text-xs text-muted-foreground md:sr-only">{t(`${ns}.field.uom`)}</label>
                 <DictSelect className={touchInput} dict={uomDict} value={l.uom} disabled={disabled} onChange={(v: string) => patch(l.key, { uom: String(v ?? '') })} />
               </div>
-              <div className="flex flex-col gap-1 md:w-24">
+              <div className="flex min-w-0 flex-col gap-1">
                 <label className="text-xs text-muted-foreground md:sr-only">{t(`${ns}.field.qtyMilli`)}</label>
                 <Input className={touchInput} inputMode="decimal" value={l.qty} disabled={disabled} onChange={(e) => patch(l.key, { qty: e.target.value })} />
               </div>
-              <div className="flex flex-col gap-1 md:w-28">
+              <div className="flex min-w-0 flex-col gap-1">
                 <label className="text-xs text-muted-foreground md:sr-only">{t(`${ns}.field.unitPriceMicro`)}</label>
                 <Input className={touchInput} inputMode="decimal" value={l.price} disabled={disabled} onChange={(e) => patch(l.key, { price: e.target.value })} />
                 {!disabled && priceHints?.[l.goodsId] ? (
                   <button
                     type="button"
-                    className="text-start text-[11px] text-primary underline-offset-2 hover:underline"
+                    className="text-start text-[11px] leading-tight text-primary underline-offset-2 hover:underline"
                     onClick={() => patch(l.key, { price: priceText(priceHints[l.goodsId].priceMicro) })}
                   >
                     {t(`${ns}.priceHint.last`, { price: priceText(priceHints[l.goodsId].priceMicro), date: priceHints[l.goodsId].docDate })}
                   </button>
                 ) : null}
               </div>
-              <div className="flex flex-col gap-1 md:w-24">
+              <div className="flex min-w-0 flex-col gap-1">
                 <label className="text-xs text-muted-foreground md:sr-only">{t(`${ns}.field.discountCent`)}</label>
                 <Input className={touchInput} inputMode="decimal" value={l.discount} disabled={disabled} onChange={(e) => patch(l.key, { discount: e.target.value })} />
               </div>
-              <div className="flex flex-col gap-1 md:w-24">
+              <div className="flex min-w-0 flex-col gap-1">
                 <label className="text-xs text-muted-foreground md:sr-only">{t(`${ns}.field.taxRateMicro`)}</label>
                 <Input className={touchInput} inputMode="decimal" value={l.rate} disabled={disabled} onChange={(e) => patch(l.key, { rate: e.target.value })} />
               </div>
-              <div className="flex flex-col gap-1 md:w-28">
+              <div className="flex min-w-0 flex-col gap-1">
                 <span className="text-xs text-muted-foreground">{t(`${ns}.items.lineTotal`)}</span>
                 <span className="num text-sm text-foreground">{centsToText(p.total)}</span>
                 <span className="text-[11px] text-muted-foreground">
                   {t(`${ns}.items.tax`)} {centsToText(p.tax)}
                 </span>
               </div>
-              <div className="flex items-center gap-1 md:w-11 md:justify-center">
+              <div className="flex items-center gap-1 md:justify-center">
                 <Button
                   type="button"
                   variant="ghost"

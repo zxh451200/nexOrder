@@ -146,7 +146,7 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      size="lg"
+      size="xl"
       title={editingId ? t('purchase.action.edit') : t('purchase.action.add')}
       footer={
         <>

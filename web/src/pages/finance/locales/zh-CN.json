@@ -39,6 +39,8 @@
       "lineNo": "行号",
       "qtyMilli": "数量",
       "uom": "单位",
+      "unitPriceMicro": "单价",
+      "taxRateMicro": "税率",
       "amountLabel": "金额",
       "discountCent": "折扣",
       "taxCent": "税额",
@@ -149,6 +151,14 @@
       "returnHint": "退货单生成的是红字账单：金额为负，用来冲减对应期间的应收/应付。"
     },
     "items": {
+      "title": "明细行",
+      "add": "添加一行",
+      "goods": "商品",
+      "rowNo": "第 {{no}} 行",
+      "lineTotal": "行价税合计",
+      "tax": "税额",
+      "remove": "删除该行",
+      "previewTotal": "预览合计（元）：",
       "empty": "暂无明细"
     },
     "settle": {

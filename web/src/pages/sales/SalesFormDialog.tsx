@@ -146,7 +146,7 @@ export function SalesFormDialog({ open, onOpenChange, editingId }: SalesFormDial
       open={open}
       onOpenChange={onOpenChange}
       title={editingId ? t('sales.action.edit') : t('sales.action.add')}
-      size="lg"
+      size="xl"
       footer={
         <>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
