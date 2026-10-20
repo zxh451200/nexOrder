@@ -28,9 +28,9 @@ var (
 // latinAllowedInZh 是允许出现在中文文案里的英文串（通用缩写/单位/专有名词）。
 var latinAllowedInZh = map[string]bool{
 	"ID": true, "JSON": true, "URL": true, "PDF": true, "Excel": true, "SKU": true,
-	"elements": true, "jobId": true, "mm": true,
+	"elements": true, "jobId": true, "mm": true, "MB": true, "xlsx": true,
 	"CNY": true, "cm": true, "kg": true, "API": true, "HTTP": true,
-	"NexOrder": true, "NexAdmin": true, "i18n": true, "md": true, "xlsx": true,
+	"NexOrder": true, "NexAdmin": true, "i18n": true, "md": true,
 }
 
 func flattenValues(prefix string, v any, out map[string]string) {
