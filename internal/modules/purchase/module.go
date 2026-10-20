@@ -82,6 +82,9 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 		}
 	}
 
+	// 最近成交价：录单时带出「这个供应商上次卖给我们的价格」。
+	r.GET("/purchases/price-hint", core.Perm(perm("list")), h.PriceHint)
+
 	// 退货单全局列表：原单详情之外再给一个查询入口。
 	r.GET("/purchase-returns", core.Perm(perm("list")), h.ListReturns)
 

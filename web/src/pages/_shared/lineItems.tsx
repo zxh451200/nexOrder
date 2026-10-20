@@ -126,6 +126,8 @@ export interface LineItemsEditorProps {
   goodsUrl?: string
   /** 单位字典，默认 biz_unit */
   uomDict?: string
+  /** 每个商品上次的成交价（key = goodsId）：显示为可点的小字，点了就填进单价 */
+  priceHints?: Record<string, { priceMicro: number; docDate: string }>
 }
 
 export function LineItemsEditor({
@@ -135,6 +137,7 @@ export function LineItemsEditor({
   disabled,
   goodsUrl = '/goodses',
   uomDict = 'biz_unit',
+  priceHints,
 }: LineItemsEditorProps) {
   const { t } = useTranslation()
 
@@ -202,6 +205,15 @@ export function LineItemsEditor({
               <div className="flex flex-col gap-1 md:w-28">
                 <label className="text-xs text-muted-foreground md:sr-only">{t(`${ns}.field.unitPriceMicro`)}</label>
                 <Input className={touchInput} inputMode="decimal" value={l.price} disabled={disabled} onChange={(e) => patch(l.key, { price: e.target.value })} />
+                {!disabled && priceHints?.[l.goodsId] ? (
+                  <button
+                    type="button"
+                    className="text-start text-[11px] text-primary underline-offset-2 hover:underline"
+                    onClick={() => patch(l.key, { price: priceText(priceHints[l.goodsId].priceMicro) })}
+                  >
+                    {t(`${ns}.priceHint.last`, { price: priceText(priceHints[l.goodsId].priceMicro), date: priceHints[l.goodsId].docDate })}
+                  </button>
+                ) : null}
               </div>
               <div className="flex flex-col gap-1 md:w-24">
                 <label className="text-xs text-muted-foreground md:sr-only">{t(`${ns}.field.discountCent`)}</label>

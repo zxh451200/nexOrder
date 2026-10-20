@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useQueries } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +23,7 @@ import {
   parseLines,
   type LineRow,
 } from '@/pages/_shared/lineItems'
-import { usePurchase, useSavePurchase, type PurchaseForm } from './api'
+import { fetchPriceHint, usePurchase, useSavePurchase, type PurchaseForm } from './api'
 
 export interface PurchaseFormDialogProps {
   open: boolean
@@ -65,6 +66,25 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
   )
 
   const form = useForm<FormValues>({ resolver: zodResolver(schema) as never, defaultValues: empty })
+
+  // 最近采购价：按「供应商 + 商品」拉参考价，点了才填进单价。
+  const supplierId = form.watch('supplierId')
+  const goodsIds = useMemo(() => [...new Set(lines.map((l) => l.goodsId).filter(Boolean))], [lines])
+  const hintQueries = useQueries({
+    queries: goodsIds.map((gid) => ({
+      queryKey: ['purchase', 'price-hint', supplierId, gid],
+      queryFn: () => fetchPriceHint(supplierId, gid),
+      enabled: !!supplierId,
+      staleTime: 5 * 60_000,
+    })),
+  })
+  const priceHints = useMemo(() => {
+    const out: Record<string, { priceMicro: number; docDate: string }> = {}
+    hintQueries.forEach((q, i) => {
+      if (q.data) out[goodsIds[i]] = q.data
+    })
+    return out
+  }, [hintQueries, goodsIds])
 
   // 打开时初始化：新建给一行空明细，编辑回读详情后带出行。
   useEffect(() => {
@@ -236,7 +256,7 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
             />
           </FormGrid>
 
-          <LineItemsEditor ns="purchase" lines={lines} onChange={setLines} disabled={!!editingId && isLoading} />
+          <LineItemsEditor ns="purchase" lines={lines} onChange={setLines} disabled={!!editingId && isLoading} priceHints={priceHints} />
         </FormLayout>
       </Form>
     </ResponsiveDialog>

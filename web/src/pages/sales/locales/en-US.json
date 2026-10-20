@@ -98,6 +98,9 @@
     "returnMenu": "Sales Returns",
     "returnDescription": "Approve and print return documents, trace back to the sales order",
     "searchReturnPlaceholder": "Search return number",
-    "returnEmpty": "No returns"
+    "returnEmpty": "No returns",
+    "priceHint": {
+      "last": "Last sold at {{price}} ({{date}})"
+    }
   }
 }

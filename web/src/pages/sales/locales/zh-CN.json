@@ -98,6 +98,9 @@
     "returnMenu": "销售退货",
     "returnDescription": "退货单的审核、打印与原单追溯",
     "searchReturnPlaceholder": "搜索退货单号",
-    "returnEmpty": "暂无退货单"
+    "returnEmpty": "暂无退货单",
+    "priceHint": {
+      "last": "上次成交 {{price}}（{{date}}）"
+    }
   }
 }

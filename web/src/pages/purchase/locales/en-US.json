@@ -98,6 +98,9 @@
     "returnMenu": "Purchase Returns",
     "returnDescription": "Approve and print return documents, trace back to the purchase order",
     "searchReturnPlaceholder": "Search return number",
-    "returnEmpty": "No returns"
+    "returnEmpty": "No returns",
+    "priceHint": {
+      "last": "Last purchased at {{price}} ({{date}})"
+    }
   }
 }

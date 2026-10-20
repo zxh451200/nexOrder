@@ -222,6 +222,17 @@ export function usePurchaseReturnAction(id: string) {
   })
 }
 
+/** 最近采购价参考。 */
+export interface PriceHint {
+  priceMicro: number
+  docDate: string
+  code: string
+}
+
+export function fetchPriceHint(supplierId: string, goodsId: string) {
+  return api.get<PriceHint | null>('/purchases/price-hint', { supplierId, goodsId })
+}
+
 /** 退货单全局列表：按单号/状态/供应商/日期筛选，数据范围由后端裁剪。 */
 export function useReturnList(query: Record<string, unknown>) {
   return useQuery({

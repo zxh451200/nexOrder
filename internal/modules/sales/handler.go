@@ -203,6 +203,22 @@ func (h *Handler) Action(action string) gin.HandlerFunc {
 	}
 }
 
+// PriceHint GET /sales/price-hint?customerId=&goodsId= —— 最近成交价（录单参考）。
+func (h *Handler) PriceHint(c *gin.Context) {
+	cid, err1 := idgen.Parse(c.Query("customerId"))
+	gid, err2 := idgen.Parse(c.Query("goodsId"))
+	if err1 != nil || err2 != nil || cid == 0 || gid == 0 {
+		response.Fail(c, response.BadRequest("error.bad_request").WithMsg("需要 customerId 与 goodsId"))
+		return
+	}
+	v, err := h.svc.PriceHint(c.Request.Context(), cid, gid)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, v)
+}
+
 // ListReturns GET /sales-returns —— 退货单全局列表（数据范围裁剪）。
 func (h *Handler) ListReturns(c *gin.Context) {
 	sc, ok := h.scope(c)

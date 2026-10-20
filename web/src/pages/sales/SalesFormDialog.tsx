@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useQueries } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +13,7 @@ import { Button } from '@/framework/ui/button'
 import { Input } from '@/framework/ui/input'
 import { Textarea } from '@/framework/ui/textarea'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/framework/ui/form'
-import { useSaveSales, useSales, type SalesForm } from './api'
+import { fetchPriceHint, useSaveSales, useSales, type SalesForm } from './api'
 import {
   LineItemsEditor,
   lineFromItem,
@@ -64,6 +65,25 @@ export function SalesFormDialog({ open, onOpenChange, editingId }: SalesFormDial
   )
 
   const form = useForm<FormValues>({ resolver: zodResolver(schema) as never, defaultValues: empty })
+
+  // 最近成交价：按「客户 + 商品」拉参考价，点了才填进单价，不自动覆盖用户输入。
+  const customerId = form.watch('customerId')
+  const goodsIds = useMemo(() => [...new Set(lines.map((l) => l.goodsId).filter(Boolean))], [lines])
+  const hintQueries = useQueries({
+    queries: goodsIds.map((gid) => ({
+      queryKey: ['sales', 'price-hint', customerId, gid],
+      queryFn: () => fetchPriceHint(customerId, gid),
+      enabled: !!customerId,
+      staleTime: 5 * 60_000,
+    })),
+  })
+  const priceHints = useMemo(() => {
+    const out: Record<string, { priceMicro: number; docDate: string }> = {}
+    hintQueries.forEach((q, i) => {
+      if (q.data) out[goodsIds[i]] = q.data
+    })
+    return out
+  }, [hintQueries, goodsIds])
 
   // 打开时初始化：新建给一行空明细，编辑回读详情后带出行。
   useEffect(() => {
@@ -235,7 +255,7 @@ export function SalesFormDialog({ open, onOpenChange, editingId }: SalesFormDial
             />
           </FormGrid>
 
-          <LineItemsEditor ns="sales" lines={lines} onChange={setLines} disabled={!!editingId && isLoading} />
+          <LineItemsEditor ns="sales" lines={lines} onChange={setLines} disabled={!!editingId && isLoading} priceHints={priceHints} />
         </FormLayout>
       </Form>
     </ResponsiveDialog>

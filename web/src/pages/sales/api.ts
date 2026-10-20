@@ -221,6 +221,17 @@ export function useSalesReturnAction(id: string) {
   })
 }
 
+/** 最近成交价：录单时给业务员一个可点选的参考价。 */
+export interface PriceHint {
+  priceMicro: number
+  docDate: string
+  code: string
+}
+
+export function fetchPriceHint(customerId: string, goodsId: string) {
+  return api.get<PriceHint | null>('/sales/price-hint', { customerId, goodsId })
+}
+
 /** 退货单全局列表：按单号/状态/客户/日期筛选，数据范围由后端裁剪。 */
 export function useReturnList(query: Record<string, unknown>) {
   return useQuery({
