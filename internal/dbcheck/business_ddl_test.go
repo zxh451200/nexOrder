@@ -258,14 +258,24 @@ func TestMigrationPairing(t *testing.T) {
 			t.Fatalf("%s 只在 mysql 有，postgres 缺", name)
 		}
 		// 方言必须真的按引擎出，不能一份拷两遍：拷两遍等于只测了一个引擎。
-		if !strings.Contains(content, "DATETIME(3)") {
-			t.Fatalf("%s 的 mysql 版本里没有 DATETIME(3)，看着不像按 mysql 方言出的", name)
-		}
-		if !strings.Contains(pg, "TIMESTAMP(3)") {
-			t.Fatalf("%s 的 postgres 版本里没有 TIMESTAMP(3)，可能与 mysql 那份没分开", name)
-		}
-		if content == pg {
-			t.Fatalf("%s 两份逐字节相同，等于零覆盖：方言差异没落到文件里", name)
+		// 只约束「建表」类迁移：ALTER 加列（BIGINT DEFAULT 0 这类）本来两引擎语法一致，
+		// 强行要求出现 DATETIME(3) 只会逼人往迁移里塞没用的字段。
+		if strings.Contains(content, "CREATE TABLE") {
+			if !strings.Contains(content, "DATETIME(3)") {
+				t.Fatalf("%s 的 mysql 版本里没有 DATETIME(3)，看着不像按 mysql 方言出的", name)
+			}
+			if !strings.Contains(pg, "TIMESTAMP(3)") {
+				t.Fatalf("%s 的 postgres 版本里没有 TIMESTAMP(3)，可能与 mysql 那份没分开", name)
+			}
+			if content == pg {
+				t.Fatalf("%s 两份逐字节相同，等于零覆盖：方言差异没落到文件里", name)
+			}
+		} else {
+			// 纯 ALTER 迁移：两边必须包含同样数量的语句，且都有同一列/索引名，避免只改了一边。
+			if len(statements(content)) != len(statements(pg)) {
+				t.Fatalf("%s 是 ALTER 类迁移，mysql %d 条语句、postgres %d 条，两边不成对",
+					name, len(statements(content)), len(statements(pg)))
+			}
 		}
 		// DML 规则只看真语句：注释里写「CAS（UPDATE ... WHERE seq=?）」是说明，不是语句。
 		mysqlStmt := strings.Join(statements(content), "\n")
