@@ -16,12 +16,12 @@ func seedMenus(db *gorm.DB) error {
 	_, err := seed.Menus(db, []seed.MenuItem{
 		bizmenu.Print(),
 		{Parent: "dir:/docprint", Code: PermList, Type: "menu", Title: "docprint.menuTemplates", Icon: "Printer", Path: "/docprint",
-			Component: "docprint/TemplatePage", Perm: PermList, Sort: 400, KeepAlive: true},
+			Component: "docprint/TemplatesPage", Perm: PermList, Sort: 400, KeepAlive: true},
 		{Parent: PermList, Code: "docprint:edit", Type: "button", Title: "common.edit", Perm: PermEdit, Sort: 10},
 		{Parent: PermList, Code: "docprint:design", Type: "button", Title: "docprint.action.design", Perm: PermDesign, Sort: 20},
 
 		{Parent: "dir:/docprint", Code: "docprint:logs", Type: "menu", Title: "docprint.menuLogs", Icon: "ScrollText", Path: "/docprint/logs",
-			Component: "docprint/LogPage", Perm: PermList, Sort: 401, KeepAlive: true},
+			Component: "docprint/LogsPage", Perm: PermList, Sort: 401, KeepAlive: true},
 	})
 	return err
 }
