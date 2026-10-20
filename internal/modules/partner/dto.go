@@ -69,3 +69,31 @@ type PriceQuery struct {
 	GoodsID   idgen.ID
 	Keyword   string
 }
+
+// AddrView 是往来单位地址返回体。
+type AddrView struct {
+	ID        idgen.ID  `json:"id"`
+	PartnerID idgen.ID  `json:"partnerId"`
+	Label     string    `json:"label"`
+	Contact   string    `json:"contact"`
+	Phone     string    `json:"phone"`
+	Province  string    `json:"province"`
+	City      string    `json:"city"`
+	District  string    `json:"district"`
+	Detail    string    `json:"detail"`
+	IsDefault bool      `json:"isDefault"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// AddrForm 是地址新增/修改入参；id 为空即新增。
+type AddrForm struct {
+	PartnerID idgen.ID `json:"partnerId"`
+	Label     string   `json:"label"`
+	Contact   string   `json:"contact"`
+	Phone     string   `json:"phone"`
+	Province  string   `json:"province"`
+	City      string   `json:"city"`
+	District  string   `json:"district"`
+	Detail    string   `json:"detail"`
+	IsDefault bool     `json:"isDefault"`
+}

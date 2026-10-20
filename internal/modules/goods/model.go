@@ -29,3 +29,17 @@ type Goods struct {
 }
 
 func (Goods) TableName() string { return "biz_goods" }
+
+// GoodsSKU 对应 biz_goods_sku：商品的多规格编码。库存键仍按 仓库+商品+批次，
+// SKU 只作为单据明细的规格标识（计划的口径）。
+type GoodsSKU struct {
+	database.TenantModel
+	GoodsID   idgen.ID       `gorm:"column:goods_id"`
+	Code      string         `gorm:"column:code"`
+	Spec      string         `gorm:"column:spec"`
+	BarCode   string         `gorm:"column:bar_code"`
+	Status    string         `gorm:"column:status"`
+	DeletedAt gorm.DeletedAt `gorm:"column:deleted_at"`
+}
+
+func (GoodsSKU) TableName() string { return "biz_goods_sku" }

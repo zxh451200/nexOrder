@@ -36,6 +36,12 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 	r.DELETE("/goodses/:id", core.Perm("goods:delete"), h.Delete)
 	r.DELETE("/goodses", core.Perm("goods:delete"), h.DeleteBatch)
 
+	// 商品多规格：同一商品下规格编码唯一；库存仍按 仓库+商品+批次（SKU 只进单据明细）。
+	r.GET("/goods-skus", core.Perm("goods:list"), h.ListSKUs)
+	r.POST("/goods-skus", core.Perm("goods:edit"), audit("商品", "sku"), h.CreateSKU)
+	r.PUT("/goods-skus/:id", core.Perm("goods:edit"), audit("商品", "sku_update"), h.UpdateSKU)
+	r.DELETE("/goods-skus/:id", core.Perm("goods:delete"), audit("商品", "sku_delete"), h.DeleteSKU)
+
 	// Excel 导入：模板下载 + 上传。导入写多行，按用户限流并留审计。
 	r.GET("/goodses/import-template", core.Perm("goods:edit"), h.ImportTemplate)
 	r.POST("/goodses/import", core.Perm("goods:edit"),

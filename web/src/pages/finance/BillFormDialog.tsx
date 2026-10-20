@@ -40,6 +40,7 @@ function lineFromBillItem(it: BillItem): LineRow {
     id: it.id,
     goodsId: it.goodsId,
     goodsName: '',
+    skuId: '',
     uom: it.uom,
     qty: qtyText(it.qtyMilli),
     price: priceText(it.unitPriceMicro),

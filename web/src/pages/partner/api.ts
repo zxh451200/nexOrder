@@ -133,3 +133,45 @@ export function useDeletePartnerPrice() {
     onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'prices'] }),
   })
 }
+
+/** 往来单位地址（PartnerAddr）：默认地址每个往来单位最多一条。 */
+export interface PartnerAddr {
+  id: string
+  partnerId: string
+  label: string
+  contact: string
+  phone: string
+  province: string
+  city: string
+  district: string
+  detail: string
+  isDefault: boolean
+  updatedAt: string
+}
+
+export type PartnerAddrBody = Omit<PartnerAddr, 'id' | 'updatedAt' | 'partnerId'> & { partnerId: string }
+
+export function usePartnerAddrs(partnerId: string | undefined) {
+  return useQuery({
+    queryKey: [...KEY, 'addrs', partnerId ?? ''],
+    queryFn: () => api.get<PartnerAddr[]>('/partner-addrs', { partnerId }),
+    enabled: !!partnerId,
+  })
+}
+
+export function useSavePartnerAddr() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: PartnerAddrBody }) =>
+      id ? api.put<PartnerAddr>(`/partner-addrs/${id}`, body) : api.post<PartnerAddr>('/partner-addrs', body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'addrs'] }),
+  })
+}
+
+export function useDeletePartnerAddr() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.del(`/partner-addrs/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'addrs'] }),
+  })
+}

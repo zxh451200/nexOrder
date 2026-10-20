@@ -12,6 +12,7 @@ import { ResponsiveDialog } from '@/framework/components/ResponsiveDialog'
 import { Button } from '@/framework/ui/button'
 import { api } from '@/framework/request/http'
 import type { PartnerPrice } from '@/pages/partner/api'
+import type { GoodsSku } from '@/pages/goods/api'
 import { Input } from '@/framework/ui/input'
 import { Textarea } from '@/framework/ui/textarea'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/framework/ui/form'
@@ -105,6 +106,22 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
     })
     return out
   }, [agreedQueries, goodsIds])
+
+  // 商品规格：有规格的商品在明细行里多一个下拉；库存仍按 商品+仓库+批次。
+  const skuQueries = useQueries({
+    queries: goodsIds.map((gid) => ({
+      queryKey: ['goods', 'skus', gid],
+      queryFn: () => api.get<GoodsSku[]>('/goods-skus', { goodsId: gid, enabled: '1' }),
+      staleTime: 5 * 60_000,
+    })),
+  })
+  const skuOptions = useMemo(() => {
+    const out: Record<string, { id: string; code: string; spec: string }[]> = {}
+    skuQueries.forEach((q, i) => {
+      if (q.data?.length) out[goodsIds[i]] = q.data.map((s) => ({ id: s.id, code: s.code, spec: s.spec }))
+    })
+    return out
+  }, [skuQueries, goodsIds])
 
   // 打开时初始化：新建给一行空明细，编辑回读详情后带出行。
   useEffect(() => {
@@ -276,7 +293,7 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
             />
           </FormGrid>
 
-          <LineItemsEditor ns="purchase" lines={lines} onChange={setLines} disabled={!!editingId && isLoading} priceHints={priceHints} agreedPrices={agreedPrices} />
+          <LineItemsEditor ns="purchase" lines={lines} onChange={setLines} disabled={!!editingId && isLoading} priceHints={priceHints} agreedPrices={agreedPrices} skus={skuOptions} />
         </FormLayout>
       </Form>
     </ResponsiveDialog>

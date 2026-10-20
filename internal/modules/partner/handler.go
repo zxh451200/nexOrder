@@ -145,3 +145,37 @@ func (h *Handler) DeletePrice(c *gin.Context) {
 		respond(c, gin.H{"deleted": true}, h.svc.DeletePrice(c.Request.Context(), id))
 	}
 }
+
+// ---- 地址 ----
+
+// ListAddrs GET /partner-addrs?partnerId=
+func (h *Handler) ListAddrs(c *gin.Context) {
+	list, err := h.svc.ListAddrs(c.Request.Context(), queryID(c, "partnerId"))
+	respond(c, list, err)
+}
+
+func (h *Handler) saveAddr(c *gin.Context, id idgen.ID) {
+	var f AddrForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.SaveAddr(c.Request.Context(), id, f)
+	respond(c, v, err)
+}
+
+// CreateAddr POST /partner-addrs
+func (h *Handler) CreateAddr(c *gin.Context) { h.saveAddr(c, 0) }
+
+// UpdateAddr PUT /partner-addrs/:id
+func (h *Handler) UpdateAddr(c *gin.Context) {
+	if id, ok := paramID(c); ok {
+		h.saveAddr(c, id)
+	}
+}
+
+// DeleteAddr DELETE /partner-addrs/:id
+func (h *Handler) DeleteAddr(c *gin.Context) {
+	if id, ok := paramID(c); ok {
+		respond(c, gin.H{"deleted": true}, h.svc.DeleteAddr(c.Request.Context(), id))
+	}
+}

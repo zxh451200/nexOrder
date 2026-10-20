@@ -103,3 +103,38 @@ export async function downloadGoodsTemplate() {
   a.click()
   URL.revokeObjectURL(url)
 }
+
+/** 商品规格（GoodsSKU）：同一商品下编码唯一，库存仍按 商品+仓库+批次。 */
+export interface GoodsSku {
+  id: string
+  goodsId: string
+  code: string
+  spec: string
+  barCode: string
+  status: string
+}
+
+export function useGoodsSkus(goodsId: string | undefined, enabledOnly = false) {
+  return useQuery({
+    queryKey: [...KEY, 'skus', goodsId ?? '', enabledOnly],
+    queryFn: () => api.get<GoodsSku[]>('/goods-skus', { goodsId, enabled: enabledOnly ? '1' : undefined }),
+    enabled: !!goodsId,
+  })
+}
+
+export function useSaveGoodsSku() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: Omit<GoodsSku, 'id'> }) =>
+      id ? api.put<GoodsSku>(`/goods-skus/${id}`, body) : api.post<GoodsSku>('/goods-skus', body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'skus'] }),
+  })
+}
+
+export function useDeleteGoodsSku() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.del(`/goods-skus/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'skus'] }),
+  })
+}

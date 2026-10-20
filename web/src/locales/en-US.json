@@ -34,5 +34,40 @@
     "deleteConfirm": "Delete the agreed price for \"{{name}}\"?",
     "hint": "Agreed price {{price}}",
     "hintAdmin": "Only one agreed price is kept per partner and goods item; saving again updates the existing record."
+  },
+  "partnerAddr": {
+    "title": "Addresses",
+    "label": "Label",
+    "labelPlaceholder": "e.g. Shipping address",
+    "contact": "Contact",
+    "phone": "Phone",
+    "province": "Province",
+    "city": "City",
+    "district": "District",
+    "detail": "Address",
+    "isDefault": "Set as default",
+    "defaultTag": "Default",
+    "add": "Add Address",
+    "empty": "No addresses",
+    "labelRequired": "Enter an address label",
+    "detailRequired": "Enter the street address",
+    "deleteConfirm": "Delete address \"{{name}}\"?",
+    "saved": "Address saved"
+  },
+  "goodsSku": {
+    "title": "SKUs",
+    "code": "SKU Code",
+    "spec": "Spec",
+    "barCode": "Barcode",
+    "enabled": "Enabled",
+    "enabledOn": "Enabled",
+    "enabledOff": "Disabled",
+    "add": "Add SKU",
+    "empty": "No SKUs",
+    "codeRequired": "SKU code is required",
+    "deleteConfirm": "Delete SKU \"{{code}}\"?",
+    "saved": "SKU saved",
+    "pick": "Choose SKU",
+    "none": "No SKU"
   }
 }

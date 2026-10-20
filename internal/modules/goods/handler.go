@@ -119,3 +119,39 @@ func (h *Handler) DeleteBatch(c *gin.Context) {
 	}
 	respond(c, nil, h.svc.Delete(c.Request.Context(), ids))
 }
+
+// ---- 规格 ----
+
+// ListSKUs GET /goods-skus?goodsId=&keyword=&enabled=1
+func (h *Handler) ListSKUs(c *gin.Context) {
+	goodsID, _ := idgen.Parse(c.Query("goodsId"))
+	enabled := c.Query("enabled") == "1"
+	list, err := h.svc.ListSKUs(c.Request.Context(), goodsID, strings.TrimSpace(c.Query("keyword")), enabled)
+	respond(c, list, err)
+}
+
+func (h *Handler) saveSKU(c *gin.Context, id idgen.ID) {
+	var f SKUForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.SaveSKU(c.Request.Context(), id, f)
+	respond(c, v, err)
+}
+
+// CreateSKU POST /goods-skus
+func (h *Handler) CreateSKU(c *gin.Context) { h.saveSKU(c, 0) }
+
+// UpdateSKU PUT /goods-skus/:id
+func (h *Handler) UpdateSKU(c *gin.Context) {
+	if id, ok := paramID(c); ok {
+		h.saveSKU(c, id)
+	}
+}
+
+// DeleteSKU DELETE /goods-skus/:id
+func (h *Handler) DeleteSKU(c *gin.Context) {
+	if id, ok := paramID(c); ok {
+		respond(c, gin.H{"deleted": true}, h.svc.DeleteSKU(c.Request.Context(), id))
+	}
+}

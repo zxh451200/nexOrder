@@ -39,3 +39,21 @@ type PartnerPrice struct {
 }
 
 func (PartnerPrice) TableName() string { return "biz_partner_price" }
+
+// PartnerAddr 对应 biz_partner_addr：一个往来单位可有多个地址，
+// 默认地址每个往来单位最多一条（服务层在同一事务里清旧默认）。
+type PartnerAddr struct {
+	database.TenantModel
+	PartnerID idgen.ID       `gorm:"column:partner_id"`
+	Label     string         `gorm:"column:label"`
+	Contact   string         `gorm:"column:contact"`
+	Phone     string         `gorm:"column:phone"`
+	Province  string         `gorm:"column:province"`
+	City      string         `gorm:"column:city"`
+	District  string         `gorm:"column:district"`
+	Detail    string         `gorm:"column:detail"`
+	IsDefault bool           `gorm:"column:is_default"`
+	DeletedAt gorm.DeletedAt `gorm:"column:deleted_at"`
+}
+
+func (PartnerAddr) TableName() string { return "biz_partner_addr" }

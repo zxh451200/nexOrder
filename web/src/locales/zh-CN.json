@@ -14,7 +14,8 @@
     "print": "打印"
   },
   "attachment": {
-    "title": "附件",    "empty": "暂无附件",
+    "title": "附件",
+    "empty": "暂无附件",
     "delete": "删除附件",
     "deleteConfirm": "删除附件「{{name}}」？（不会删除文件模块里的原文件）",
     "uploadFailed": "附件保存失败",
@@ -33,5 +34,40 @@
     "deleteConfirm": "删除「{{name}}」的协议价？",
     "hint": "协议价 {{price}}",
     "hintAdmin": "同一往来单位与商品只保留一条协议价，改价会更新原记录。"
+  },
+  "partnerAddr": {
+    "title": "地址",
+    "label": "地址标签",
+    "labelPlaceholder": "如 收货地址",
+    "contact": "联系人",
+    "phone": "电话",
+    "province": "省",
+    "city": "市",
+    "district": "区/县",
+    "detail": "详细地址",
+    "isDefault": "设为默认",
+    "defaultTag": "默认",
+    "add": "新增地址",
+    "empty": "暂无地址",
+    "labelRequired": "请填写地址标签",
+    "detailRequired": "请填写详细地址",
+    "deleteConfirm": "删除地址「{{name}}」？",
+    "saved": "地址已保存"
+  },
+  "goodsSku": {
+    "title": "规格",
+    "code": "规格编码",
+    "spec": "规格",
+    "barCode": "条码",
+    "enabled": "启用",
+    "enabledOn": "启用",
+    "enabledOff": "停用",
+    "add": "新增规格",
+    "empty": "暂无规格",
+    "codeRequired": "规格编码不能为空",
+    "deleteConfirm": "删除规格「{{code}}」？",
+    "saved": "规格已保存",
+    "pick": "选择规格",
+    "none": "不指定规格"
   }
 }

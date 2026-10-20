@@ -50,3 +50,22 @@ type ListQuery struct {
 	Page     int
 	PageSize int
 }
+
+// SKUView 是商品规格返回体。
+type SKUView struct {
+	ID      idgen.ID `json:"id"`
+	GoodsID idgen.ID `json:"goodsId"`
+	Code    string   `json:"code"`
+	Spec    string   `json:"spec"`
+	BarCode string   `json:"barCode"`
+	Status  string   `json:"status"`
+}
+
+// SKUForm 是规格新增/修改入参；同一商品下编码唯一。
+type SKUForm struct {
+	GoodsID idgen.ID `json:"goodsId"`
+	Code    string   `json:"code"`
+	Spec    string   `json:"spec"`
+	BarCode string   `json:"barCode"`
+	Status  string   `json:"status"`
+}

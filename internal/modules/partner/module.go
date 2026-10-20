@@ -42,6 +42,12 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 	r.POST("/partner-prices", core.Perm("partner:edit"), audit("往来单位", "price"), h.SavePrice)
 	r.DELETE("/partner-prices/:id", core.Perm("partner:delete"), audit("往来单位", "price_delete"), h.DeletePrice)
 
+	// 地址：一个往来单位多个收货/开票地址，默认地址最多一条。
+	r.GET("/partner-addrs", core.Perm("partner:list"), h.ListAddrs)
+	r.POST("/partner-addrs", core.Perm("partner:edit"), audit("往来单位", "addr"), h.CreateAddr)
+	r.PUT("/partner-addrs/:id", core.Perm("partner:edit"), audit("往来单位", "addr_update"), h.UpdateAddr)
+	r.DELETE("/partner-addrs/:id", core.Perm("partner:delete"), audit("往来单位", "addr_delete"), h.DeleteAddr)
+
 	// Excel 导入：模板下载 + 上传。导入写多行数据，按用户限流并留审计。
 	r.GET("/partners/import-template", core.Perm("partner:edit"), h.ImportTemplate)
 	r.POST("/partners/import", core.Perm("partner:edit"),

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Handshake, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { Handshake, MapPin, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Can } from '@/framework/auth/Can'
@@ -14,6 +14,7 @@ import { Input } from '@/framework/ui/input'
 import { useDeletePartners, usePartnerList, type Partner, type PartnerQuery } from './api'
 import { PartnerFormDialog } from './PartnerFormDialog'
 import { PartnerImportDialog } from './PartnerImportDialog'
+import { PartnerAddrDialog } from './PartnerAddrDialog'
 import { PartnerPriceDialog } from './PartnerPriceDialog'
 
 export default function PartnerPage() {
@@ -30,6 +31,7 @@ export default function PartnerPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Partner | null>(null)
   const [pricePartner, setPricePartner] = useState<Partner | null>(null)
+  const [addrPartner, setAddrPartner] = useState<Partner | null>(null)
 
   const openForm = (row: Partner | null) => {
     setEditing(row)
@@ -173,6 +175,9 @@ export default function PartnerPage() {
               <Button variant="ghost" size="icon" aria-label={t('agreedPrice.title')} onClick={() => setPricePartner(r)}>
                 <Handshake aria-hidden="true" />
               </Button>
+              <Button variant="ghost" size="icon" aria-label={t('partnerAddr.title')} onClick={() => setAddrPartner(r)}>
+                <MapPin aria-hidden="true" />
+              </Button>
             </Can>
             <Can perm="partner:delete">
               <Button variant="ghost" size="icon" className="text-destructive" aria-label={t('common.delete')} onClick={() => onDelete([r.id])}>
@@ -186,6 +191,7 @@ export default function PartnerPage() {
       <PartnerFormDialog open={formOpen} onOpenChange={setFormOpen} editing={editing} />
       <PartnerImportDialog open={importOpen} onOpenChange={setImportOpen} />
       <PartnerPriceDialog partner={pricePartner} open={!!pricePartner} onOpenChange={(o) => !o && setPricePartner(null)} />
+      <PartnerAddrDialog partner={addrPartner} open={!!addrPartner} onOpenChange={(o) => !o && setAddrPartner(null)} />
     </PageContainer>
   )
 }

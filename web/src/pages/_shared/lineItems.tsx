@@ -57,6 +57,7 @@ export interface LineRow {
   id: string
   goodsId: string
   goodsName: string
+  skuId: string
   uom: string
   qty: string
   price: string
@@ -68,7 +69,7 @@ export interface LineRow {
 let seq = 0
 export function newLine(): LineRow {
   seq += 1
-  return { key: `l${Date.now()}-${seq}`, id: '', goodsId: '', goodsName: '', uom: '', qty: '', price: '', discount: '', rate: '', remark: '' }
+  return { key: `l${Date.now()}-${seq}`, id: '', goodsId: '', goodsName: '', skuId: '', uom: '', qty: '', price: '', discount: '', rate: '', remark: '' }
 }
 
 export function lineFromItem(it: LineItemForm): LineRow {
@@ -77,6 +78,7 @@ export function lineFromItem(it: LineItemForm): LineRow {
     id: it.id,
     goodsId: it.goodsId,
     goodsName: '',
+    skuId: it.skuId,
     uom: it.uom,
     qty: qtyText(it.qtyMilli),
     price: priceText(it.unitPriceMicro),
@@ -107,7 +109,7 @@ export function parseLines(rows: LineRow[], ns: string): ParseResult {
     const rate = r.rate.trim() === '' ? 0 : textToRateMicro(r.rate)
     if (rate === null || rate < 0 || rate > 1000000) return { errorKey: `${ns}.validation.rateRange` }
     items.push({
-      id: r.id, goodsId: r.goodsId, skuId: '', batchId: '', uom: r.uom, qtyMilli: qty,
+      id: r.id, goodsId: r.goodsId, skuId: r.skuId || '', batchId: '', uom: r.uom, qtyMilli: qty,
       uom2: '', qty2Milli: 0, unitPriceMicro: price, discountCent: discount, taxRateMicro: rate,
       costMicro: 0, remark: r.remark,
     })
@@ -133,6 +135,8 @@ export interface LineItemsEditorProps {
   priceHints?: Record<string, { priceMicro: number; docDate: string }>
   /** 每个商品的协议价（key = goodsId）：优先于上次成交价显示 */
   agreedPrices?: Record<string, number>
+  /** 每个商品可选的规格（key = goodsId）；没有规格的商品不显示选择框 */
+  skus?: Record<string, { id: string; code: string; spec: string }[]>
 }
 
 export function LineItemsEditor({
@@ -144,6 +148,7 @@ export function LineItemsEditor({
   uomDict = 'biz_unit',
   priceHints,
   agreedPrices,
+  skus,
 }: LineItemsEditorProps) {
   const { t } = useTranslation()
 
@@ -198,8 +203,22 @@ export function LineItemsEditor({
                   labelKey="name"
                   value={l.goodsId}
                   disabled={disabled}
-                  onChange={(v: string) => patch(l.key, { goodsId: String(v ?? '') })}
+                  onChange={(v: string) => patch(l.key, { goodsId: String(v ?? ''), skuId: '' })}
                 />
+                {skus?.[l.goodsId]?.length ? (
+                  <select
+                    className={touchInput}
+                    aria-label={t('goodsSku.pick')}
+                    value={l.skuId}
+                    disabled={disabled}
+                    onChange={(e) => patch(l.key, { skuId: e.target.value })}
+                  >
+                    <option value="">{t('goodsSku.none')}</option>
+                    {skus[l.goodsId].map((s) => (
+                      <option key={s.id} value={s.id}>{s.spec ? `${s.code} / ${s.spec}` : s.code}</option>
+                    ))}
+                  </select>
+                ) : null}
               </div>
               <div className="flex min-w-0 flex-col gap-1">
                 <label className="text-xs text-muted-foreground md:sr-only">{t(`${ns}.field.uom`)}</label>

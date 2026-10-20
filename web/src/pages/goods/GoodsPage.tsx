@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { Layers, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Can } from '@/framework/auth/Can'
@@ -15,6 +15,7 @@ import { Input } from '@/framework/ui/input'
 import { qtyText } from '@/pages/_shared/money'
 import { useDeleteGoodss, useGoodsList, type Goods, type GoodsQuery } from './api'
 import { GoodsFormDialog } from './GoodsFormDialog'
+import { GoodsSkuDialog } from './GoodsSkuDialog'
 import { GoodsImportDialog } from './GoodsImportDialog'
 
 export default function GoodsPage() {
@@ -30,6 +31,7 @@ export default function GoodsPage() {
   const [selected, setSelected] = useState<string[]>([])
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Goods | null>(null)
+  const [skuGoods, setSkuGoods] = useState<Goods | null>(null)
 
   const openForm = (row: Goods | null) => {
     setEditing(row)
@@ -193,6 +195,9 @@ export default function GoodsPage() {
               <Button variant="ghost" size="icon" aria-label={t('common.edit')} onClick={() => openForm(r)}>
                 <Pencil aria-hidden="true" />
               </Button>
+              <Button variant="ghost" size="icon" aria-label={t('goodsSku.title')} onClick={() => setSkuGoods(r)}>
+                <Layers aria-hidden="true" />
+              </Button>
             </Can>
             <Can perm="goods:delete">
               <Button variant="ghost" size="icon" className="text-destructive" aria-label={t('common.delete')} onClick={() => onDelete([r.id])}>
@@ -204,6 +209,7 @@ export default function GoodsPage() {
       />
 
       <GoodsFormDialog open={formOpen} onOpenChange={setFormOpen} editing={editing} />
+      <GoodsSkuDialog goods={skuGoods} open={!!skuGoods} onOpenChange={(o) => !o && setSkuGoods(null)} />
       <GoodsImportDialog open={importOpen} onOpenChange={setImportOpen} />
     </PageContainer>
   )
