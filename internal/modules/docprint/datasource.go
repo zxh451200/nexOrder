@@ -122,6 +122,7 @@ func joinOn(target, col, alias string) string {
 const (
 	joinGoods = "LEFT JOIN biz_goods g ON g.id = i.goods_id AND g.tenant_id = i.tenant_id"
 	joinCat   = "LEFT JOIN biz_category c ON c.id = g.category_id AND c.tenant_id = g.tenant_id"
+	joinSku   = "LEFT JOIN biz_goods_sku k ON k.id = i.sku_id AND k.tenant_id = i.tenant_id"
 )
 
 func partnerFields(prefix, label string) []Field {
@@ -148,7 +149,9 @@ func itemFields(extra ...Field) []Field {
 		{Key: "line_no", Label: "行号", Kind: KindInt, Col: "i.line_no", Weight: 1},
 		{Key: "goods_code", Label: "商品编码", Kind: KindText, Col: "g.code", Weight: 3},
 		{Key: "goods_name", Label: "商品名称", Kind: KindText, Col: "g.name", Weight: 5},
-		{Key: "goods_spec", Label: "规格", Kind: KindText, Col: "g.spec", Weight: 3},
+		{Key: "goods_spec", Label: "商品规格", Kind: KindText, Col: "g.spec", Weight: 3},
+		{Key: "sku_code", Label: "规格编码", Kind: KindText, Col: "k.code", Weight: 2},
+		{Key: "sku_spec", Label: "规格", Kind: KindText, Col: "k.spec", Weight: 3},
 		{Key: "bar_code", Label: "条码", Kind: KindText, Col: "g.bar_code", Weight: 3},
 		{Key: "category_name", Label: "分类", Kind: KindText, Col: "c.name", Weight: 3},
 		{Key: "uom", Label: "单位", Kind: KindText, Col: "i.uom", Weight: 1},
@@ -207,7 +210,7 @@ func stockLineDoc(docType, title string) DocMeta {
 		Field{Key: "target_warehouse_name", Label: "目标仓库", Kind: KindText, Col: "w2.name"},
 	)
 	m := docMeta(docType, title, "biz_stock_doc", "d.doc_type = '"+docType+"'", main,
-		&tableSpec{Table: "biz_stock_doc_item", Joins: []string{joinGoods, joinCat}, Fields: itemFields()})
+		&tableSpec{Table: "biz_stock_doc_item", Joins: []string{joinGoods, joinCat, joinSku}, Fields: itemFields()})
 	m.Main.Joins = append(m.Main.Joins,
 		joinOn("biz_partner", "partner_id", "p"), joinOn("biz_warehouse", "warehouse_id", "w"), joinOn("biz_warehouse", "target_warehouse_id", "w2"))
 	return m
@@ -227,7 +230,7 @@ func buildRegistry() map[string]DocMeta {
 		Field{Key: "settled", Label: "已核销金额", Kind: KindMoney, Col: "d.settled_cent"},
 	)
 	m := docMeta("sales_order", "销售订单", "biz_sales", "", commonMainFields(salesMain...),
-		&tableSpec{Table: "biz_sales_item", Joins: []string{joinGoods, joinCat},
+		&tableSpec{Table: "biz_sales_item", Joins: []string{joinGoods, joinCat, joinSku},
 			Fields: itemFields(
 				Field{Key: "delivered", Label: "已发货数量", Kind: KindQty, Col: "i.delivered_milli", Weight: 2},
 				Field{Key: "returned", Label: "已退货数量", Kind: KindQty, Col: "i.returned_milli", Weight: 2},
@@ -238,7 +241,7 @@ func buildRegistry() map[string]DocMeta {
 	srMain := append(partnerFields("customer", "客户"), warehouseFields()...)
 	srMain = append(srMain, Field{Key: "reason", Label: "退货原因", Kind: KindText, Col: "d.reason"})
 	m = docMeta("sales_return", "销售退货单", "biz_sales_return", "", commonMainFields(srMain...),
-		&tableSpec{Table: "biz_sales_return_item", Joins: []string{joinGoods, joinCat}, Fields: itemFields()})
+		&tableSpec{Table: "biz_sales_return_item", Joins: []string{joinGoods, joinCat, joinSku}, Fields: itemFields()})
 	m.Main.Joins = append(m.Main.Joins, joinOn("biz_partner", "customer_id", "p"), joinOn("biz_warehouse", "warehouse_id", "w"))
 	add(m)
 
@@ -250,7 +253,7 @@ func buildRegistry() map[string]DocMeta {
 		Field{Key: "settled", Label: "已核销金额", Kind: KindMoney, Col: "d.settled_cent"},
 	)
 	m = docMeta("purchase_order", "采购订单", "biz_purchase", "", commonMainFields(poMain...),
-		&tableSpec{Table: "biz_purchase_item", Joins: []string{joinGoods, joinCat},
+		&tableSpec{Table: "biz_purchase_item", Joins: []string{joinGoods, joinCat, joinSku},
 			Fields: itemFields(Field{Key: "received", Label: "已收货数量", Kind: KindQty, Col: "i.received_milli", Weight: 2})})
 	m.Main.Joins = append(m.Main.Joins, joinOn("biz_partner", "supplier_id", "p"), joinOn("biz_warehouse", "warehouse_id", "w"))
 	add(m)
@@ -258,7 +261,7 @@ func buildRegistry() map[string]DocMeta {
 	prMain := append(partnerFields("supplier", "供应商"), warehouseFields()...)
 	prMain = append(prMain, Field{Key: "reason", Label: "退货原因", Kind: KindText, Col: "d.reason"})
 	m = docMeta("purchase_return", "采购退货单", "biz_purchase_return", "", commonMainFields(prMain...),
-		&tableSpec{Table: "biz_purchase_return_item", Joins: []string{joinGoods, joinCat}, Fields: itemFields()})
+		&tableSpec{Table: "biz_purchase_return_item", Joins: []string{joinGoods, joinCat, joinSku}, Fields: itemFields()})
 	m.Main.Joins = append(m.Main.Joins, joinOn("biz_partner", "supplier_id", "p"), joinOn("biz_warehouse", "warehouse_id", "w"))
 	add(m)
 
@@ -277,7 +280,7 @@ func buildRegistry() map[string]DocMeta {
 		Field{Key: "diff_amount", Label: "差异金额", Kind: KindMoney, Col: "d.diff_amount_cent"},
 	)
 	m = docMeta("stocktake", "盘点单", "biz_stocktake", "", commonMainFields(stMain...),
-		&tableSpec{Table: "biz_stocktake_item", Joins: []string{joinGoods, joinCat}, Fields: []Field{
+		&tableSpec{Table: "biz_stocktake_item", Joins: []string{joinGoods, joinCat, joinSku}, Fields: []Field{
 			{Key: "line_no", Label: "行号", Kind: KindInt, Col: "i.line_no", Weight: 1},
 			{Key: "goods_code", Label: "商品编码", Kind: KindText, Col: "g.code", Weight: 3},
 			{Key: "goods_name", Label: "商品名称", Kind: KindText, Col: "g.name", Weight: 5},
@@ -302,7 +305,7 @@ func buildRegistry() map[string]DocMeta {
 		Field{Key: "is_opening", Label: "期初", Kind: KindBool, Col: "d.is_opening"},
 	)
 	m = docMeta("bill", "往来账单", "biz_bill", "", commonMainFields(billMain...),
-		&tableSpec{Table: "biz_bill_item", Joins: []string{joinGoods, joinCat}, Fields: itemFields()})
+		&tableSpec{Table: "biz_bill_item", Joins: []string{joinGoods, joinCat, joinSku}, Fields: itemFields()})
 	m.Main.Joins = append(m.Main.Joins, joinOn("biz_partner", "partner_id", "p"))
 	add(m)
 
@@ -455,11 +458,14 @@ func (d *Doc) fillAgg(meta DocMeta) {
 	d.Agg["amount_upper"] = textValue(upper)
 }
 
+// selectList 把注册表的列表达式加上 AS 别名。
+// 别名不是装饰：Scan 到 map 时键是数据库返回的列名，若直接选 "g.code" 得到键 "code"，
+// 而调用方按键 "goods_code" 取值，整张明细就会静默变成空白（2026-10-21 的用例抓到）。
 func selectList(fs []Field) (exprs, aliases []string) {
 	exprs = make([]string, 0, len(fs))
 	aliases = make([]string, 0, len(fs))
 	for _, f := range fs {
-		exprs = append(exprs, f.Col)
+		exprs = append(exprs, f.Col+" AS "+f.Key)
 		aliases = append(aliases, f.Key)
 	}
 	return exprs, aliases
