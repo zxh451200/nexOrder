@@ -732,3 +732,44 @@ func TestItemSkuHydratesOnGet(t *testing.T) {
 		t.Fatalf("规格未回带: %+v", got.Items)
 	}
 }
+
+// TestFromQuotationCopiesLines 已审核报价单转销售订单：明细/客户/整单折让照搬，备注带报价单号。
+func TestFromQuotationCopiesLines(t *testing.T) {
+	f := setup(t)
+	qid, err := idgen.Next()
+	if err != nil {
+		t.Fatalf("取主键失败: %v", err)
+	}
+	itemID, _ := idgen.Next()
+	now := time.Now().UTC()
+	if err := f.db.WithContext(f.ctx).Exec(`INSERT INTO biz_quotation
+		(id, tenant_id, code, customer_id, warehouse_id, doc_date, status, owner_id, dept_id, period, discount_cent, remark, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		int64(qid), int64(testTenantID), "QT20261021-0001", int64(customerID), int64(warehouseID),
+		"2026-10-21", docflow.StatusApproved, int64(meID), 0, "2026-10", 100, "老客户", now, now).Error; err != nil {
+		t.Fatalf("插入报价单失败: %v", err)
+	}
+	if err := f.db.WithContext(f.ctx).Exec(`INSERT INTO biz_quotation_item
+		(id, tenant_id, doc_id, line_no, goods_id, uom, qty_milli, unit_price_micro, discount_cent, tax_rate_micro, remark, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		int64(itemID), int64(testTenantID), int64(qid), 1, int64(goodsID), "pcs", 2000, 1500000, 0, 130000, "", now, now).Error; err != nil {
+		t.Fatalf("插入报价明细失败: %v", err)
+	}
+
+	v, err := f.svc.FromQuotation(f.ctx, qid, f.actor(), all())
+	if err != nil {
+		t.Fatalf("转订单失败: %v", err)
+	}
+	if v.Status != docflow.StatusDraft || len(v.Items) != 1 {
+		t.Fatalf("应生成 1 行草稿订单，实际 %+v", v)
+	}
+	if v.Items[0].QtyMilli != 2000 || v.Items[0].UnitPriceMicro != 1500000 {
+		t.Fatalf("明细未照搬: %+v", v.Items[0])
+	}
+	if !strings.Contains(v.Remark, "QT20261021-0001") || !strings.Contains(v.Remark, "老客户") {
+		t.Fatalf("订单备注应带报价单号与原备注，实际 %q", v.Remark)
+	}
+	if v.DiscountCent != 100 {
+		t.Fatalf("整单折让应照搬，实际 %d", v.DiscountCent)
+	}
+}

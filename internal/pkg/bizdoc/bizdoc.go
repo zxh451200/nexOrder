@@ -40,6 +40,7 @@ func (seqRow) TableName() string { return "biz_doc_seq" }
 // 由 bizdoc_test 里的 TestPrefixCoversEveryDocType 盯住两边不许分叉。
 var Prefix = map[string]string{
 	"sales_order":     "SO",
+	"quotation":       "QT",
 	"sales_return":    "SR",
 	"purchase_order":  "PO",
 	"purchase_return": "PR",

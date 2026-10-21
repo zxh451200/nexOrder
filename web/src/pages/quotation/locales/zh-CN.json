@@ -1,0 +1,66 @@
+{
+  "quotation": {
+    "menu": "报价单",
+    "description": "给客户的价格承诺：审核后可一键转销售订单，本身不影响库存与往来",
+    "searchPlaceholder": "搜索报价单号 / 备注",
+    "codePlaceholder": "留空由系统自动取号",
+    "empty": "暂无报价单",
+    "convertSuccess": "已生成销售订单 {{code}}",
+    "action": {
+      "add": "新建报价单",
+      "edit": "编辑报价单",
+      "delete": "删除报价单",
+      "submit": "提交",
+      "approve": "审核",
+      "reject": "驳回",
+      "unapprove": "反审核",
+      "void": "作废",
+      "convert": "转订单"
+    },
+    "confirm": {
+      "action": "确定对报价单执行「{{action}}」？",
+      "convert": "把报价单 {{code}} 转成销售订单草稿？"
+    },
+    "field": {
+      "code": "报价单号",
+      "docDate": "单据日期",
+      "validUntil": "有效期至",
+      "customerName": "客户",
+      "warehouseName": "仓库",
+      "ownerName": "负责人",
+      "status": "状态",
+      "period": "会计期间",
+      "discountCent": "整单折让（元）",
+      "totalQtyMilli": "总数量",
+      "totalAmountCent": "金额合计",
+      "taxCent": "税额合计",
+      "remark": "备注",
+      "uom": "单位",
+      "qtyMilli": "数量",
+      "unitPriceMicro": "单价",
+      "amountCent": "金额",
+      "taxRateMicro": "税率"
+    },
+    "items": {
+      "title": "明细行",
+      "add": "添加一行",
+      "goods": "商品",
+      "rowNo": "第 {{no}} 行",
+      "lineTotal": "行价税合计",
+      "tax": "税额",
+      "remove": "删除该行",
+      "previewTotal": "预览合计（元）：",
+      "empty": "暂无明细行"
+    },
+    "validation": {
+      "docDateRequired": "请选择单据日期",
+      "customerRequired": "请选择客户",
+      "linesRequired": "至少需要一行明细",
+      "goodsRequired": "请选择商品",
+      "qtyPositive": "数量必须大于 0",
+      "priceNonNegative": "单价不能为负数",
+      "discountNonNegative": "优惠金额不能为负数",
+      "rateRange": "税率需在 0 - 100 之间"
+    }
+  }
+}

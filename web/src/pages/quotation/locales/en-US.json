@@ -1,0 +1,66 @@
+{
+  "quotation": {
+    "menu": "Quotations",
+    "description": "Price offers to customers: approved quotations can be converted into sales orders and never affect stock or balances",
+    "searchPlaceholder": "Search quotation number or remark",
+    "codePlaceholder": "Leave blank to auto-number",
+    "empty": "No quotations",
+    "convertSuccess": "Sales order {{code}} created",
+    "action": {
+      "add": "New Quotation",
+      "edit": "Edit Quotation",
+      "delete": "Delete Quotation",
+      "submit": "Submit",
+      "approve": "Approve",
+      "reject": "Reject",
+      "unapprove": "Unapprove",
+      "void": "Void",
+      "convert": "Convert to Order"
+    },
+    "confirm": {
+      "action": "Run \"{{action}}\" on this quotation?",
+      "convert": "Convert quotation {{code}} into a sales order draft?"
+    },
+    "field": {
+      "code": "Quotation No.",
+      "docDate": "Document Date",
+      "validUntil": "Valid Until",
+      "customerName": "Customer",
+      "warehouseName": "Warehouse",
+      "ownerName": "Owner",
+      "status": "Status",
+      "period": "Period",
+      "discountCent": "Order Discount",
+      "totalQtyMilli": "Total Qty",
+      "totalAmountCent": "Total Amount",
+      "taxCent": "Tax Total",
+      "remark": "Remark",
+      "uom": "Unit",
+      "qtyMilli": "Quantity",
+      "unitPriceMicro": "Unit Price",
+      "amountCent": "Amount",
+      "taxRateMicro": "Tax Rate"
+    },
+    "items": {
+      "title": "Line Items",
+      "add": "Add Line",
+      "goods": "Goods",
+      "rowNo": "Line {{no}}",
+      "lineTotal": "Line Total",
+      "tax": "Tax",
+      "remove": "Remove Line",
+      "previewTotal": "Preview Total: ",
+      "empty": "No lines"
+    },
+    "validation": {
+      "docDateRequired": "Choose the document date",
+      "customerRequired": "Choose a customer",
+      "linesRequired": "At least one line is required",
+      "goodsRequired": "Choose a goods item",
+      "qtyPositive": "Quantity must be greater than 0",
+      "priceNonNegative": "Unit price cannot be negative",
+      "discountNonNegative": "Discount cannot be negative",
+      "rateRange": "Tax rate must be between 0 and 100"
+    }
+  }
+}

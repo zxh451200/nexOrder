@@ -190,6 +190,7 @@ var spec = []Group{
 	// 代码里的 map 是真实注册表，字典只是给人看的，两边各写一套就会出现「字典里有的前缀代码取不到号」。
 	{"biz_doc_prefix", "单号前缀", []Item{
 		{"sales_order", "销售订单 SO", "Sales order SO", "default"},
+		{"quotation", "报价单 QT", "Quotation QT", "default"},
 		{"sales_return", "销售退货单 SR", "Sales return SR", "default"},
 		{"purchase_order", "采购订单 PO", "Purchase order PO", "default"},
 		{"purchase_return", "采购退货单 PR", "Purchase return PR", "default"},

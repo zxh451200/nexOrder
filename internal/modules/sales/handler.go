@@ -318,3 +318,17 @@ func (h *Handler) Returns(c *gin.Context) {
 	}
 	response.OK(c, list)
 }
+
+// FromQuotation POST /sales-orders/from-quotation —— 已审核报价单转销售订单草稿。
+func (h *Handler) FromQuotation(c *gin.Context) {
+	sc, ok := h.scope(c)
+	if !ok {
+		return
+	}
+	var f FromQuotationForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.FromQuotation(c.Request.Context(), f.QuotationID, h.actor(c), sc)
+	respond(c, v, err)
+}

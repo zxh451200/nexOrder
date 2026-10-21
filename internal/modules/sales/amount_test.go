@@ -2,6 +2,7 @@ package sales
 
 import (
 	"math"
+	"nextorder--git/internal/pkg/bizamount"
 	"testing"
 )
 
@@ -55,7 +56,7 @@ func TestCalcLineRejectsBadInput(t *testing.T) {
 		{"负单价", 1000, -1, 0, 0},
 		{"负折让", 1000, 100000, -1, 0},
 		{"负税率", 1000, 100000, 0, -1},
-		{"税率超100%", 1000, 100000, 0, maxTaxRateMicro + 1},
+		{"税率超100%", 1000, 100000, 0, bizamount.MaxTaxRateMicro + 1},
 		{"折让超金额", 1000, 100000, 10001, 0},
 		{"乘积溢出", math.MaxInt64 / 2, math.MaxInt64 / 2, 0, 0},
 	}
@@ -81,19 +82,19 @@ func TestRoundDivHalfUp(t *testing.T) {
 		{499999, 1000000, 0},
 	}
 	for _, c := range cases {
-		got, err := roundDiv(c.n, c.d)
+		got, err := bizamount.RoundDiv(c.n, c.d)
 		if err != nil {
-			t.Errorf("roundDiv(%d,%d) 失败: %v", c.n, c.d, err)
+			t.Errorf("bizamount.RoundDiv(%d,%d) 失败: %v", c.n, c.d, err)
 			continue
 		}
 		if got != c.want {
-			t.Errorf("roundDiv(%d,%d) = %d，期望 %d", c.n, c.d, got, c.want)
+			t.Errorf("bizamount.RoundDiv(%d,%d) = %d，期望 %d", c.n, c.d, got, c.want)
 		}
 	}
-	if _, err := roundDiv(-1, 100); err == nil {
+	if _, err := bizamount.RoundDiv(-1, 100); err == nil {
 		t.Error("负数分子必须拒绝，否则取整方向不可控")
 	}
-	if _, err := roundDiv(1, 0); err == nil {
+	if _, err := bizamount.RoundDiv(1, 0); err == nil {
 		t.Error("除数为 0 必须拒绝")
 	}
 }

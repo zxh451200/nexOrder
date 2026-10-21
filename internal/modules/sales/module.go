@@ -58,6 +58,9 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 	// 提交/审核是「点一下刷屏」最容易发生的地方，按用户限流。
 	throttle := middleware.RateLimit(d.Cache, d.Log, "biz-submit", middleware.ByUser(), 30, time.Minute)
 
+	// 报价单转订单：路径独立于 /saleses/:id，避免静态段与参数段冲突。
+	r.POST("/sales-orders/from-quotation", core.Perm(perm("edit")), audit("sales", "from_quotation"), h.FromQuotation)
+
 	for _, base := range []string{"/saleses", "/sales"} {
 		r.GET(base, core.Perm(perm("list")), h.List)
 		r.GET(base+"/:id", core.Perm(perm("list")), h.Get)

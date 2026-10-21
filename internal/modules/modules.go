@@ -17,6 +17,7 @@ import (
 	_ "nextorder--git/internal/modules/integration"
 	_ "nextorder--git/internal/modules/partner"
 	_ "nextorder--git/internal/modules/purchase"
+	_ "nextorder--git/internal/modules/quotation"
 	_ "nextorder--git/internal/modules/report"
 	_ "nextorder--git/internal/modules/sales"
 	_ "nextorder--git/internal/modules/stock"
