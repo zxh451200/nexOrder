@@ -17,6 +17,8 @@ type DocItemView struct {
 	GoodsID        idgen.ID `json:"goodsId"`
 	GoodsName      string   `json:"goodsName"`
 	SKUID          idgen.ID `json:"skuId"`
+	SkuCode        string   `json:"skuCode"`
+	SkuSpec        string   `json:"skuSpec"`
 	BatchID        idgen.ID `json:"batchId"`
 	BatchNo        string   `json:"batchNo"`
 	UOM            string   `json:"uom"`

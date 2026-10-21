@@ -61,6 +61,8 @@ type ItemView struct {
 	GoodsCode      string   `json:"goodsCode"`
 	GoodsName      string   `json:"goodsName"`
 	SkuID          idgen.ID `json:"skuId"`
+	SkuCode        string   `json:"skuCode"`
+	SkuSpec        string   `json:"skuSpec"`
 	BatchID        idgen.ID `json:"batchId"`
 	UOM            string   `json:"uom"`
 	QtyMilli       int64    `json:"qtyMilli"`

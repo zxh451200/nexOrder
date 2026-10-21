@@ -145,6 +145,7 @@ func (s *Service) fill(ctx context.Context, views ...*View) error {
 		pool.addUser(v.OwnerID)
 		for i := range v.Items {
 			pool.addGoods(v.Items[i].GoodsID)
+			pool.addSku(v.Items[i].SkuID)
 		}
 		for i := range v.Returns {
 			pool.addWarehouse(v.Returns[i].WarehouseID)
@@ -164,6 +165,9 @@ func (s *Service) fill(ctx context.Context, views ...*View) error {
 		v.WarehouseName = book.warehouse(v.WarehouseID)
 		v.OwnerName = book.user(v.OwnerID)
 		for i := range v.Items {
+			if sk := book.sku(v.Items[i].SkuID); sk.Code != "" {
+				v.Items[i].SkuCode, v.Items[i].SkuSpec = sk.Code, sk.Spec
+			}
 			if g := book.good(v.Items[i].GoodsID); g.Name != "" {
 				v.Items[i].GoodsCode, v.Items[i].GoodsName = g.Code, g.Name
 			}

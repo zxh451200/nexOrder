@@ -31,6 +31,7 @@ type idPool struct {
 	warehouses map[int64]bool
 	users      map[int64]bool
 	goods      map[int64]bool
+	skus       map[int64]bool
 }
 
 func newIDPool() *idPool {
@@ -39,6 +40,7 @@ func newIDPool() *idPool {
 		warehouses: map[int64]bool{},
 		users:      map[int64]bool{},
 		goods:      map[int64]bool{},
+		skus:       map[int64]bool{},
 	}
 }
 
@@ -46,6 +48,7 @@ func (p *idPool) addPartner(id idgen.ID)   { addID(p.partners, id) }
 func (p *idPool) addWarehouse(id idgen.ID) { addID(p.warehouses, id) }
 func (p *idPool) addUser(id idgen.ID)      { addID(p.users, id) }
 func (p *idPool) addGoods(id idgen.ID)     { addID(p.goods, id) }
+func (p *idPool) addSku(id idgen.ID)       { addID(p.skus, id) }
 
 func addID(set map[int64]bool, id idgen.ID) {
 	if id != 0 {
@@ -70,12 +73,17 @@ type nameBook struct {
 	warehouses map[int64]string
 	users      map[int64]string
 	goods      map[int64]codeName
+	skus       map[int64]skuName
 }
+
+// skuName 是规格的显示信息（编码 + 规格说明）。
+type skuName struct{ Code, Spec string }
 
 func (b *nameBook) partner(id idgen.ID) codeName { return b.partners[int64(id)] }
 func (b *nameBook) warehouse(id idgen.ID) string { return b.warehouses[int64(id)] }
 func (b *nameBook) user(id idgen.ID) string      { return b.users[int64(id)] }
 func (b *nameBook) good(id idgen.ID) codeName    { return b.goods[int64(id)] }
+func (b *nameBook) sku(id idgen.ID) skuName      { return b.skus[int64(id)] }
 
 // loadNames 按池子反查四类主数据。空池子不发查询。
 func (s *Service) loadNames(ctx context.Context, tenantID int64, pool *idPool) (*nameBook, error) {
@@ -84,6 +92,7 @@ func (s *Service) loadNames(ctx context.Context, tenantID int64, pool *idPool) (
 		warehouses: map[int64]string{},
 		users:      map[int64]string{},
 		goods:      map[int64]codeName{},
+		skus:       map[int64]skuName{},
 	}
 	if ids := keys(pool.partners); len(ids) > 0 {
 		var rows []struct {
@@ -141,6 +150,21 @@ func (s *Service) loadNames(ctx context.Context, tenantID int64, pool *idPool) (
 		}
 		for _, r := range rows {
 			book.goods[r.ID] = codeName{Code: r.Code, Name: r.Name}
+		}
+	}
+	if ids := keys(pool.skus); len(ids) > 0 {
+		var rows []struct {
+			ID   int64
+			Code string
+			Spec string
+		}
+		err := s.db.WithContext(ctx).Table("biz_goods_sku").
+			Select("id, code, spec").Where("tenant_id = ? AND id IN ?", tenantID, ids).Scan(&rows).Error
+		if err != nil {
+			return nil, fmt.Errorf("purchase: 反查商品规格失败: %w", err)
+		}
+		for _, r := range rows {
+			book.skus[r.ID] = skuName{Code: r.Code, Spec: r.Spec}
 		}
 	}
 	return book, nil

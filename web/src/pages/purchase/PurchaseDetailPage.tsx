@@ -111,6 +111,7 @@ export default function PurchaseDetailPage() {
   const columns: Column<PurchaseItem>[] = [
     { key: 'lineNo', title: t('purchase.field.lineNo'), width: 56, render: (r) => <span className="num">{r.lineNo}</span> },
     { key: 'goodsName', title: t('purchase.items.goods'), mobile: 'title', render: (r) => <span>{r.goodsName || r.goodsCode || '-'}</span> },
+    { key: 'skuSpec', title: t('purchase.field.sku'), mobile: 'hidden', render: (r) => <span className="text-xs text-muted-foreground">{[r.skuCode, r.skuSpec].filter(Boolean).join(' / ') || '-'}</span> },
     { key: 'goodsCode', title: t('purchase.field.goodsCode'), mobile: 'hidden', render: (r) => <span className="num">{r.goodsCode}</span> },
     { key: 'uom', title: t('purchase.field.uom'), mobile: 'hidden', render: (r) => r.uom || '-' },
     { key: 'qtyMilli', title: t('purchase.field.qtyMilli'), align: 'end', render: (r) => <span className="num">{qtyText(r.qtyMilli)}</span> },

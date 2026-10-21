@@ -26,6 +26,8 @@ export interface PurchaseItem {
   goodsId: string
   goodsCode: string
   goodsName: string
+  skuCode?: string
+  skuSpec?: string
   skuId: string
   batchId: string
   uom: string

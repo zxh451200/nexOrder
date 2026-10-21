@@ -56,7 +56,8 @@
       "returnedMilli": "Returned / left",
       "receivedMilli": "Received",
       "reason": "Return reason",
-      "reasonDetail": "Details"
+      "reasonDetail": "Details",
+      "sku": "SKU"
     },
     "items": {
       "title": "Line items",

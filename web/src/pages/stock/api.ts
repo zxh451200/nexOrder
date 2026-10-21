@@ -22,6 +22,8 @@ export interface DocItem {
   goodsId: string
   goodsName: string
   skuId: string
+  skuCode?: string
+  skuSpec?: string
   batchId: string
   batchNo: string
   uom: string

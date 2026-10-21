@@ -1357,3 +1357,32 @@ func TestTransferUnapproveCancelsTransit(t *testing.T) {
 	}
 	requireBalanced(t, svc)
 }
+
+// TestStockDocSkuHydrates 库存单据明细同样回带规格，详情页不再只显示商品名。
+func TestStockDocSkuHydrates(t *testing.T) {
+	db := dbtest.Open(t)
+	svc := NewService(db)
+	goods := mkGoods(t, db, "G-SKU-DOC", "规格商品", costMovingAvg, 0)
+	wh := mkWarehouse(t, db, "W-SKU-DOC")
+	skuID, err := idgen.Next()
+	if err != nil {
+		t.Fatalf("取主键失败: %v", err)
+	}
+	now := time.Now().UTC()
+	if err := db.Exec(`INSERT INTO biz_goods_sku (id, tenant_id, goods_id, code, spec, bar_code, status, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?,?)`, int64(skuID), dbtest.TenantID, int64(goods), "BLUE", "蓝色", "", "1", now, now).Error; err != nil {
+		t.Fatalf("插入规格失败: %v", err)
+	}
+	v := saveDocOK(t, svc, DocForm{
+		DocDate: MakeDate(time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)),
+		DocType: docOtherIn, WarehouseID: wh,
+		Items: []DocItemForm{{GoodsID: goods, SKUID: skuID, QtyMilli: 1000, CostMicro: 100000, UnitPriceMicro: 100000}},
+	})
+	got, err := svc.GetDoc(testCtx(), v.ID, allScope())
+	if err != nil {
+		t.Fatalf("读取失败: %v", err)
+	}
+	if len(got.Items) != 1 || got.Items[0].SkuCode != "BLUE" || got.Items[0].SkuSpec != "蓝色" {
+		t.Fatalf("规格未回带: %+v", got.Items)
+	}
+}

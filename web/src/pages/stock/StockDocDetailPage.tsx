@@ -37,6 +37,7 @@ interface RowState {
   id?: string
   goodsId: string
   goodsName?: string
+  skuText?: string
   qtyText: string
   priceText: string
   batchNo: string
@@ -99,6 +100,7 @@ export default function StockDocDetailPage() {
             id: it.id,
             goodsId: it.goodsId,
             goodsName: it.goodsName,
+            skuText: [it.skuCode, it.skuSpec].filter(Boolean).join(' / '),
             qtyText: (it.qtyMilli / 1000).toString(),
             priceText: (it.unitPriceMicro / 10000).toString(),
             batchNo: it.batchNo ?? '',
@@ -411,6 +413,7 @@ export default function StockDocDetailPage() {
                       disabled={!editable}
                       onChange={(v) => patch(r.key, { goodsId: String(v ?? '') })}
                     />
+                    {r.skuText ? <span className="text-xs text-muted-foreground">{r.skuText}</span> : null}
                   </div>
                   <div className="flex flex-col gap-1 md:col-span-2">
                     <Label htmlFor={`${r.key}-qty`}>{t('stock.field.qty')}</Label>

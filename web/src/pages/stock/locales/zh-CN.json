@@ -57,7 +57,8 @@
       "from": "起始日期",
       "to": "截止日期",
       "createdAt": "创建时间",
-      "updatedAt": "更新时间"
+      "updatedAt": "更新时间",
+      "sku": "规格"
     },
     "validation": {
       "codeRequired": "单号不能为空",

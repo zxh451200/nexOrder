@@ -9,6 +9,7 @@ import (
 
 	"nextorder--git/core/datascope"
 	"nextorder--git/core/response"
+	"nextorder--git/core/tenant"
 	"nextorder--git/internal/pkg/docflow"
 	"nextorder--git/pkg/idgen"
 )
@@ -473,10 +474,14 @@ func (s *Service) docViews(ctx context.Context, tx *gorm.DB, rows []StockDoc) ([
 	}
 	goodsIDs := make([]idgen.ID, 0, len(items))
 	batchIDs := make([]idgen.ID, 0, len(items))
+	skuIDs := make([]idgen.ID, 0, len(items))
 	for _, it := range items {
 		goodsIDs = append(goodsIDs, it.GoodsID)
 		if it.BatchID != 0 {
 			batchIDs = append(batchIDs, it.BatchID)
+		}
+		if it.SKUID != 0 {
+			skuIDs = append(skuIDs, it.SKUID)
 		}
 	}
 	np, err := s.loadNames(ctx, tx, dedup(goodsIDs), dedup(whIDs))
@@ -490,6 +495,24 @@ func (s *Service) docViews(ctx context.Context, tx *gorm.DB, rows []StockDoc) ([
 	bno, err := s.loadBatchNos(ctx, tx, dedup(batchIDs))
 	if err != nil {
 		return nil, 0, err
+	}
+	skuNames := map[idgen.ID]struct{ Code, Spec string }{}
+	if len(skuIDs) > 0 {
+		var skuRows []struct {
+			ID   idgen.ID
+			Code string
+			Spec string
+		}
+		q := tx.WithContext(ctx).Table("biz_goods_sku").Select("id, code, spec").Where("id IN ?", idList(dedup(skuIDs)))
+		if tid, ok := tenant.From(ctx); ok && tid != 0 {
+			q = q.Where("tenant_id = ?", int64(tid))
+		}
+		if err := q.Scan(&skuRows).Error; err != nil {
+			return nil, 0, fmt.Errorf("stock: 反查规格失败: %w", err)
+		}
+		for _, s := range skuRows {
+			skuNames[s.ID] = struct{ Code, Spec string }{Code: s.Code, Spec: s.Spec}
+		}
 	}
 	byDoc := make(map[idgen.ID][]DocItemView, len(rows))
 	transitQty := map[idgen.ID]int64{}
@@ -509,7 +532,8 @@ func (s *Service) docViews(ctx context.Context, tx *gorm.DB, rows []StockDoc) ([
 	for _, it := range items {
 		byDoc[it.DocID] = append(byDoc[it.DocID], DocItemView{
 			ID: it.ID, DocID: it.DocID, LineNo: it.LineNo, GoodsID: it.GoodsID,
-			GoodsName: np.goods[it.GoodsID], SKUID: it.SKUID, BatchID: it.BatchID,
+			GoodsName: np.goods[it.GoodsID], SKUID: it.SKUID,
+			SkuCode: skuNames[it.SKUID].Code, SkuSpec: skuNames[it.SKUID].Spec, BatchID: it.BatchID,
 			BatchNo: bno[it.BatchID], UOM: it.UOM, QtyMilli: it.QtyMilli,
 			UOM2: it.UOM2, Qty2Milli: it.Qty2Milli, UnitPriceMicro: it.UnitPriceMicro,
 			AmountCent: it.AmountCent, DiscountCent: it.DiscountCent,

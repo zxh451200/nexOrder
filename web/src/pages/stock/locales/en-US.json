@@ -57,7 +57,8 @@
       "from": "From",
       "to": "To",
       "createdAt": "Created At",
-      "updatedAt": "Updated At"
+      "updatedAt": "Updated At",
+      "sku": "SKU"
     },
     "validation": {
       "codeRequired": "Document number is required",

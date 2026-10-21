@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -703,5 +704,31 @@ func TestWritesStampTenantAndLookupsAreTenantScoped(t *testing.T) {
 	}
 	if res.RowsAffected != 0 {
 		t.Errorf("跨租户累加命中 %d 行，必须 0", res.RowsAffected)
+	}
+}
+
+// TestItemSkuHydratesOnGet 明细里存的规格必须回带编码与规格名，
+// 否则录单选了规格、详情却只看到商品，等于白选。
+func TestItemSkuHydratesOnGet(t *testing.T) {
+	f := setup(t)
+	skuID, err := idgen.Next()
+	if err != nil {
+		t.Fatalf("取主键失败: %v", err)
+	}
+	now := time.Now().UTC()
+	f.exec(`INSERT INTO biz_goods_sku (id, tenant_id, goods_id, code, spec, bar_code, status, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?,?)`,
+		int64(skuID), int64(testTenantID), int64(goodsID), "RED", "红色", "690000000001", "1", now, now)
+
+	v, err := f.svc.Save(f.ctx, 0, f.form(ItemForm{GoodsID: goodsID, SkuID: skuID, UOM: "pcs", QtyMilli: 1000, UnitPriceMicro: 10000}), f.actor(), all())
+	if err != nil {
+		t.Fatalf("保存失败: %v", err)
+	}
+	got, err := f.svc.Get(f.ctx, v.ID)
+	if err != nil {
+		t.Fatalf("读取失败: %v", err)
+	}
+	if len(got.Items) != 1 || got.Items[0].SkuCode != "RED" || got.Items[0].SkuSpec != "红色" {
+		t.Fatalf("规格未回带: %+v", got.Items)
 	}
 }
