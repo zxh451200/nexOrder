@@ -69,5 +69,9 @@
     "saved": "规格已保存",
     "pick": "选择规格",
     "none": "不指定规格"
+  },
+  "integration": {
+    "title": "外部对接",
+    "probe": "端口探针"
   }
 }

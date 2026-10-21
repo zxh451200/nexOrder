@@ -69,5 +69,9 @@
     "saved": "SKU saved",
     "pick": "Choose SKU",
     "none": "No SKU"
+  },
+  "integration": {
+    "title": "Integrations",
+    "probe": "Port Probe"
   }
 }
