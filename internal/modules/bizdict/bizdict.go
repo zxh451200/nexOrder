@@ -205,6 +205,7 @@ var spec = []Group{
 		{"stocktake", "盘点单 ST", "Stocktaking ST", "default"},
 		{"bill", "往来账单 BL", "Partner bill BL", "default"},
 		{"payment", "收付款单 PM", "Payment PM", "default"},
+		{"expense", "费用单 EX", "Expense EX", "default"},
 	}},
 }
 

@@ -11,6 +11,7 @@ import (
 	_ "nextorder--git/internal/modules/category"
 	_ "nextorder--git/internal/modules/docprint"
 	_ "nextorder--git/internal/modules/example"
+	_ "nextorder--git/internal/modules/expense"
 	_ "nextorder--git/internal/modules/finance"
 	_ "nextorder--git/internal/modules/flow"
 	_ "nextorder--git/internal/modules/goods"

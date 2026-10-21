@@ -1,0 +1,53 @@
+{
+  "expense": {
+    "dir": "费用收支",
+    "menu": "费用单 / 其他收入单",
+    "description": "登记费用支出与其他收入，支持提交、审核、反审核与作废",
+    "searchPlaceholder": "搜索单号 / 类别 / 备注",
+    "empty": "暂无费用单",
+    "action": {
+      "add": "新建费用单",
+      "edit": "编辑费用单",
+      "delete": "删除费用单",
+      "submit": "提交",
+      "approve": "审核",
+      "reject": "驳回",
+      "unapprove": "反审核",
+      "void": "作废"
+    },
+    "confirm": {
+      "action": "确定对费用单执行「{{action}}」？"
+    },
+    "field": {
+      "code": "单号",
+      "kind": "类型",
+      "category": "类别",
+      "partnerName": "往来单位",
+      "docDate": "单据日期",
+      "amountCent": "金额（元）",
+      "method": "收付方式",
+      "account": "账户",
+      "status": "状态",
+      "ownerName": "负责人",
+      "remark": "备注"
+    },
+    "kind": {
+      "expense": "费用支出",
+      "income": "其他收入",
+      "all": "全部类型"
+    },
+    "placeholder": {
+      "category": "如 差旅费、办公费",
+      "partner": "可不选",
+      "method": "如 现金、银行转账",
+      "account": "如 基本户、备用金"
+    },
+    "validation": {
+      "categoryRequired": "请填写类别",
+      "categoryTooLong": "类别不能超过 64 个字符",
+      "docDateRequired": "请选择单据日期",
+      "amountPositive": "金额必须大于 0",
+      "remarkTooLong": "备注不能超过 500 个字符"
+    }
+  }
+}

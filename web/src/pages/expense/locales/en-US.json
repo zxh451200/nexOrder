@@ -1,0 +1,53 @@
+{
+  "expense": {
+    "dir": "Expenses",
+    "menu": "Expenses / Other income",
+    "description": "Record expenses and other income with submit, approve, unapprove and void actions",
+    "searchPlaceholder": "Search number, category or remark",
+    "empty": "No expense documents",
+    "action": {
+      "add": "New expense",
+      "edit": "Edit expense",
+      "delete": "Delete expense",
+      "submit": "Submit",
+      "approve": "Approve",
+      "reject": "Reject",
+      "unapprove": "Unapprove",
+      "void": "Void"
+    },
+    "confirm": {
+      "action": "Run \"{{action}}\" on this expense document?"
+    },
+    "field": {
+      "code": "Document No.",
+      "kind": "Type",
+      "category": "Category",
+      "partnerName": "Partner",
+      "docDate": "Document Date",
+      "amountCent": "Amount",
+      "method": "Payment Method",
+      "account": "Account",
+      "status": "Status",
+      "ownerName": "Owner",
+      "remark": "Remark"
+    },
+    "kind": {
+      "expense": "Expense",
+      "income": "Other income",
+      "all": "All types"
+    },
+    "placeholder": {
+      "category": "e.g. Travel, office supplies",
+      "partner": "Optional",
+      "method": "e.g. Cash, bank transfer",
+      "account": "e.g. Main account, petty cash"
+    },
+    "validation": {
+      "categoryRequired": "Enter a category",
+      "categoryTooLong": "Category must be at most 64 characters",
+      "docDateRequired": "Choose the document date",
+      "amountPositive": "Amount must be greater than 0",
+      "remarkTooLong": "Remark must be at most 500 characters"
+    }
+  }
+}

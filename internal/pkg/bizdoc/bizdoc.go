@@ -55,6 +55,7 @@ var Prefix = map[string]string{
 	"stocktake":       "ST",
 	"bill":            "BL",
 	"payment":         "PM",
+	"expense":         "EX",
 }
 
 // Sequencer 按 (租户, 单据类型, 自然日) 出号。
