@@ -1,6 +1,7 @@
 package finance
 
 import (
+	"strconv"
 	"strings"
 	"time"
 
@@ -486,4 +487,20 @@ func (h *Handler) PeriodReopen(c *gin.Context) {
 		return
 	}
 	response.OK(c, gin.H{"period": c.Param("period"), "status": "open"})
+}
+
+// AgingAlerts GET /finance/aging/alerts?overdueDays=30
+func (h *Handler) AgingAlerts(c *gin.Context) {
+	sc, ok := h.scopeOnly(c)
+	if !ok {
+		return
+	}
+	days := 30
+	if v := c.Query("overdueDays"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			days = n
+		}
+	}
+	v, err := h.svc.AgingAlerts(c.Request.Context(), h.listQuery(c), days, sc)
+	respond(c, v, err)
 }

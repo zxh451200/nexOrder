@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/framework/request/http'
 import type { Page, PageQuery } from '@/framework/request/types'
-import type { Aging, GenerateResult, Periods, Settle, SettleFormBody, Statement } from './types'
+import type { Aging, AgingAlertView, GenerateResult, Periods, Settle, SettleFormBody, Statement } from './types'
 
 /**
  * 核销 / 账龄 / 对账单 / 结账期间的读接口与核销写入。
@@ -41,6 +41,14 @@ export function useReverseSettle() {
 }
 
 /** 账龄查询：asOf（截止日，只用于分档不做筛选）、family（recv/pay）、partnerId、direction。 */
+export function useAgingAlerts(query: PageQuery) {
+  return useQuery({
+    queryKey: ['finance', 'aging-alerts', query],
+    queryFn: () => api.get<AgingAlertView>('/finance/aging/alerts', query),
+    placeholderData: keepPreviousData,
+  })
+}
+
 export function useAging(query: PageQuery) {
   return useQuery({
     queryKey: ['finance', 'aging', query],

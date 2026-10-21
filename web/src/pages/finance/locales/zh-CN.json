@@ -219,6 +219,19 @@
       "closedAt": "结账时间",
       "remarkPlaceholder": "月结说明（可选）",
       "empty": "暂无期间"
+    },
+    "agingAlertMenu": "账龄报警簿",
+    "agingAlertDescription": "逾期未结清的账单（截止 {{asOf}}），按逾期天数倒序；口径与账龄表一致",
+    "agingAlert": {
+      "threshold": "逾期天数阈值",
+      "billCode": "单号",
+      "overdueDays": "逾期天数",
+      "balance": "未结余额",
+      "count": "单据数",
+      "total": "逾期合计",
+      "oldest": "最老逾期",
+      "days": "{{n}} 天",
+      "empty": "没有超过阈值的逾期账单"
     }
   }
 }

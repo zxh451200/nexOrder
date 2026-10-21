@@ -238,3 +238,27 @@ type ListQuery struct {
 	Page     int
 	PageSize int
 }
+
+// AgingAlertRow 是账龄报警簿的一行：一张已生效、未结清且逾期超过阈值的账单。
+type AgingAlertRow struct {
+	ID          idgen.ID `json:"id"`
+	Code        string   `json:"code"`
+	PartnerID   idgen.ID `json:"partnerId"`
+	PartnerName string   `json:"partnerName"`
+	Direction   string   `json:"direction"`
+	DocDate     string   `json:"docDate"`
+	DueDate     *string  `json:"dueDate"`
+	OverdueDays int      `json:"overdueDays"`
+	BalanceCent int64    `json:"balanceCent"`
+	Period      string   `json:"period"`
+}
+
+// AgingAlertView 是账龄报警簿的汇总 + 明细。
+type AgingAlertView struct {
+	AsOf        string          `json:"asOf"`
+	OverdueDays int             `json:"overdueDays"`
+	Rows        []AgingAlertRow `json:"rows"`
+	TotalCent   int64           `json:"totalCent"`
+	Count       int             `json:"count"`
+	OldestDays  int             `json:"oldestDays"`
+}

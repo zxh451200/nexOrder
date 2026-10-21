@@ -78,6 +78,7 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 
 	// 账龄与对账单
 	g.GET("/aging", core.Perm("finance:aging"), h.Aging)
+	g.GET("/aging/alerts", core.Perm("finance:aging"), h.AgingAlerts)
 	g.GET("/statement", core.Perm("finance:statement"), h.Statement)
 
 	// 期末结账：close / reopen 各自一个权限码，reopen 是危险动作，另加限流与审计

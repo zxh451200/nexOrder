@@ -26,11 +26,11 @@ export function DirectionTag({ value }: { value?: string | null }) {
 }
 
 /** 合计块：一个口径一个格子，手机上两列一排，桌面自动加宽。 */
-export function SummaryBox({ label, cent, hint }: { label: string; cent: number; hint?: string }) {
+export function SummaryBox({ label, cent, text, hint }: { label: string; cent?: number; text?: string; hint?: string }) {
   return (
     <div className="min-w-0 rounded-lg border border-border bg-card p-3">
       <div className="truncate text-xs text-muted-foreground">{label}</div>
-      <Amount cent={cent} className="text-base font-semibold md:text-lg" />
+      {text ? <div className="num text-base font-semibold md:text-lg">{text}</div> : <Amount cent={cent ?? 0} className="text-base font-semibold md:text-lg" />}
       {hint ? <div className="mt-1 text-[11px] text-muted-foreground">{hint}</div> : null}
     </div>
   )

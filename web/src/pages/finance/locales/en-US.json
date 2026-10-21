@@ -219,6 +219,19 @@
       "closedAt": "Closed At",
       "remarkPlaceholder": "Closing note (optional)",
       "empty": "No periods"
+    },
+    "agingAlertMenu": "Aging Alerts",
+    "agingAlertDescription": "Open overdue bills as of {{asOf}}, oldest first; same scope and buckets as aging",
+    "agingAlert": {
+      "threshold": "Overdue days threshold",
+      "billCode": "Bill No.",
+      "overdueDays": "Days Overdue",
+      "balance": "Open Balance",
+      "count": "Bills",
+      "total": "Overdue Total",
+      "oldest": "Oldest Overdue",
+      "days": "{{n}} days",
+      "empty": "No overdue bills above the threshold"
     }
   }
 }

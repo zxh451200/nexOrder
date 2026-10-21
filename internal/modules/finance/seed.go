@@ -32,6 +32,8 @@ func seedMenus(db *gorm.DB) error {
 			Path: "/finance/settles", Component: "finance/SettlePage", Perm: "finance:settle", Sort: 30, KeepAlive: true},
 		{Parent: "/finance", Code: "finance:aging", Type: "menu", Title: "finance.agingMenu", Icon: "Clock",
 			Path: "/finance/aging", Component: "finance/AgingPage", Perm: "finance:aging", Sort: 40, KeepAlive: true},
+		{Parent: "/finance", Code: "finance:agingAlert", Type: "menu", Title: "finance.agingAlertMenu", Icon: "BellRing",
+			Path: "/finance/aging-alerts", Component: "finance/AgingAlertPage", Perm: "finance:aging", Sort: 45, KeepAlive: true},
 		{Parent: "/finance", Code: "finance:statement", Type: "menu", Title: "finance.statementMenu", Icon: "Receipt",
 			Path: "/finance/statement", Component: "finance/StatementPage", Perm: "finance:statement", Sort: 50, KeepAlive: true},
 

@@ -234,3 +234,27 @@ export const generateDocTypes = ['sales_out', 'purchase_in', 'sales_return', 'pu
 
 /** 账龄/对账单的口径：应收侧与应付侧（aging.go 的 familyOf）。 */
 export const families = ['recv', 'pay'] as const
+
+/** 账龄报警簿的一行（后端 dto.AgingAlertRow）。 */
+export interface AgingAlertRow {
+  id: string
+  code: string
+  partnerId: string
+  partnerName: string
+  direction: string
+  docDate: string
+  dueDate: string | null
+  overdueDays: number
+  balanceCent: number
+  period: string
+}
+
+/** 账龄报警簿汇总（后端 dto.AgingAlertView）。 */
+export interface AgingAlertView {
+  asOf: string
+  overdueDays: number
+  rows: AgingAlertRow[]
+  totalCent: number
+  count: number
+  oldestDays: number
+}

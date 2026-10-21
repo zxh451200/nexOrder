@@ -26,6 +26,12 @@ export const routes: ModuleRoute[] = [
     menu: { title: 'finance.settleMenu', icon: 'Link2', order: 30, group: 'content' },
   },
   {
+    path: 'finance/aging-alerts',
+    component: lazy(() => import('./AgingAlertPage')),
+    perm: 'finance:aging',
+    menu: { title: 'finance.agingAlertMenu', icon: 'BellRing', order: 45, group: 'content' },
+  },
+  {
     path: 'finance/aging',
     component: lazy(() => import('./AgingPage')),
     perm: 'finance:aging',
