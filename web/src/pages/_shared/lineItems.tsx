@@ -66,6 +66,38 @@ export interface LineRow {
   remark: string
 }
 
+/** 协议价阶梯：数量达到 minQtyMilli 且当天在有效期内时适用；空日期表示不限。 */
+export interface AgreedPriceTier {
+  minQtyMilli: number
+  priceMicro: number
+  validFrom?: string | null
+  validTo?: string | null
+}
+
+/** 选出当前行可用的协议价：数量达到阶梯、当天在有效期内，取 min_qty 最大的一档。 */
+export function pickAgreedTier(
+  tiers: AgreedPriceTier[] | undefined,
+  qtyMilli: number,
+  onDate: string,
+): AgreedPriceTier | undefined {
+  if (!tiers?.length) return undefined
+  let best: AgreedPriceTier | undefined
+  for (const tier of tiers) {
+    if ((tier.minQtyMilli ?? 0) > qtyMilli) continue
+    if (tier.validFrom && tier.validFrom > onDate) continue
+    if (tier.validTo && tier.validTo < onDate) continue
+    if (!best || (tier.minQtyMilli ?? 0) > (best.minQtyMilli ?? 0)) best = tier
+  }
+  return best
+}
+
+/** 本地日期 YYYY-MM-DD（用本地时区，避免 UTC 在东八区把「今天」算成昨天）。 */
+function todayYmd(): string {
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 let seq = 0
 export function newLine(): LineRow {
   seq += 1
@@ -133,8 +165,8 @@ export interface LineItemsEditorProps {
   uomDict?: string
   /** 每个商品上次的成交价（key = goodsId）：显示为可点的小字，点了就填进单价 */
   priceHints?: Record<string, { priceMicro: number; docDate: string }>
-  /** 每个商品的协议价（key = goodsId）：优先于上次成交价显示 */
-  agreedPrices?: Record<string, number>
+  /** 每个商品的价格阶梯（key = goodsId）：按行内数量与当天日期选档，优先于上次成交价显示 */
+  agreedTiers?: Record<string, AgreedPriceTier[]>
   /** 每个商品可选的规格（key = goodsId）；没有规格的商品不显示选择框 */
   skus?: Record<string, { id: string; code: string; spec: string }[]>
 }
@@ -147,10 +179,12 @@ export function LineItemsEditor({
   goodsUrl = '/goodses',
   uomDict = 'biz_unit',
   priceHints,
-  agreedPrices,
+  agreedTiers,
   skus,
 }: LineItemsEditorProps) {
   const { t } = useTranslation()
+  // 行内按「今天」判断有效期；数量变化时只在本行重算，不为每行发请求。
+  const onDate = todayYmd()
 
   const patch = (key: string, part: Partial<LineRow>) => onChange(lines.map((l) => (l.key === key ? { ...l, ...part } : l)))
   const remove = (key: string) => onChange(lines.filter((l) => l.key !== key))
@@ -190,6 +224,7 @@ export function LineItemsEditor({
       <ul className="flex flex-col gap-3">
         {lines.map((l, i) => {
           const p = lineTotal(l)
+          const agreed = pickAgreedTier(agreedTiers?.[l.goodsId], textToQtyMilli(l.qty) ?? 0, onDate)
           return (
             <li key={l.key} className={`flex flex-col gap-3 rounded-lg border border-border p-3 md:grid md:items-center md:gap-2 ${GRID_COLS}`}>
               <div className="flex min-w-0 flex-col gap-1">
@@ -231,13 +266,13 @@ export function LineItemsEditor({
               <div className="flex min-w-0 flex-col gap-1">
                 <label className="text-xs text-muted-foreground md:sr-only">{t(`${ns}.field.unitPriceMicro`)}</label>
                 <Input className={touchInput} inputMode="decimal" value={l.price} disabled={disabled} onChange={(e) => patch(l.key, { price: e.target.value })} />
-                {!disabled && agreedPrices?.[l.goodsId] !== undefined ? (
+                {!disabled && agreed ? (
                   <button
                     type="button"
                     className="text-start text-[11px] leading-tight text-primary underline-offset-2 hover:underline"
-                    onClick={() => patch(l.key, { price: priceText(agreedPrices[l.goodsId]) })}
+                    onClick={() => patch(l.key, { price: priceText(agreed.priceMicro) })}
                   >
-                    {t('agreedPrice.hint', { price: priceText(agreedPrices[l.goodsId]) })}
+                    {t('agreedPrice.hint', { price: priceText(agreed.priceMicro) })}
                   </button>
                 ) : !disabled && priceHints?.[l.goodsId] ? (
                   <button

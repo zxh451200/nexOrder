@@ -1,6 +1,7 @@
 package partner
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -119,13 +120,32 @@ func queryID(c *gin.Context, key string) idgen.ID {
 	return id
 }
 
-// ListPrices GET /partner-prices?partnerId=&goodsId=&keyword=
+// ListPrices GET /partner-prices?partnerId=&goodsId=&keyword=&qtyMilli=&onDate=
+// qtyMilli / onDate 可选：给出时只返回数量达到阶梯且有效期覆盖该日期的记录，
+// 按 min_qty_milli 降序，第一条即最优价。
 func (h *Handler) ListPrices(c *gin.Context) {
-	list, err := h.svc.ListPrices(c.Request.Context(), PriceQuery{
+	q := PriceQuery{
 		PartnerID: queryID(c, "partnerId"),
 		GoodsID:   queryID(c, "goodsId"),
 		Keyword:   strings.TrimSpace(c.Query("keyword")),
-	})
+	}
+	if v := strings.TrimSpace(c.Query("qtyMilli")); v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || n < 0 {
+			response.Fail(c, response.BadRequest("error.bad_request").WithMsg("qtyMilli 应为非负整数"))
+			return
+		}
+		q.QtyMilli = &n
+	}
+	if v := strings.TrimSpace(c.Query("onDate")); v != "" {
+		d, err := ParsePriceDate(v)
+		if err != nil {
+			response.Fail(c, response.BadRequest("error.bad_request").WithMsg("onDate 格式应为 YYYY-MM-DD"))
+			return
+		}
+		q.OnDate = d
+	}
+	list, err := h.svc.ListPrices(c.Request.Context(), q)
 	respond(c, list, err)
 }
 

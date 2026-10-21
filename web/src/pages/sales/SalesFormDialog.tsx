@@ -88,7 +88,8 @@ export function SalesFormDialog({ open, onOpenChange, editingId }: SalesFormDial
     return out
   }, [hintQueries, goodsIds])
 
-  // 协议价优先于「上次成交」：客户与商品都选定后按对精确查询，命中时只显示协议价。
+  // 协议价优先于「上次成交」：按客户 + 商品取全部阶梯，具体用哪一档由行编辑器
+  // 按当前行数量与当天日期选出（不在前端按单条查询锁死价格）。
   const agreedQueries = useQueries({
     queries: goodsIds.map((gid) => ({
       queryKey: ['sales', 'agreed-price', customerId, gid],
@@ -97,11 +98,10 @@ export function SalesFormDialog({ open, onOpenChange, editingId }: SalesFormDial
       staleTime: 5 * 60_000,
     })),
   })
-  const agreedPrices = useMemo(() => {
-    const out: Record<string, number> = {}
+  const agreedTiers = useMemo(() => {
+    const out: Record<string, PartnerPrice[]> = {}
     agreedQueries.forEach((q, i) => {
-      const row = q.data?.[0]
-      if (row) out[goodsIds[i]] = row.priceMicro
+      if (q.data?.length) out[goodsIds[i]] = q.data
     })
     return out
   }, [agreedQueries, goodsIds])
@@ -292,7 +292,7 @@ export function SalesFormDialog({ open, onOpenChange, editingId }: SalesFormDial
             />
           </FormGrid>
 
-          <LineItemsEditor ns="sales" lines={lines} onChange={setLines} disabled={!!editingId && isLoading} priceHints={priceHints} agreedPrices={agreedPrices} skus={skuOptions} />
+          <LineItemsEditor ns="sales" lines={lines} onChange={setLines} disabled={!!editingId && isLoading} priceHints={priceHints} agreedTiers={agreedTiers} skus={skuOptions} />
         </FormLayout>
       </Form>
     </ResponsiveDialog>

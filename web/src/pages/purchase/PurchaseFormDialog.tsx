@@ -89,7 +89,8 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
     return out
   }, [hintQueries, goodsIds])
 
-  // 协议价优先于「上次采购价」：供应商与商品都选定后按对精确查询。
+  // 协议价优先于「上次采购价」：按供应商 + 商品取全部阶梯，具体用哪一档由行编辑器
+  // 按当前行数量与当天日期选出（不在前端按单条查询锁死价格）。
   const agreedQueries = useQueries({
     queries: goodsIds.map((gid) => ({
       queryKey: ['purchase', 'agreed-price', supplierId, gid],
@@ -98,11 +99,10 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
       staleTime: 5 * 60_000,
     })),
   })
-  const agreedPrices = useMemo(() => {
-    const out: Record<string, number> = {}
+  const agreedTiers = useMemo(() => {
+    const out: Record<string, PartnerPrice[]> = {}
     agreedQueries.forEach((q, i) => {
-      const row = q.data?.[0]
-      if (row) out[goodsIds[i]] = row.priceMicro
+      if (q.data?.length) out[goodsIds[i]] = q.data
     })
     return out
   }, [agreedQueries, goodsIds])
@@ -293,7 +293,7 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
             />
           </FormGrid>
 
-          <LineItemsEditor ns="purchase" lines={lines} onChange={setLines} disabled={!!editingId && isLoading} priceHints={priceHints} agreedPrices={agreedPrices} skus={skuOptions} />
+          <LineItemsEditor ns="purchase" lines={lines} onChange={setLines} disabled={!!editingId && isLoading} priceHints={priceHints} agreedTiers={agreedTiers} skus={skuOptions} />
         </FormLayout>
       </Form>
     </ResponsiveDialog>

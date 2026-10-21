@@ -44,30 +44,42 @@ type ListQuery struct {
 }
 
 // PriceView 是协议价返回体（带商品编码/名称，前端不用再查一次）。
+// validFrom / validTo 是 YYYY-MM-DD，空串表示不限。
 type PriceView struct {
-	ID         idgen.ID  `json:"id"`
-	PartnerID  idgen.ID  `json:"partnerId"`
-	GoodsID    idgen.ID  `json:"goodsId"`
-	GoodsCode  string    `json:"goodsCode"`
-	GoodsName  string    `json:"goodsName"`
-	PriceMicro int64     `json:"priceMicro"`
-	Remark     string    `json:"remark"`
-	UpdatedAt  time.Time `json:"updatedAt"`
+	ID          idgen.ID  `json:"id"`
+	PartnerID   idgen.ID  `json:"partnerId"`
+	GoodsID     idgen.ID  `json:"goodsId"`
+	GoodsCode   string    `json:"goodsCode"`
+	GoodsName   string    `json:"goodsName"`
+	MinQtyMilli int64     `json:"minQtyMilli"`
+	PriceMicro  int64     `json:"priceMicro"`
+	ValidFrom   string    `json:"validFrom"`
+	ValidTo     string    `json:"validTo"`
+	Remark      string    `json:"remark"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
-// PriceForm 是新增/改价入参：同一 (partner, goods) 更新原行。
+// PriceForm 是新增/改价入参：同一 (partner, goods, minQty, 有效期) 更新原行，
+// 带 id 时按 id 修改；不同阶梯各自一行。
 type PriceForm struct {
-	PartnerID  idgen.ID `json:"partnerId"`
-	GoodsID    idgen.ID `json:"goodsId"`
-	PriceMicro int64    `json:"priceMicro"`
-	Remark     string   `json:"remark"`
+	ID          idgen.ID `json:"id"`
+	PartnerID   idgen.ID `json:"partnerId"`
+	GoodsID     idgen.ID `json:"goodsId"`
+	MinQtyMilli int64    `json:"minQtyMilli"`
+	PriceMicro  int64    `json:"priceMicro"`
+	ValidFrom   string   `json:"validFrom"`
+	ValidTo     string   `json:"validTo"`
+	Remark      string   `json:"remark"`
 }
 
 // PriceQuery 是协议价列表条件；GoodsID 非 0 时可当「查这一对」的精确查询用。
+// QtyMilli / OnDate 可选：给出时只返回数量达到阶梯且有效期覆盖该日期的记录。
 type PriceQuery struct {
 	PartnerID idgen.ID
 	GoodsID   idgen.ID
 	Keyword   string
+	QtyMilli  *int64
+	OnDate    *PriceDate
 }
 
 // AddrView 是往来单位地址返回体。

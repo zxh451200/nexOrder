@@ -97,16 +97,31 @@ export async function downloadPartnerTemplate() {
   URL.revokeObjectURL(url)
 }
 
-/** 协议价（PartnerPrice）：同一往来单位与商品只保留一条当前价，1e-4 元。 */
+/** 协议价（PartnerPrice）：同一往来单位与商品可有多条数量阶梯，1e-4 元；空日期表示不限。 */
 export interface PartnerPrice {
   id: string
   partnerId: string
   goodsId: string
   goodsCode: string
   goodsName: string
+  minQtyMilli: number
   priceMicro: number
+  validFrom: string
+  validTo: string
   remark: string
   updatedAt: string
+}
+
+/** 保存协议价：带 id 按 id 更新；不带 id 时同一阶梯（商品+数量+有效期）更新原行。 */
+export interface PartnerPriceForm {
+  id?: string
+  partnerId: string
+  goodsId: string
+  minQtyMilli: number
+  priceMicro: number
+  validFrom: string
+  validTo: string
+  remark: string
 }
 
 export function usePartnerPrices(partnerId: string | undefined) {
@@ -120,8 +135,7 @@ export function usePartnerPrices(partnerId: string | undefined) {
 export function useSavePartnerPrice() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: { partnerId: string; goodsId: string; priceMicro: number; remark: string }) =>
-      api.post<PartnerPrice>('/partner-prices', body),
+    mutationFn: (body: PartnerPriceForm) => api.post<PartnerPrice>('/partner-prices', body),
     onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'prices'] }),
   })
 }

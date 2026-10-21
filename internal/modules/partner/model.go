@@ -27,15 +27,19 @@ type Partner struct {
 
 func (Partner) TableName() string { return "biz_partner" }
 
-// PartnerPrice 对应 biz_partner_price：往来单位与商品的当前协议价（1e-4 元）。
-// 同一 (partner, goods) 只有一条有效行，改价更新原行；删除是软删。
+// PartnerPrice 对应 biz_partner_price：往来单位与商品的价格策略（1e-4 元）。
+// 同一 (partner, goods) 可有多条阶梯：min_qty_milli 是起始数量，
+// valid_from / valid_to 是有效期（NULL 表示不限）；删除是软删。
 type PartnerPrice struct {
 	database.TenantModel
-	PartnerID  idgen.ID       `gorm:"column:partner_id"`
-	GoodsID    idgen.ID       `gorm:"column:goods_id"`
-	PriceMicro int64          `gorm:"column:price_micro"`
-	Remark     string         `gorm:"column:remark"`
-	DeletedAt  gorm.DeletedAt `gorm:"column:deleted_at"`
+	PartnerID   idgen.ID       `gorm:"column:partner_id"`
+	GoodsID     idgen.ID       `gorm:"column:goods_id"`
+	MinQtyMilli int64          `gorm:"column:min_qty_milli"`
+	PriceMicro  int64          `gorm:"column:price_micro"`
+	ValidFrom   *PriceDate     `gorm:"column:valid_from"`
+	ValidTo     *PriceDate     `gorm:"column:valid_to"`
+	Remark      string         `gorm:"column:remark"`
+	DeletedAt   gorm.DeletedAt `gorm:"column:deleted_at"`
 }
 
 func (PartnerPrice) TableName() string { return "biz_partner_price" }
