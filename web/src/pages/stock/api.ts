@@ -179,6 +179,8 @@ export interface StocktakeItem {
   diffMilli: number
   unitCostMicro: number
   diffAmountCent: number
+  /** 盲盘未审核时后端置 true：bookMilli/diffMilli/diffAmountCent 已被清零，不渲染这几列。 */
+  hidden: boolean
   remark: string
 }
 
@@ -196,6 +198,10 @@ export interface Stocktake {
   totalAmountCent: number
   diffLines: number
   diffAmountCent: number
+  /** 盲盘标记（保存时决定，草稿可改）。 */
+  blind: boolean
+  /** 盲盘且未审核：后端已清空账面/差异，页面不得渲染这些值。 */
+  blindHidden: boolean
   remark: string
   createdAt: string
   updatedAt: string
@@ -215,6 +221,8 @@ export interface StocktakeForm {
   docDate: string
   warehouseId: string
   ownerId?: string
+  /** 盲盘开关：开启后草稿/已提交/已驳回期间看不到账面与差异，审核后恢复。 */
+  blind?: boolean
   remark?: string
   items: StocktakeItemForm[]
 }

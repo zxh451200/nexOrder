@@ -13,6 +13,7 @@ import (
 
 	"nextorder--git/core/response"
 	"nextorder--git/core/tenant"
+	"nextorder--git/internal/pkg/docflow"
 	"nextorder--git/pkg/idgen"
 )
 
@@ -280,11 +281,11 @@ func buildRegistry() map[string]DocMeta {
 		Field{Key: "diff_amount", Label: "差异金额", Kind: KindMoney, Col: "d.diff_amount_cent"},
 	)
 	m = docMeta("stocktake", "盘点单", "biz_stocktake", "", commonMainFields(stMain...),
-		&tableSpec{Table: "biz_stocktake_item", Joins: []string{joinGoods, joinCat, joinSku}, Fields: []Field{
+		&tableSpec{Table: "biz_stocktake_item", Joins: []string{joinGoods, joinCat}, Fields: []Field{
 			{Key: "line_no", Label: "行号", Kind: KindInt, Col: "i.line_no", Weight: 1},
 			{Key: "goods_code", Label: "商品编码", Kind: KindText, Col: "g.code", Weight: 3},
 			{Key: "goods_name", Label: "商品名称", Kind: KindText, Col: "g.name", Weight: 5},
-			{Key: "uom", Label: "单位", Kind: KindText, Col: "i.uom", Weight: 1},
+			{Key: "uom", Label: "单位", Kind: KindText, Col: "g.unit", Weight: 1},
 			{Key: "book_qty", Label: "账面数量", Kind: KindQty, Col: "i.book_milli", Weight: 2},
 			{Key: "actual_qty", Label: "实盘数量", Kind: KindQty, Col: "i.actual_milli", Weight: 2},
 			{Key: "diff_qty", Label: "差异数量", Kind: KindQty, Col: "i.diff_milli", Weight: 2},
@@ -418,7 +419,37 @@ func (ds *DataSource) Load(ctx context.Context, docType string, docID int64) (*D
 	}
 
 	doc.fillAgg(meta)
+	if err := ds.maskBlindStocktake(ctx, int64(tid), docID, meta, doc); err != nil {
+		return nil, err
+	}
 	return doc, nil
+}
+
+// maskBlindStocktake 盲盘单在审核前不允许任何出口看到账面与差异——包括打印。
+// 盘点详情接口已经遮蔽，但打印数据源是另一条读路径，不在这里堵就会从 PDF 漏出去。
+func (ds *DataSource) maskBlindStocktake(ctx context.Context, tid, docID int64, meta DocMeta, doc *Doc) error {
+	if meta.DocType != "stocktake" {
+		return nil
+	}
+	if docflow.IsEffective(doc.Main["status"].Text()) {
+		return nil
+	}
+	var blind bool
+	if err := ds.db.WithContext(ctx).Table("biz_stocktake").Select("blind").
+		Where("id = ? AND tenant_id = ?", docID, tid).Scan(&blind).Error; err != nil {
+		return fmt.Errorf("docprint: 读取盲盘标记失败: %w", err)
+	}
+	if !blind {
+		return nil
+	}
+	for _, line := range doc.Lines {
+		line["book_qty"] = emptyValue()
+		line["diff_qty"] = emptyValue()
+		line["diff_amount"] = emptyValue()
+	}
+	doc.Main["diff_lines"] = emptyValue()
+	doc.Main["diff_amount"] = emptyValue()
+	return nil
 }
 
 // maxPrintLines 是单张单据一次取回的明细上限。

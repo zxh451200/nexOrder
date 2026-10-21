@@ -63,7 +63,21 @@ export default function StocktakePage() {
   }
 
   const columns: Column<Stocktake>[] = [
-    { key: 'code', title: t('stock.field.code'), mobile: 'title', render: (r) => <span className="num font-medium">{r.code || '-'}</span> },
+    {
+      key: 'code',
+      title: t('stock.field.code'),
+      mobile: 'title',
+      render: (r) => (
+        <span className="inline-flex items-center gap-2">
+          <span className="num font-medium">{r.code || '-'}</span>
+          {r.blind ? (
+            <span className="rounded border border-border px-1.5 py-0.5 text-xs text-muted-foreground">
+              {t('stock.stocktake.blind')}
+            </span>
+          ) : null}
+        </span>
+      ),
+    },
     { key: 'docDate', title: t('stock.field.docDate'), mobile: 'sub', render: (r) => <span className="num">{fmtDate(r.docDate, i18n.language)}</span> },
     { key: 'warehouseName', title: t('stock.field.warehouse'), render: (r) => r.warehouseName || '-' },
     { key: 'totalQtyMilli', title: t('stock.field.totalQty'), align: 'end', mobile: 'hidden', render: (r) => <span className="num">{qtyText(r.totalQtyMilli)}</span> },
@@ -72,15 +86,24 @@ export default function StocktakePage() {
       title: t('stock.stocktake.diffLines'),
       align: 'end',
       mobile: 'sub',
-      render: (r) => <span className={r.diffLines > 0 ? 'num font-medium text-warning' : 'num'}>{r.diffLines}</span>,
+      // 盲盘未审核时后端把差异清零并置 blindHidden，这里显示占位符而不是 0，
+      // 避免把「不告诉你」误读成「没有差异」。
+      render: (r) => (
+        <span className={r.blindHidden ? 'text-muted-foreground' : r.diffLines > 0 ? 'num font-medium text-warning' : 'num'}>
+          {r.blindHidden ? '—' : r.diffLines}
+        </span>
+      ),
     },
     {
       key: 'diffAmountCent',
       title: t('stock.stocktake.diffAmount'),
       align: 'end',
-      render: (r) => (
-        <span className={r.diffAmountCent < 0 ? 'num text-destructive' : 'num'}>{moneyText(r.diffAmountCent, i18n.language)}</span>
-      ),
+      render: (r) =>
+        r.blindHidden ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          <span className={r.diffAmountCent < 0 ? 'num text-destructive' : 'num'}>{moneyText(r.diffAmountCent, i18n.language)}</span>
+        ),
     },
     { key: 'status', title: t('stock.field.status'), mobile: 'sub', render: (r) => <DictTag dict="biz_doc_status" value={r.status} /> },
     { key: 'period', title: t('stock.field.period'), mobile: 'hidden', render: (r) => <span className="num">{r.period || '-'}</span> },

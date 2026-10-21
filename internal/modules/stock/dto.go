@@ -189,29 +189,35 @@ type StocktakeItemView struct {
 	DiffMilli      int64    `json:"diffMilli"`
 	UnitCostMicro  int64    `json:"unitCostMicro"`
 	DiffAmountCent int64    `json:"diffAmountCent"`
-	Remark         string   `json:"remark"`
+	// Hidden 盲盘未审核时由后端置为 true，账面/差异字段已被清零，前端据此不渲染这几列。
+	Hidden bool   `json:"hidden"`
+	Remark string `json:"remark"`
 }
 
 // StocktakeView 是盘点单。
 type StocktakeView struct {
-	ID              idgen.ID            `json:"id"`
-	Code            string              `json:"code"`
-	DocDate         *Date               `json:"docDate"`
-	Status          string              `json:"status"`
-	OwnerID         idgen.ID            `json:"ownerId"`
-	DeptID          idgen.ID            `json:"deptId"`
-	Period          string              `json:"period"`
-	WarehouseID     idgen.ID            `json:"warehouseId"`
-	WarehouseName   string              `json:"warehouseName"`
-	TotalQtyMilli   int64               `json:"totalQtyMilli"`
-	TotalAmountCent int64               `json:"totalAmountCent"`
-	DiffLines       int                 `json:"diffLines"`
-	DiffAmountCent  int64               `json:"diffAmountCent"`
-	Remark          string              `json:"remark"`
-	CreatedAt       time.Time           `json:"createdAt"`
-	UpdatedAt       time.Time           `json:"updatedAt"`
-	Items           []StocktakeItemView `json:"items"`
-	AllowedActions  []string            `json:"allowedActions"`
+	ID              idgen.ID `json:"id"`
+	Code            string   `json:"code"`
+	DocDate         *Date    `json:"docDate"`
+	Status          string   `json:"status"`
+	OwnerID         idgen.ID `json:"ownerId"`
+	DeptID          idgen.ID `json:"deptId"`
+	Period          string   `json:"period"`
+	WarehouseID     idgen.ID `json:"warehouseId"`
+	WarehouseName   string   `json:"warehouseName"`
+	TotalQtyMilli   int64    `json:"totalQtyMilli"`
+	TotalAmountCent int64    `json:"totalAmountCent"`
+	DiffLines       int      `json:"diffLines"`
+	DiffAmountCent  int64    `json:"diffAmountCent"`
+	Blind           bool     `json:"blind"`
+	// BlindHidden 盲盘且尚未审核生效：明细的 bookMilli/diffMilli/diffAmountCent 与
+	// 汇总的 diffLines/diffAmountCent 已由后端清零，前端不得渲染这些值。
+	BlindHidden    bool                `json:"blindHidden"`
+	Remark         string              `json:"remark"`
+	CreatedAt      time.Time           `json:"createdAt"`
+	UpdatedAt      time.Time           `json:"updatedAt"`
+	Items          []StocktakeItemView `json:"items"`
+	AllowedActions []string            `json:"allowedActions"`
 }
 
 // StocktakeItemForm 是盘点明细入参：账面数量不接受请求值，由后端在保存时快照。
@@ -225,11 +231,13 @@ type StocktakeItemForm struct {
 
 // StocktakeForm 是盘点单入参。
 type StocktakeForm struct {
-	DocDate     Date                `json:"docDate" binding:"required"`
-	WarehouseID idgen.ID            `json:"warehouseId" binding:"required"`
-	OwnerID     idgen.ID            `json:"ownerId"`
-	Remark      string              `json:"remark"`
-	Items       []StocktakeItemForm `json:"items" binding:"required,min=1"`
+	DocDate     Date     `json:"docDate" binding:"required"`
+	WarehouseID idgen.ID `json:"warehouseId" binding:"required"`
+	OwnerID     idgen.ID `json:"ownerId"`
+	// Blind 盲盘开关：保存后生效，草稿/已提交/已驳回期间后端不返回账面与差异。
+	Blind  bool                `json:"blind"`
+	Remark string              `json:"remark"`
+	Items  []StocktakeItemForm `json:"items" binding:"required,min=1"`
 }
 
 // ---- 上游单据生成 ----

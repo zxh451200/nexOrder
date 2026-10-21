@@ -150,6 +150,9 @@
       "section": {
         "lines": "Count Lines"
       },
+      "blind": "Blind count",
+      "blindHint": "Blind count: differences become visible after approval",
+      "blindSwitchHint": "When enabled, counters cannot see book quantities or differences until the count is approved.",
       "counted": "Counted quantity entered",
       "diffLines": "Lines with Difference",
       "diffAmount": "Difference Value",

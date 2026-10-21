@@ -13,6 +13,7 @@ import { RemoteSelect } from '@/framework/components/RemoteSelect'
 import { Button } from '@/framework/ui/button'
 import { Input } from '@/framework/ui/input'
 import { Label } from '@/framework/ui/label'
+import { Switch } from '@/framework/ui/switch'
 import { DocActionButtons } from '@/pages/_shared/DocActionButtons'
 import { datePart, fmtDate, touchInput } from '@/pages/_shared/doc'
 import { moneyText, priceText, qtyText, textToQtyMilli } from '@/pages/_shared/money'
@@ -55,10 +56,13 @@ export default function StocktakeDetailPage() {
   const [warehouseId, setWarehouseId] = useState('')
   const [ownerId, setOwnerId] = useState('')
   const [remark, setRemark] = useState('')
+  const [blind, setBlind] = useState(false)
   const [rows, setRows] = useState<Row[]>([newRow()])
   // 库存的 View 没有 editable 字段，按后端那条状态规则（draft/rejected 可改）置灰输入，
   // 真判定仍在后端：越界保存会拿到 409。
   const editable = isNew || !doc || canEdit(doc.status)
+  // 盲盘未审核：后端已把账面/差异清零，页面不渲染这几项，只留实盘数量。
+  const masked = !!doc?.blindHidden
 
   useEffect(() => {
     if (!doc) return
@@ -66,6 +70,7 @@ export default function StocktakeDetailPage() {
     setWarehouseId(doc.warehouseId)
     setOwnerId(doc.ownerId)
     setRemark(doc.remark)
+    setBlind(!!doc.blind)
     const list = doc.items ?? []
     setRows(
       list.length
@@ -91,7 +96,7 @@ export default function StocktakeDetailPage() {
       if (actualMilli === null || actualMilli < 0) return toast.error(t('stock.validation.actualNonNegative'))
       items.push({ id: r.id, goodsId: r.goodsId, batchId: r.batchId || undefined, actualMilli, remark: r.remark || undefined })
     }
-    const form: StocktakeForm = { docDate, warehouseId, ownerId: ownerId || undefined, remark, items }
+    const form: StocktakeForm = { docDate, warehouseId, ownerId: ownerId || undefined, blind, remark, items }
     try {
       const res = await save.mutateAsync({ id, data: form })
       toast.success(t('common.operateSuccess'))
@@ -150,11 +155,23 @@ export default function StocktakeDetailPage() {
             <div className="flex flex-col gap-2"><Label htmlFor="st-date">{t('stock.field.docDate')}</Label><DatePicker id="st-date" value={docDate} disabled={!editable} onChange={setDocDate} /></div>
             <div className="flex flex-col gap-2"><Label htmlFor="st-wh">{t('stock.field.warehouse')}</Label><RemoteSelect id="st-wh" url="/warehouses" labelKey="name" value={warehouseId || null} disabled={!editable} onChange={(v) => setWarehouseId(String(v ?? ''))} /></div>
             <div className="flex flex-col gap-2"><Label htmlFor="st-owner">{t('stock.field.owner')}</Label><RemoteSelect id="st-owner" url="/users" labelKey="nickname" value={ownerId || null} disabled={!editable} onChange={(v) => setOwnerId(String(v ?? ''))} /></div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="st-blind">{t('stock.stocktake.blind')}</Label>
+              <div className="flex min-h-11 items-center gap-3 md:min-h-9">
+                <Switch id="st-blind" checked={blind} disabled={!editable} onCheckedChange={setBlind} />
+                <span className="text-sm text-muted-foreground">{t('stock.stocktake.blindSwitchHint')}</span>
+              </div>
+            </div>
             <div className="flex flex-col gap-2 md:col-span-3"><Label htmlFor="st-remark">{t('stock.field.remark')}</Label><Input id="st-remark" value={remark} disabled={!editable} onChange={(e) => setRemark(e.target.value)} /></div>
           </FormGrid>
         </FormSection>
 
         <FormSection title={t('stock.stocktake.section.lines')} description={t('stock.stocktake.actualHint')}>
+          {masked ? (
+            <div className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+              {t('stock.stocktake.blindHint')}
+            </div>
+          ) : null}
           <ul className="flex flex-col gap-3">
             {rows.map((r, i) => (
               <li key={r.key} className="rounded-lg border border-border bg-card p-3">
@@ -168,10 +185,12 @@ export default function StocktakeDetailPage() {
                   ) : null}
                   {!isNew ? (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm md:col-span-12">
-                      <Stat label={t('stock.field.book')} value={qtyText(r.bookMilli ?? 0)} />
-                      <Stat label={t('stock.field.diff')} value={qtyText(r.diffMilli ?? 0)} warn={!!r.diffMilli} />
+                      {masked ? null : <Stat label={t('stock.field.book')} value={qtyText(r.bookMilli ?? 0)} />}
+                      {masked ? null : <Stat label={t('stock.field.diff')} value={qtyText(r.diffMilli ?? 0)} warn={!!r.diffMilli} />}
                       <Stat label={t('stock.field.unitCost')} value={priceText(r.unitCostMicro ?? 0)} />
-                      <Stat label={t('stock.stocktake.diffAmount')} value={moneyText(r.diffAmountCent ?? 0, i18n.language)} warn={Number(r.diffAmountCent ?? 0) < 0} />
+                      {masked ? null : (
+                        <Stat label={t('stock.stocktake.diffAmount')} value={moneyText(r.diffAmountCent ?? 0, i18n.language)} warn={Number(r.diffAmountCent ?? 0) < 0} />
+                      )}
                       {r.batchNo ? <Stat label={t('stock.field.batchNo')} value={r.batchNo} /> : null}
                     </div>
                   ) : null}
@@ -188,8 +207,10 @@ export default function StocktakeDetailPage() {
           {!isNew && doc ? (
             <div className="flex flex-wrap items-center gap-4 rounded-md border border-border bg-muted/40 p-3 text-sm">
               <Stat label={t('stock.stocktake.counted')} value={qtyText(doc.totalQtyMilli)} />
-              <Stat label={t('stock.stocktake.diffLines')} value={String(doc.diffLines)} warn={doc.diffLines > 0} />
-              <Stat label={t('stock.stocktake.diffAmount')} value={moneyText(doc.diffAmountCent, i18n.language)} warn={doc.diffAmountCent < 0} />
+              {masked ? null : <Stat label={t('stock.stocktake.diffLines')} value={String(doc.diffLines)} warn={doc.diffLines > 0} />}
+              {masked ? null : (
+                <Stat label={t('stock.stocktake.diffAmount')} value={moneyText(doc.diffAmountCent, i18n.language)} warn={doc.diffAmountCent < 0} />
+              )}
               <Stat label={t('stock.stocktake.amountNote')} value={moneyText(doc.totalAmountCent, i18n.language)} />
             </div>
           ) : null}

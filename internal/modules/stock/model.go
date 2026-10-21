@@ -67,21 +67,24 @@ func (StockDocItem) TableName() string { return "biz_stock_doc_item" }
 // Stocktake 对应 biz_stocktake：盘点单。diff_* 在审核时按明细差异汇总写入。
 type Stocktake struct {
 	database.TenantModel
-	Code            string         `gorm:"column:code"`
-	DocDate         Date           `gorm:"column:doc_date"`
-	Status          string         `gorm:"column:status"`
-	OwnerID         idgen.ID       `gorm:"column:owner_id"`
-	DeptID          idgen.ID       `gorm:"column:dept_id"`
-	Period          string         `gorm:"column:period"`
-	OriginDocType   string         `gorm:"column:origin_doc_type"`
-	OriginDocID     idgen.ID       `gorm:"column:origin_doc_id"`
-	TotalQtyMilli   int64          `gorm:"column:total_qty_milli"`
-	TotalAmountCent int64          `gorm:"column:total_amount_cent"`
-	WarehouseID     idgen.ID       `gorm:"column:warehouse_id"`
-	DiffLines       int            `gorm:"column:diff_lines"`
-	DiffAmountCent  int64          `gorm:"column:diff_amount_cent"`
-	Remark          string         `gorm:"column:remark"`
-	DeletedAt       gorm.DeletedAt `gorm:"column:deleted_at"`
+	Code            string   `gorm:"column:code"`
+	DocDate         Date     `gorm:"column:doc_date"`
+	Status          string   `gorm:"column:status"`
+	OwnerID         idgen.ID `gorm:"column:owner_id"`
+	DeptID          idgen.ID `gorm:"column:dept_id"`
+	Period          string   `gorm:"column:period"`
+	OriginDocType   string   `gorm:"column:origin_doc_type"`
+	OriginDocID     idgen.ID `gorm:"column:origin_doc_id"`
+	TotalQtyMilli   int64    `gorm:"column:total_qty_milli"`
+	TotalAmountCent int64    `gorm:"column:total_amount_cent"`
+	WarehouseID     idgen.ID `gorm:"column:warehouse_id"`
+	DiffLines       int      `gorm:"column:diff_lines"`
+	DiffAmountCent  int64    `gorm:"column:diff_amount_cent"`
+	// Blind 盲盘：为 true 时，草稿/已提交/已驳回阶段不向页面返回账面数量与差异（见 stocktakeViews），
+	// 审核生效后才解密，避免盘点人照抄账面数。
+	Blind     bool           `gorm:"column:blind"`
+	Remark    string         `gorm:"column:remark"`
+	DeletedAt gorm.DeletedAt `gorm:"column:deleted_at"`
 }
 
 func (Stocktake) TableName() string { return "biz_stocktake" }

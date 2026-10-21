@@ -77,6 +77,8 @@ func (s *Service) SaveStocktake(ctx context.Context, id idgen.ID, f StocktakeFor
 		cur.WarehouseID = f.WarehouseID
 		cur.Period = periodKeyOf(f.DocDate.Time())
 		cur.Remark = strings.TrimSpace(f.Remark)
+		// 盲盘开关随保存落库；只有草稿/已驳回能进来，所以更新时允许改。
+		cur.Blind = f.Blind
 		owner := f.OwnerID
 		if owner == 0 {
 			owner = idgen.ID(scopeOwner(scope))
@@ -478,23 +480,44 @@ func (s *Service) stocktakeViews(ctx context.Context, tx *gorm.DB, rows []Stockt
 	if err != nil {
 		return nil, 0, err
 	}
+	// 盲盘在草稿/已提交/已驳回阶段不返回账面与差异：盘点人若能从接口读到账面，盲盘就被绕过了；
+	// 驳回会回到可编辑状态，同样不能解密，否则改完照抄账面数即可。
+	// 审核生效（approved/done）后恢复正常返回；非盲盘不受影响。
+	masked := make(map[idgen.ID]bool, len(rows))
+	for _, r := range rows {
+		masked[r.ID] = r.Blind && (r.Status == docflow.StatusDraft || r.Status == docflow.StatusSubmitted ||
+			r.Status == docflow.StatusRejected)
+	}
 	byDoc := make(map[idgen.ID][]StocktakeItemView, len(rows))
 	for _, it := range items {
-		byDoc[it.DocID] = append(byDoc[it.DocID], StocktakeItemView{
+		iv := StocktakeItemView{
 			ID: it.ID, DocID: it.DocID, LineNo: it.LineNo, GoodsID: it.GoodsID,
 			GoodsName: np.goods[it.GoodsID], BatchID: it.BatchID, BatchNo: bno[it.BatchID],
 			BookMilli: it.BookMilli, ActualMilli: it.ActualMilli, DiffMilli: it.DiffMilli,
 			UnitCostMicro: it.UnitCostMicro, DiffAmountCent: it.DiffAmountCent, Remark: it.Remark,
-		})
+		}
+		if masked[it.DocID] {
+			iv.BookMilli = 0
+			iv.DiffMilli = 0
+			iv.DiffAmountCent = 0
+			iv.Hidden = true
+		}
+		byDoc[it.DocID] = append(byDoc[it.DocID], iv)
 	}
 	for _, r := range rows {
 		v := StocktakeView{
 			ID: r.ID, Code: r.Code, Status: r.Status, OwnerID: r.OwnerID, DeptID: r.DeptID,
 			Period: r.Period, WarehouseID: r.WarehouseID, WarehouseName: np.wh[r.WarehouseID],
 			TotalQtyMilli: r.TotalQtyMilli, TotalAmountCent: r.TotalAmountCent,
-			DiffLines: r.DiffLines, DiffAmountCent: r.DiffAmountCent, Remark: r.Remark,
-			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+			DiffLines: r.DiffLines, DiffAmountCent: r.DiffAmountCent, Blind: r.Blind,
+			Remark: r.Remark, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 			Items: byDoc[r.ID], AllowedActions: actionNames(r.Status),
+		}
+		if masked[r.ID] {
+			v.BlindHidden = true
+			// 汇总的差异行数与差异金额同样是「差异」，一并清零，前端据此不渲染。
+			v.DiffLines = 0
+			v.DiffAmountCent = 0
 		}
 		if !r.DocDate.IsZero() {
 			d := r.DocDate

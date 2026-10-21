@@ -150,6 +150,9 @@
       "section": {
         "lines": "盘点明细"
       },
+      "blind": "盲盘",
+      "blindHint": "盲盘：审核后可见差异",
+      "blindSwitchHint": "开启后，盘点人看不到账面数量与差异；审核后恢复显示。",
       "counted": "已录入实盘数量",
       "diffLines": "差异行数",
       "diffAmount": "差异金额",
