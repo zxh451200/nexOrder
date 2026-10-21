@@ -154,9 +154,10 @@ func planPages(meta DocMeta, spec *Spec, table *Element, totalRows int) pageInfo
 	if pg.rowsPerPage < 1 {
 		pg.rowsPerPage = 1
 	}
-	n := len(meta.Lines.Fields)
+	fields := tableFields(meta, table)
+	n := len(fields)
 	total := 0.0
-	for _, f := range meta.Lines.Fields {
+	for _, f := range fields {
 		if f.Weight > 0 {
 			total += float64(f.Weight)
 		}
@@ -170,7 +171,7 @@ func planPages(meta DocMeta, spec *Spec, table *Element, totalRows int) pageInfo
 			pg.colW = append(pg.colW, w/float64(n))
 		}
 	} else {
-		for _, f := range meta.Lines.Fields {
+		for _, f := range fields {
 			wt := float64(f.Weight)
 			if wt <= 0 {
 				wt = 1
@@ -447,7 +448,7 @@ func (r *Renderer) drawCode(pdf *gopdf.GoPdf, e Element, content string) error {
 // 表头每页重复是硬要求：跨页的纸质单据在下一页看不到列名就没法核对。
 func (r *Renderer) drawTable(pdf *gopdf.GoPdf, spec *Spec, meta DocMeta, e Element, doc *Doc, pageIdx int, pg pageInfo) error {
 	size := e.size()
-	fields := meta.Lines.Fields
+	fields := tableFields(meta, &e)
 	if len(fields) == 0 {
 		return nil
 	}

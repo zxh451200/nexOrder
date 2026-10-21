@@ -245,8 +245,19 @@ defineMock([
       if (!Array.isArray(body?.elements)) mockError(400, 'elements 必须是元素对象组成的数组')
       if (body.elements.length > 200) mockError(400, `元素数量 ${body.elements.length} 超过上限 200`)
       const meta = docTypes.find((d) => d.docType === body.docType)
-      for (const [i, e] of (body.elements as { key: string; source: string }[]).entries()) {
-        const [ns, key] = String(e.source ?? '').split('.')
+      for (const [i, e] of (body.elements as { key: string; source: string; format?: string }[]).entries()) {
+        const raw = String(e.source ?? '')
+        if (e.format === 'table_rows' && raw && !raw.includes('.')) {
+          const cols = raw.split(',').map((x) => x.trim()).filter(Boolean)
+          if (!cols.length) mockError(400, `第 ${i + 1} 个元素：明细表要给列名`)
+          for (const c of cols) {
+            if (!meta?.fields.some((f) => f.namespace === 'lines' && f.key === c)) {
+              mockError(400, `第 ${i + 1} 个元素：列 ${c} 不在 ${body.docType} 的明细字段里`)
+            }
+          }
+          continue
+        }
+        const [ns, key] = raw.split('.')
         if (!ns || !key) mockError(400, `第 ${i + 1} 个元素：source "${e.source}" 要写成 main.<字段> / lines.<字段> / agg.<字段>`)
         if (!meta?.fields.some((f) => f.namespace === ns && f.key === key)) {
           mockError(400, `第 ${i + 1} 个元素：字段 ${ns}.${key} 不在 ${body.docType} 的可打印字段里`)

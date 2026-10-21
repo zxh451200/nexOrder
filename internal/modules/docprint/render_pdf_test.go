@@ -154,3 +154,24 @@ func TestRenderCopiesMultipliesPages(t *testing.T) {
 		t.Fatalf("三份账单应为 3 页，实际 %d（份数没进渲染器）", got)
 	}
 }
+
+// TestRenderCuratedTableColumns 明细表按 source 列出的列渲染，不再把十几列全塞进 A4。
+func TestRenderCuratedTableColumns(t *testing.T) {
+	spec := billSpec()
+	spec.Elements = append(spec.Elements, Element{
+		Key: "lines", X: 15, Y: 90, W: 180, H: 120, Format: FmtTableRows,
+		Source: "line_no,goods_name,qty,unit_price,amount",
+	})
+	doc := billDoc()
+	doc.Lines = []map[string]Value{{
+		"line_no": intValue(1), "goods_name": textValue("测试商品"),
+		"qty": qtyValue(2000), "unit_price": {Kind: KindPrice, Int: 500000}, "amount": moneyValue(10000),
+	}}
+	out, err := NewRenderer(testFont(t)).Render(spec, doc)
+	if err != nil {
+		t.Fatalf("按列渲染失败: %v", err)
+	}
+	if !bytes.HasPrefix(out, []byte("%PDF-")) {
+		t.Fatal("产出不是 PDF")
+	}
+}

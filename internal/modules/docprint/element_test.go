@@ -139,3 +139,38 @@ func TestPageSizeCustom(t *testing.T) {
 		t.Error("过小的自定义纸张应被拒")
 	}
 }
+
+// TestTableRowsColumnSelection 明细表可按列名挑列；旧 lines.* 写法仍打印全部列。
+func TestTableRowsColumnSelection(t *testing.T) {
+	meta, ok := Meta("sales_order")
+	if !ok {
+		t.Fatal("缺少 sales_order 注册表")
+	}
+	curated := &Element{Format: FmtTableRows, Source: "line_no,goods_name,sku_spec,qty,amount"}
+	fields := tableFields(meta, curated)
+	keys := make([]string, len(fields))
+	for i, f := range fields {
+		keys[i] = f.Key
+	}
+	want := []string{"line_no", "goods_name", "sku_spec", "qty", "amount"}
+	if len(keys) != len(want) {
+		t.Fatalf("列数应为 %d，实际 %v", len(want), keys)
+	}
+	for i := range want {
+		if keys[i] != want[i] {
+			t.Fatalf("列顺序不对: %v", keys)
+		}
+	}
+	if got := tableFields(meta, &Element{Format: FmtTableRows, Source: "lines.amount"}); len(got) != len(meta.Lines.Fields) {
+		t.Fatalf("旧写法应打印全部 %d 列，实际 %d", len(meta.Lines.Fields), len(got))
+	}
+	if err := validateTableSource("line_no,no_such_col", meta); err == nil {
+		t.Fatal("未知列应被拒")
+	}
+	if err := validateTableSource("line_no,line_no", meta); err == nil {
+		t.Fatal("重复列应被拒")
+	}
+	if err := validateTableSource("", meta); err == nil {
+		t.Fatal("缺 source 应被拒")
+	}
+}

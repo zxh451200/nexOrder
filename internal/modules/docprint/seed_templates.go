@@ -20,7 +20,8 @@ func defaultTemplates(tenantID int64) []PrintTemplate {
 			{Key: "warehouse", X: 15, Y: 54, W: 90, H: 8, Source: "main.warehouse_name"},
 			{Key: "amount", X: 140, Y: 54, W: 55, H: 8, Source: "main.total_amount", Format: FmtMoney, Align: "right"},
 			{Key: "upper", X: 15, Y: 62, W: 120, H: 8, Source: "agg.amount_upper", Format: FmtMoneyCN},
-			{Key: "lines", X: 15, Y: 72, W: 180, H: 190, Source: "lines.amount", Format: FmtTableRows},
+			{Key: "lines", X: 15, Y: 72, W: 180, H: 190, Format: FmtTableRows,
+				Source: "line_no,goods_name,sku_spec,uom,qty,unit_price,amount"},
 		}
 		raw, _ := json.Marshal(els)
 		t := PrintTemplate{

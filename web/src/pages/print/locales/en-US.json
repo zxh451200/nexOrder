@@ -24,7 +24,7 @@
       "headerText": "Header text",
       "footerText": "Footer text",
       "showLogo": "Show company logo",
-      "elements": "Print elements (JSON array)",
+      "elements": "Elements (JSON array; for table_rows, list the columns to print, comma separated)",
       "enabled": "Enabled"
     },
     "orientation": {

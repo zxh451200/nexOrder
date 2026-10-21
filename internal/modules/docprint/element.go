@@ -42,6 +42,11 @@ const (
 )
 
 // Element 是模板里的一个打印元素，坐标与尺寸单位都是毫米（mm），原点左上角。
+//
+// table_rows 的 source 有两种写法：
+//   - "lines.<任意字段>"：兼容旧模板，打印注册表里的全部明细列；
+//   - "line_no,goods_name,sku_spec,uom,qty,unit_price,amount"：只打印列出的列（按此顺序），
+//     列名必须是明细注册表里的 key。A4 上十几列会被挤成一字宽，模板应显式挑列。
 type Element struct {
 	Key      string  `json:"key"`
 	X        float64 `json:"x"`
@@ -190,12 +195,8 @@ func ValidateElements(els []Element, meta DocMeta, pageW, pageH float64, margins
 			if e.W <= 0 || e.H <= 0 {
 				return fmt.Errorf("%s：明细表必须给宽和高（mm）", where)
 			}
-			ns, _, err := e.ref()
-			if err == nil && ns != NSLines && ns != NSAgg {
-				return fmt.Errorf("%s：table_rows 的 source 用 lines.* 或 agg.*（当前 %q）", where, e.Source)
-			}
-			if err != nil {
-				return err
+			if err := validateTableSource(e.Source, meta); err != nil {
+				return fmt.Errorf("%s：%w", where, err)
 			}
 		} else {
 			if e.W < 0 || e.H < 0 {
@@ -220,6 +221,65 @@ func ValidateElements(els []Element, meta DocMeta, pageW, pageH float64, margins
 		return fmt.Errorf("一张单据只能有一个明细表元素，当前 %d 个", tables)
 	}
 	return nil
+}
+
+// validateTableSource 校验 table_rows 的列来源：旧写法 lines.* 走命名空间校验；
+// 新写法是逗号分隔的明细字段 key，每个都必须在注册表里。
+func validateTableSource(source string, meta DocMeta) error {
+	src := strings.TrimSpace(source)
+	if src == "" {
+		return fmt.Errorf("table_rows 缺 source（用 lines.<字段> 打印全部列，或逗号分隔列出要打印的列）")
+	}
+	if strings.Contains(src, ".") {
+		ns, _, err := Element{Source: src}.ref()
+		if err != nil {
+			return err
+		}
+		if ns != NSLines && ns != NSAgg {
+			return fmt.Errorf("table_rows 的 source 用 lines.* 或字段列表（当前 %q）", source)
+		}
+		return nil
+	}
+	seen := map[string]bool{}
+	for _, k := range strings.Split(src, ",") {
+		key := strings.TrimSpace(k)
+		if key == "" {
+			return fmt.Errorf("table_rows 的列列表里有空项")
+		}
+		if seen[key] {
+			return fmt.Errorf("table_rows 的列 %q 重复", key)
+		}
+		seen[key] = true
+		if !meta.HasField(NSLines, key) {
+			return fmt.Errorf("table_rows 的列 %q 不在 %s 的明细字段里", key, meta.DocType)
+		}
+	}
+	return nil
+}
+
+// tableFields 返回 table_rows 实际要打印的列。
+func tableFields(meta DocMeta, e *Element) []Field {
+	if e == nil || meta.Lines == nil {
+		return nil
+	}
+	src := strings.TrimSpace(e.Source)
+	if src == "" || strings.Contains(src, ".") {
+		return meta.Lines.Fields
+	}
+	out := make([]Field, 0, len(meta.Lines.Fields))
+	for _, k := range strings.Split(src, ",") {
+		key := strings.TrimSpace(k)
+		for _, f := range meta.Lines.Fields {
+			if f.Key == key {
+				out = append(out, f)
+				break
+			}
+		}
+	}
+	if len(out) == 0 {
+		return meta.Lines.Fields
+	}
+	return out
 }
 
 // FormatNames 是支持的元素类型清单（给接口与设计器）。

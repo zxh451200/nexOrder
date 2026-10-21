@@ -24,7 +24,7 @@
       "headerText": "页眉文字",
       "footerText": "页脚文字",
       "showLogo": "显示公司标志",
-      "elements": "打印元素（JSON 数组）",
+      "elements": "打印元素（JSON 数组；明细表可用逗号分隔的列名指定要打印的列）",
       "enabled": "启用"
     },
     "orientation": {
