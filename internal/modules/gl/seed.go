@@ -12,6 +12,7 @@ func seedMenus(db *gorm.DB) error {
 			Path: "/gl", Component: "gl/GlPage", Perm: PermList, Sort: 80, KeepAlive: true},
 		{Parent: PermList, Code: PermEdit, Type: "button", Title: "gl.openings", Perm: PermEdit, Sort: 10},
 		{Parent: PermList, Code: PermClose, Type: "button", Title: "gl.close", Perm: PermClose, Sort: 20},
+		{Parent: PermList, Code: PermClose + ":year", Type: "button", Title: "gl.yearClose", Perm: PermClose, Sort: 30},
 	})
 	return err
 }

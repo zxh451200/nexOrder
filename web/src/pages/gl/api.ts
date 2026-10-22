@@ -124,6 +124,22 @@ export function useReopenPeriod() {
   })
 }
 
+export function useCloseYear() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (year: string) => api.post('/gl/year-close', { year }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useReopenYear() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (year: string) => api.post('/gl/year-reopen', { year }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
 export function useSaveOpenings() {
   const qc = useQueryClient()
   return useMutation({

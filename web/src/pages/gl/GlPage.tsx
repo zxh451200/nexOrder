@@ -13,7 +13,9 @@ import { OpeningDialog } from './OpeningDialog'
 import {
   useBalanceSheet,
   useClosePeriod,
+  useCloseYear,
   useReopenPeriod,
+  useReopenYear,
   useIncomeStatement,
   useTrialBalance,
   type BalanceSheet,
@@ -39,13 +41,34 @@ export default function GlPage() {
   const balance = useBalanceSheet(period)
   const close = useClosePeriod()
   const reopen = useReopenPeriod()
+  const closeYear = useCloseYear()
+  const reopenYear = useReopenYear()
   const confirm = useConfirm()
+  const year = period.slice(0, 4)
 
   const onClose = async () => {
     if (!(await confirm({ description: t('gl.closeConfirm', { period }) }))) return
     try {
       await close.mutateAsync(period)
       toast.success(t('gl.closeSuccess'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.operateFailed'))
+    }
+  }
+  const onCloseYear = async () => {
+    if (!(await confirm({ description: t('gl.yearCloseConfirm', { year }) }))) return
+    try {
+      await closeYear.mutateAsync(year)
+      toast.success(t('gl.yearCloseSuccess'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.operateFailed'))
+    }
+  }
+  const onReopenYear = async () => {
+    if (!(await confirm({ destructive: true, description: t('gl.yearReopenConfirm', { year }) }))) return
+    try {
+      await reopenYear.mutateAsync(year)
+      toast.success(t('gl.yearReopenSuccess'))
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('common.operateFailed'))
     }
@@ -93,6 +116,12 @@ export default function GlPage() {
             </Can>
             <Can perm="gl:close">
               <Button variant="ghost" className="h-11 md:h-9" onClick={onReopen} disabled={reopen.isPending}>{t('gl.reopen')}</Button>
+            </Can>
+            <Can perm="gl:close">
+              <Button variant="outline" className="h-11 md:h-9" onClick={onCloseYear} disabled={closeYear.isPending}>{t('gl.yearClose')}</Button>
+            </Can>
+            <Can perm="gl:close">
+              <Button variant="ghost" className="h-11 md:h-9" onClick={onReopenYear} disabled={reopenYear.isPending}>{t('gl.yearReopen')}</Button>
             </Can>
           </div>
         }

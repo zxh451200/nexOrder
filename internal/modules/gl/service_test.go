@@ -158,3 +158,54 @@ func TestPeriodCloseAndReopen(t *testing.T) {
 		t.Fatalf("反结账后利润应恢复 90000，实际 %+v / %v", inc, err)
 	}
 }
+
+func TestYearCloseTransfersProfit(t *testing.T) {
+	db := dbtest.Open(t)
+	svc := NewService(db)
+	ctx := testCtx()
+	if err := svc.SaveOpenings(ctx, OpeningForm{Period: "2026-12", Items: []OpeningItem{
+		{AccountCode: "1002", DebitCent: 100000},
+		{AccountCode: "4001", CreditCent: 100000},
+	}}); err != nil {
+		t.Fatalf("保存期初失败: %v", err)
+	}
+	mkVoucher(t, db, "PZ-Y1", "2026-12-05", []line{{"1002", 100000, 0}, {"6001", 0, 100000}})
+	mkVoucher(t, db, "PZ-Y2", "2026-12-10", []line{{"6602", 10000, 0}, {"1002", 0, 10000}})
+	if err := svc.ClosePeriod(ctx, "2026-12", 1); err != nil {
+		t.Fatalf("12 月结转失败: %v", err)
+	}
+	if err := svc.CloseYear(ctx, "2026", 1); err != nil {
+		t.Fatalf("年结失败: %v", err)
+	}
+	bs, err := svc.BalanceSheet(ctx, "2026-12")
+	if err != nil {
+		t.Fatalf("年结后资产负债表失败: %v", err)
+	}
+	if !bs.Balanced {
+		t.Fatalf("年结后资产负债表不平: %+v", bs)
+	}
+	found := false
+	for _, r := range bs.Equity {
+		if r.Code == "4104" && r.AmountCent == 90000 {
+			found = true
+		}
+		if r.Code == "3103" && r.AmountCent != 0 {
+			t.Errorf("年结后 3103 应清零，实际 %+v", r)
+		}
+	}
+	if !found {
+		t.Fatalf("年结后 4104 应有 90000，实际 %+v", bs.Equity)
+	}
+	if err := svc.ReopenYear(ctx, "2026"); err != nil {
+		t.Fatalf("反年结失败: %v", err)
+	}
+	bs, err = svc.BalanceSheet(ctx, "2026-12")
+	if err != nil {
+		t.Fatalf("反年结后资产负债表失败: %v", err)
+	}
+	for _, r := range bs.Equity {
+		if r.Code == "4104" {
+			t.Fatalf("反年结后 4104 应清零，实际 %+v", r)
+		}
+	}
+}

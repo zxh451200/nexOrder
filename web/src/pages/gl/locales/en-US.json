@@ -43,6 +43,12 @@
     "closeConfirm": "Close {{period}} and post the closing voucher?",
     "reopenConfirm": "Reopen {{period}}? The closing voucher will be voided.",
     "closeSuccess": "Period closed",
-    "reopenSuccess": "Period reopened"
+    "reopenSuccess": "Period reopened",
+    "yearClose": "Year-end close",
+    "yearReopen": "Reopen year",
+    "yearCloseConfirm": "Close year {{year}} and transfer current-year profit to retained earnings?",
+    "yearReopenConfirm": "Reopen year {{year}}? The year-end voucher will be voided.",
+    "yearCloseSuccess": "Year closed",
+    "yearReopenSuccess": "Year reopened"
   }
 }

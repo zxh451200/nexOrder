@@ -34,6 +34,8 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 	r.PUT("/gl/openings", core.Perm(PermEdit), audit("总账", "openings"), h.SaveOpenings)
 	r.POST("/gl/period-close", core.Perm(PermClose), audit("总账", "period_close"), h.ClosePeriod)
 	r.POST("/gl/period-reopen", core.Perm(PermClose), audit("总账", "period_reopen"), h.ReopenPeriod)
+	r.POST("/gl/year-close", core.Perm(PermClose), audit("总账", "year_close"), h.CloseYear)
+	r.POST("/gl/year-reopen", core.Perm(PermClose), audit("总账", "year_reopen"), h.ReopenYear)
 }
 
 func audit(moduleName, typ string) gin.HandlerFunc {

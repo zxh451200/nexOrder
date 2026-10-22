@@ -26,6 +26,7 @@ var chart = []Account{
 	{"2202", "应付账款", Liability, "credit"},
 	{"3103", "本年利润", Equity, "credit"},
 	{"4001", "实收资本", Equity, "credit"},
+	{"4104", "利润分配—未分配利润", Equity, "credit"},
 	{"6001", "主营业务收入", Income, "credit"},
 	{"6051", "其他业务收入", Income, "credit"},
 	{"6401", "主营业务成本", Expense, "debit"},

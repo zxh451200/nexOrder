@@ -43,6 +43,12 @@
     "closeConfirm": "确定对 {{period}} 做期末结转并关账吗？",
     "reopenConfirm": "确定反结账 {{period}} 吗？结转凭证会作废。",
     "closeSuccess": "期末结转完成，期间已关账",
-    "reopenSuccess": "已反结账"
+    "reopenSuccess": "已反结账",
+    "yearClose": "年结",
+    "yearReopen": "反年结",
+    "yearCloseConfirm": "确定对 {{year}} 年做年结吗？会把本年利润转入利润分配。",
+    "yearReopenConfirm": "确定反年结 {{year}} 吗？年结凭证会作废。",
+    "yearCloseSuccess": "年结完成",
+    "yearReopenSuccess": "已反年结"
   }
 }

@@ -82,3 +82,28 @@ func (h *Handler) ReopenPeriod(c *gin.Context) {
 	}
 	respond(c, gin.H{"reopened": true}, h.svc.ReopenPeriod(c.Request.Context(), f.Period))
 }
+
+func (h *Handler) CloseYear(c *gin.Context) {
+	var f struct {
+		Year string `json:"year" binding:"required"`
+	}
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	cl := auth.ClaimsFrom(c)
+	var uid int64
+	if cl != nil {
+		uid = int64(cl.UserID)
+	}
+	respond(c, gin.H{"closed": true}, h.svc.CloseYear(c.Request.Context(), f.Year, uid))
+}
+
+func (h *Handler) ReopenYear(c *gin.Context) {
+	var f struct {
+		Year string `json:"year" binding:"required"`
+	}
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	respond(c, gin.H{"reopened": true}, h.svc.ReopenYear(c.Request.Context(), f.Year))
+}
