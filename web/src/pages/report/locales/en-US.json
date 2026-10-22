@@ -122,7 +122,8 @@
       "originDocType": "Origin document type",
       "direction": "Direction",
       "returnReason": "Return reason",
-      "returnReasonCode": "Return reason (category)"
+      "returnReasonCode": "Return reason (category)",
+      "reason": "Reason"
     },
     "metric": {
       "amount": "Amount",
@@ -143,7 +144,9 @@
       "billCount": "Bill count",
       "overdueCount": "Overdue count",
       "open": "Open balance",
-      "settled": "Settled amount"
+      "settled": "Settled amount",
+      "adjust": "Adjustment",
+      "cost": "Cost"
     },
     "filter": {
       "docDate": "Document date",

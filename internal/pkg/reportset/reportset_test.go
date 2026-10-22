@@ -61,8 +61,9 @@ func TestRegistryShape(t *testing.T) {
 	if len(catalogs) < 7 {
 		t.Fatalf("数据集数量 %d，少于任务要求的 7 个", len(catalogs))
 	}
-	want := []string{"bill_aging", "purchase_return_summary", "purchase_summary",
-		"sales_return_summary", "sales_summary", "stock_balance", "stock_ledger_flow"}
+	want := []string{"assembly_summary", "bill_aging", "cost_adjust_summary", "invoice_summary",
+		"purchase_return_summary", "purchase_summary", "sales_return_summary",
+		"sales_summary", "stock_balance", "stock_ledger_flow"}
 	got := make([]string, len(catalogs))
 	for i, c := range catalogs {
 		got[i] = c.Name

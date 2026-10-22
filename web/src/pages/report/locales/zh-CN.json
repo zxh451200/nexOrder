@@ -122,7 +122,8 @@
       "originDocType": "来源单据类型",
       "direction": "方向",
       "returnReason": "退货原因",
-      "returnReasonCode": "退货原因（分类）"
+      "returnReasonCode": "退货原因（分类）",
+      "reason": "原因"
     },
     "metric": {
       "amount": "金额",
@@ -143,7 +144,9 @@
       "billCount": "单据笔数",
       "overdueCount": "逾期笔数",
       "open": "未核销余额",
-      "settled": "已核销金额"
+      "settled": "已核销金额",
+      "adjust": "调整金额",
+      "cost": "成本金额"
     },
     "filter": {
       "docDate": "单据日期",

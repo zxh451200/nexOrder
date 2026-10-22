@@ -21,6 +21,9 @@ func init() {
 	registerBillAging()
 	registerSalesReturn()
 	registerPurchaseReturn()
+	registerInvoice()
+	registerAssembly()
+	registerCostAdjust()
 }
 
 // 常用限定列（写一次，多处复用，避免手抄错列名）。
@@ -270,6 +273,124 @@ func daysOverdueExpr(due string, e Engine) string {
 		return "(CURRENT_DATE - " + due + ")"
 	}
 	return "DATEDIFF(CURDATE(), " + due + ")"
+}
+
+// registerInvoice 发票汇总：主表 biz_invoice，无明细，金额即价税合计。
+func registerInvoice() {
+	const main = "biz_invoice"
+	Register(Dataset{
+		Name: "invoice_summary", Title: "发票汇总", Main: main,
+		SoftDelete: true,
+		OwnerCol:   col(main, "owner_id"), DeptCol: col(main, "dept_id"),
+		Dims: []Dim{
+			{Name: "partner", Ref: col(main, "partner_id"), Alias: "partner_id", Label: "report.dim.partner", Lookup: "partner", Kind: KindInt},
+			{Name: "direction", Ref: col(main, "direction"), Alias: "direction", Label: "report.dim.direction", Dict: "biz_invoice_direction", Kind: KindCode},
+			{Name: "status", Ref: col(main, "status"), Alias: "status", Label: "report.dim.status", Dict: "biz_doc_status", Kind: KindCode},
+			{Name: "period", Ref: col(main, "period"), Alias: "period", Label: "report.dim.period", Kind: KindCode},
+			{Name: "owner", Ref: col(main, "owner_id"), Alias: "owner_id", Label: "report.dim.owner", Lookup: "user", Kind: KindInt},
+			{Name: "dept", Ref: col(main, "dept_id"), Alias: "dept_id", Label: "report.dim.dept", Lookup: "dept", Kind: KindInt},
+			{Name: "doc_month", Expr: MonthBucket(col(main, "doc_date")), Alias: "doc_month", Label: "report.dim.docMonth", Kind: KindBucket},
+			{Name: "doc_day", Expr: DayBucket(col(main, "doc_date")), Alias: "doc_day", Label: "report.dim.docDay", Kind: KindBucket},
+		},
+		Metrics: []Metric{
+			{Name: "amount_cent", Expr: Sum(col(main, "amount_cent")), Alias: "amount_cent", Label: "report.metric.amount", Unit: UnitCent},
+			{Name: "tax_cent", Expr: Sum(col(main, "tax_cent")), Alias: "tax_cent", Label: "report.metric.tax", Unit: UnitCent},
+			{Name: "doc_count", Expr: CountDocs(col(main, "id")), Alias: "doc_count", Label: "report.metric.docCount", Unit: UnitCount},
+		},
+		Filters: []Filter{
+			{Name: "doc_date", Ref: col(main, "doc_date"), Kind: KindDate, Label: "report.filter.docDate"},
+			{Name: "direction", Ref: col(main, "direction"), Kind: KindCode, Label: "report.dim.direction"},
+			{Name: "status", Ref: col(main, "status"), Kind: KindCode, Label: "report.filter.status"},
+			{Name: "partner", Ref: col(main, "partner_id"), Kind: KindInt, Label: "report.dim.partner"},
+			{Name: "owner", Ref: col(main, "owner_id"), Kind: KindInt, Label: "report.dim.owner"},
+			{Name: "amount", Ref: col(main, "amount_cent"), Kind: KindNum, Label: "report.filter.lineAmount"},
+		},
+	})
+}
+
+// registerAssembly 组装/拆装汇总：按组件明细统计用量与成本，主表按成品/单据聚合。
+func registerAssembly() {
+	const main = "biz_assembly"
+	item := "ai"
+	Register(Dataset{
+		Name: "assembly_summary", Title: "组装汇总", Main: main,
+		Joins: []Join{{Table: "biz_assembly_item", Alias: item,
+			On:   item + ".doc_id = " + col(main, "id") + " AND " + item + ".tenant_id = " + col(main, "tenant_id"),
+			Left: true}},
+		SoftDelete: true,
+		OwnerCol:   col(main, "owner_id"), DeptCol: col(main, "dept_id"),
+		Dims: []Dim{
+			{Name: "doc_type", Ref: col(main, "doc_type"), Alias: "doc_type", Label: "report.dim.docType", Dict: "biz_assembly_type", Kind: KindCode},
+			{Name: "product", Ref: col(main, "product_id"), Alias: "product_id", Label: "report.dim.goods", Lookup: "goods", Kind: KindInt},
+			{Name: "warehouse", Ref: col(main, "warehouse_id"), Alias: "warehouse_id", Label: "report.dim.warehouse", Lookup: "warehouse", Kind: KindInt},
+			{Name: "owner", Ref: col(main, "owner_id"), Alias: "owner_id", Label: "report.dim.owner", Lookup: "user", Kind: KindInt},
+			{Name: "dept", Ref: col(main, "dept_id"), Alias: "dept_id", Label: "report.dim.dept", Lookup: "dept", Kind: KindInt},
+			{Name: "status", Ref: col(main, "status"), Alias: "status", Label: "report.dim.status", Dict: "biz_doc_status", Kind: KindCode},
+			{Name: "period", Ref: col(main, "period"), Alias: "period", Label: "report.dim.period", Kind: KindCode},
+			{Name: "doc_month", Expr: MonthBucket(col(main, "doc_date")), Alias: "doc_month", Label: "report.dim.docMonth", Kind: KindBucket},
+			{Name: "goods", Ref: col(item, "goods_id"), Alias: "goods_id", Label: "report.dim.goods", Lookup: "goods", Kind: KindInt},
+			{Name: "direction", Ref: col(item, "direction"), Alias: "direction", Label: "report.dim.direction", Kind: KindCode},
+		},
+		Metrics: []Metric{
+			{Name: "qty_milli", Expr: Sum(col(item, "qty_milli")), Alias: "qty_milli", Label: "report.metric.qty", Unit: UnitMilli},
+			{Name: "amount_cent", Expr: Sum(col(item, "amount_cent")), Alias: "amount_cent", Label: "report.metric.amount", Unit: UnitCent},
+			{Name: "cost_cent", Expr: intDiv("SUM("+col(item, "qty_milli")+"*"+col(item, "unit_cost_micro")+")", 100000),
+				Alias: "cost_cent", Label: "report.metric.cost", Unit: UnitCent},
+			{Name: "doc_count", Expr: CountDocs(col(main, "id")), Alias: "doc_count", Label: "report.metric.docCount", Unit: UnitCount},
+			{Name: "line_count", Expr: CountRows(col(item, "id")), Alias: "line_count", Label: "report.metric.lineCount", Unit: UnitCount},
+		},
+		Filters: []Filter{
+			{Name: "doc_date", Ref: col(main, "doc_date"), Kind: KindDate, Label: "report.filter.docDate"},
+			{Name: "doc_type", Ref: col(main, "doc_type"), Kind: KindCode, Label: "report.dim.docType"},
+			{Name: "status", Ref: col(main, "status"), Kind: KindCode, Label: "report.filter.status"},
+			{Name: "product", Ref: col(main, "product_id"), Kind: KindInt, Label: "report.dim.goods"},
+			{Name: "warehouse", Ref: col(main, "warehouse_id"), Kind: KindInt, Label: "report.dim.warehouse"},
+			{Name: "owner", Ref: col(main, "owner_id"), Kind: KindInt, Label: "report.dim.owner"},
+			{Name: "goods", Ref: col(item, "goods_id"), Kind: KindInt, Label: "report.dim.goods"},
+			{Name: "line_amount", Ref: col(item, "amount_cent"), Kind: KindNum, Label: "report.filter.lineAmount"},
+		},
+	})
+}
+
+// registerCostAdjust 成本调价汇总：只统计已生效的调价明细，金额为调整额（可为负）。
+func registerCostAdjust() {
+	const main = "biz_cost_adjust"
+	item := "ci"
+	Register(Dataset{
+		Name: "cost_adjust_summary", Title: "成本调价汇总", Main: main,
+		Joins: []Join{{Table: "biz_cost_adjust_item", Alias: item,
+			On:   item + ".doc_id = " + col(main, "id") + " AND " + item + ".tenant_id = " + col(main, "tenant_id"),
+			Left: true}},
+		SoftDelete: true,
+		OwnerCol:   col(main, "owner_id"), DeptCol: col(main, "dept_id"),
+		Dims: []Dim{
+			{Name: "warehouse", Ref: col(main, "warehouse_id"), Alias: "warehouse_id", Label: "report.dim.warehouse", Lookup: "warehouse", Kind: KindInt},
+			{Name: "owner", Ref: col(main, "owner_id"), Alias: "owner_id", Label: "report.dim.owner", Lookup: "user", Kind: KindInt},
+			{Name: "dept", Ref: col(main, "dept_id"), Alias: "dept_id", Label: "report.dim.dept", Lookup: "dept", Kind: KindInt},
+			{Name: "status", Ref: col(main, "status"), Alias: "status", Label: "report.dim.status", Dict: "biz_doc_status", Kind: KindCode},
+			{Name: "period", Ref: col(main, "period"), Alias: "period", Label: "report.dim.period", Kind: KindCode},
+			{Name: "doc_month", Expr: MonthBucket(col(main, "doc_date")), Alias: "doc_month", Label: "report.dim.docMonth", Kind: KindBucket},
+			{Name: "reason", Ref: col(main, "reason"), Alias: "reason", Label: "report.dim.reason", Kind: KindText},
+			{Name: "goods", Ref: col(item, "goods_id"), Alias: "goods_id", Label: "report.dim.goods", Lookup: "goods", Kind: KindInt},
+			{Name: "batch", Ref: col(item, "batch_id"), Alias: "batch_id", Label: "report.dim.batch", Lookup: "batch", Kind: KindInt},
+		},
+		Metrics: []Metric{
+			{Name: "adjust_cent", Expr: Sum(col(item, "adjust_cent")), Alias: "adjust_cent", Label: "report.metric.adjust", Unit: UnitCent},
+			{Name: "qty_milli", Expr: Sum(col(item, "qty_milli")), Alias: "qty_milli", Label: "report.metric.qty", Unit: UnitMilli},
+			{Name: "doc_count", Expr: CountDocs(col(main, "id")), Alias: "doc_count", Label: "report.metric.docCount", Unit: UnitCount},
+			{Name: "line_count", Expr: CountRows(col(item, "id")), Alias: "line_count", Label: "report.metric.lineCount", Unit: UnitCount},
+		},
+		Filters: []Filter{
+			{Name: "doc_date", Ref: col(main, "doc_date"), Kind: KindDate, Label: "report.filter.docDate"},
+			{Name: "status", Ref: col(main, "status"), Kind: KindCode, Label: "report.filter.status"},
+			{Name: "warehouse", Ref: col(main, "warehouse_id"), Kind: KindInt, Label: "report.dim.warehouse"},
+			{Name: "owner", Ref: col(main, "owner_id"), Kind: KindInt, Label: "report.dim.owner"},
+			{Name: "goods", Ref: col(item, "goods_id"), Kind: KindInt, Label: "report.dim.goods"},
+			{Name: "batch", Ref: col(item, "batch_id"), Kind: KindInt, Label: "report.dim.batch"},
+			{Name: "reason", Ref: col(main, "reason"), Kind: KindText, Label: "report.dim.reason"},
+			{Name: "adjust_amount", Ref: col(item, "adjust_cent"), Kind: KindNum, Label: "report.filter.lineAmount"},
+		},
+	})
 }
 
 // registerSalesReturn 销售退货汇总。
