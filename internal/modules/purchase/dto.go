@@ -34,6 +34,7 @@ type View struct {
 	DiscountCent    int64     `json:"discountCent"`
 	TaxCent         int64     `json:"taxCent"`
 	SettledCent     int64     `json:"settledCent"`
+	Estimated       bool      `json:"estimated"`
 	Remark          string    `json:"remark"`
 	CreatedAt       time.Time `json:"createdAt"`
 	UpdatedAt       time.Time `json:"updatedAt"`
@@ -151,14 +152,17 @@ type ItemForm struct {
 //   - code 不再 required：新建留空时由 bizdoc 在同一事务里取号，避免前端自己编号撞车；
 //   - status 不接受供应商端传入：状态只能由 submit/approve/... 这些动作路由推进。
 type Form struct {
-	Code         string     `json:"code" binding:"max=64"`
-	DocDate      *string    `json:"docDate"`
-	SupplierID   idgen.ID   `json:"supplierId"`
-	WarehouseID  idgen.ID   `json:"warehouseId"`
-	OwnerID      idgen.ID   `json:"ownerId"`
-	DiscountCent int64      `json:"discountCent"`
-	Remark       string     `json:"remark"`
-	Items        []ItemForm `json:"items"`
+	Code         string   `json:"code" binding:"max=64"`
+	DocDate      *string  `json:"docDate"`
+	SupplierID   idgen.ID `json:"supplierId"`
+	WarehouseID  idgen.ID `json:"warehouseId"`
+	OwnerID      idgen.ID `json:"ownerId"`
+	DiscountCent int64    `json:"discountCent"`
+	// Estimated 用指针区分「没传」与「传了 false」：新建不传即非暂估；
+	// 编辑不传则保持原值，避免旧前端把已到票的单据改回暂估。
+	Estimated *bool      `json:"estimated"`
+	Remark    string     `json:"remark"`
+	Items     []ItemForm `json:"items"`
 }
 
 // ReturnLine 是一行退货请求：指向原单行 + 本次退多少。

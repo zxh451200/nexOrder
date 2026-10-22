@@ -9,6 +9,7 @@ import { DatePicker } from '@/framework/components/DatePicker'
 import { RemoteSelect } from '@/framework/components/RemoteSelect'
 import { FormGrid, FormLayout } from '@/framework/components/FormLayout'
 import { ResponsiveDialog } from '@/framework/components/ResponsiveDialog'
+import { Checkbox } from '@/framework/ui/checkbox'
 import { Button } from '@/framework/ui/button'
 import { api } from '@/framework/request/http'
 import type { PartnerPrice } from '@/pages/partner/api'
@@ -42,10 +43,11 @@ interface FormValues {
   warehouseId: string
   ownerId: string
   discount: string
+  estimated: boolean
   remark: string
 }
 
-const empty: FormValues = { code: '', supplierId: '', docDate: '', warehouseId: '', ownerId: '', discount: '', remark: '' }
+const empty: FormValues = { code: '', supplierId: '', docDate: '', warehouseId: '', ownerId: '', discount: '', estimated: false, remark: '' }
 
 export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFormDialogProps) {
   const { t } = useTranslation()
@@ -63,6 +65,7 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
         warehouseId: z.string(),
         ownerId: z.string(),
         discount: z.string(),
+        estimated: z.boolean(),
         remark: z.string(),
       }),
     [t],
@@ -139,6 +142,7 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
       warehouseId: detail.warehouseId,
       ownerId: detail.ownerId,
       discount: detail.discountCent ? centsToText(detail.discountCent) : '',
+      estimated: detail.estimated ?? false,
       remark: detail.remark ?? '',
     })
     setLines((detail.items ?? []).map(lineFromItem))
@@ -163,6 +167,7 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
       warehouseId: v.warehouseId,
       ownerId: v.ownerId,
       discountCent: discount,
+      estimated: v.estimated,
       remark: v.remark,
       items: parsed.items ?? [],
     }
@@ -274,6 +279,30 @@ export function PurchaseFormDialog({ open, onOpenChange, editingId }: PurchaseFo
                   <FormControl>
                     <Input inputMode="decimal" {...field} value={field.value as string} placeholder="0.00" />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="estimated"
+              render={({ field }) => (
+                <FormItem className="md:col-span-2">
+                  <div className="flex min-h-11 items-center gap-3">
+                    <FormControl>
+                      <Checkbox
+                        id="purchase-estimated"
+                        checked={field.value}
+                        onCheckedChange={(v) => field.onChange(v === true)}
+                      />
+                    </FormControl>
+                    <div className="flex flex-col gap-0.5">
+                      <FormLabel htmlFor="purchase-estimated" className="leading-none">
+                        {t('purchase.estimated')}
+                      </FormLabel>
+                      <p className="text-xs text-muted-foreground">{t('purchase.estimatedHint')}</p>
+                    </div>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

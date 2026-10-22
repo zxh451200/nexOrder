@@ -68,6 +68,7 @@ type moveMeta struct {
 	LineID        idgen.ID
 	OwnerID       idgen.ID
 	DeptID        idgen.ID
+	LocationID    idgen.ID
 	OriginDocType string
 	OriginDocID   idgen.ID
 	IdemKey       *string
@@ -448,7 +449,8 @@ func writeLedger(ctx context.Context, tx *gorm.DB, mv move, unitCost, amount, be
 	row := StockLedger{
 		DocType: mv.Meta.DocType, DocID: mv.Meta.DocID, DocCode: mv.Meta.DocCode,
 		LineID: mv.Meta.LineID, GoodsID: mv.Key.goodsID, WarehouseID: mv.Key.warehouseID, BatchID: mv.Key.batchID,
-		QtyMilli: mv.DeltaMilli, BeforeMilli: before, AfterMilli: after,
+		LocationID: mv.Meta.LocationID,
+		QtyMilli:   mv.DeltaMilli, BeforeMilli: before, AfterMilli: after,
 		UnitCostMicro: unitCost, AmountCent: amount,
 		OriginDocType: mv.Meta.OriginDocType, OriginDocID: mv.Meta.OriginDocID,
 		IdemKey: mv.Meta.IdemKey, OwnerID: mv.Meta.OwnerID, DeptID: mv.Meta.DeptID,

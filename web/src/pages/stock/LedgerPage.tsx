@@ -61,6 +61,7 @@ export default function LedgerPage() {
     { key: 'goodsName', title: t('stock.field.goods'), render: (r) => <span className="line-clamp-1">{r.goodsName || '-'}</span> },
     { key: 'warehouseName', title: t('stock.field.warehouse'), mobile: 'hidden', render: (r) => r.warehouseName || '-' },
     { key: 'batchNo', title: t('stock.field.batchNo'), mobile: 'hidden', render: (r) => r.batchNo || '-' },
+    { key: 'locationName', title: t('stock.field.location'), mobile: 'hidden', render: (r) => r.locationName || '-' },
     {
       key: 'qtyMilli',
       title: t('stock.field.qtyChange'),

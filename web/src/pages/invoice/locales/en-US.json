@@ -1,0 +1,84 @@
+{
+  "invoice": {
+    "menu": "Invoices",
+    "description": "Record input/output invoices and match them to purchase receipts and sales deliveries; estimated receipts are revalued against the invoice difference on settlement.",
+    "searchPlaceholder": "Search invoice or supplier invoice number",
+    "add": "New invoice",
+    "edit": "Edit invoice",
+    "deleteConfirm": "Delete the selected invoices?",
+    "empty": "No invoices",
+    "formHint": "Amounts are entered in yuan and stored in cents; links can only be changed while the invoice is draft or rejected.",
+    "confirm": {
+      "action": "Run \"{{action}}\"?"
+    },
+    "action": {
+      "submit": "Submit",
+      "approve": "Approve",
+      "reject": "Reject",
+      "unapprove": "Unapprove",
+      "finish": "Finish",
+      "void": "Void",
+      "reverse": "Reverse"
+    },
+    "field": {
+      "code": "Invoice code",
+      "invoiceNo": "Supplier invoice no.",
+      "direction": "Direction",
+      "partnerName": "Partner",
+      "docDate": "Invoice date",
+      "amountCent": "Amount incl. tax",
+      "taxCent": "Tax",
+      "status": "Status",
+      "ownerName": "Owner",
+      "period": "Period",
+      "remark": "Remark",
+      "linkedCent": "Matched amount"
+    },
+    "placeholder": {
+      "invoiceNo": "Enter the supplier invoice number",
+      "partner": "Select a partner"
+    },
+    "validation": {
+      "docDateRequired": "Select an invoice date",
+      "partnerRequired": "Select a partner",
+      "amountPositive": "Amount must be greater than 0",
+      "taxNonNegative": "Tax cannot be negative",
+      "invoiceNoTooLong": "Supplier invoice number cannot exceed 64 characters",
+      "remarkTooLong": "Remark cannot exceed 500 characters"
+    },
+    "detail": {
+      "title": "Invoice detail",
+      "links": "Matched documents",
+      "adjustments": "Cost adjustments on settlement",
+      "adjustmentsEmpty": "No cost difference on this settlement",
+      "loadFailed": "Failed to load invoice detail"
+    },
+    "link": {
+      "add": "Add match",
+      "choose": "Select a stock document",
+      "pickHint": "Effective documents with the same direction and partner that still have an uninvoiced balance",
+      "searchPlaceholder": "Search document code",
+      "empty": "No documents available for matching",
+      "docCode": "Document",
+      "docType": "Type",
+      "total": "Document amount",
+      "invoiced": "Invoiced",
+      "remaining": "Uninvoiced balance",
+      "remainingOf": "Remaining {{amount}}",
+      "estimated": "Estimated",
+      "amount": "Match amount",
+      "amountInvalid": "Match amount must be greater than 0 and within the invoice balance",
+      "exceedsRemaining": "Match amount cannot exceed the uninvoiced balance",
+      "selected": "Selected",
+      "confirm": "Confirm match",
+      "remove": "Remove match",
+      "removeConfirm": "Remove this match?",
+      "adjust": "Settlement adjustment",
+      "goods": "Product",
+      "warehouse": "Warehouse",
+      "batch": "Batch",
+      "hint": "The first invoice against an estimated receipt may settle at the actual invoice amount; the difference revalues stock cost automatically.",
+      "settle": "Settle estimated receipt"
+    }
+  }
+}

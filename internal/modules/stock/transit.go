@@ -34,14 +34,18 @@ func (s *Service) receiveTransfer(ctx context.Context, tx *gorm.DB, tid int64, d
 	now := time.Now().UTC()
 	for _, r := range rows {
 		var it StockDocItem
-		it.ID = r.LineID
+		if err := tx.Where("id = ? AND doc_id = ?", int64(r.LineID), int64(doc.ID)).First(&it).Error; err != nil {
+			return fmt.Errorf("stock: 查调拨明细失败: %w", err)
+		}
+		meta := s.metaOf(doc, &it, idemScope, "t")
+		meta.LocationID = it.TargetLocationID // 目标仓收货落目标库位
 		mv := move{
 			Key:         stockKeyOf(tid, r.GoodsID, r.ToWarehouseID, r.BatchID),
 			Mode:        modeForDelta(r.QtyMilli),
 			DeltaMilli:  r.QtyMilli,
 			Method:      gm[r.GoodsID].CostMethod,
 			InCostMicro: r.UnitCostMicro, RevCostMicro: r.UnitCostMicro,
-			Meta: s.metaOf(doc, &it, idemScope, "t"),
+			Meta: meta,
 		}
 		unit, amount, err := applyMove(ctx, tx, mv)
 		if err != nil {

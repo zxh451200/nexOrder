@@ -20,22 +20,25 @@ import (
 // StockDoc 对应 biz_stock_doc：八类库存单据共用一张主表，doc_type 区分，调拨用 target_warehouse_id。
 type StockDoc struct {
 	database.TenantModel
-	Code              string         `gorm:"column:code"`
-	DocDate           Date           `gorm:"column:doc_date"`
-	Status            string         `gorm:"column:status"`
-	OwnerID           idgen.ID       `gorm:"column:owner_id"`
-	DeptID            idgen.ID       `gorm:"column:dept_id"`
-	Period            string         `gorm:"column:period"`
-	OriginDocType     string         `gorm:"column:origin_doc_type"`
-	OriginDocID       idgen.ID       `gorm:"column:origin_doc_id"`
-	TotalQtyMilli     int64          `gorm:"column:total_qty_milli"`
-	TotalAmountCent   int64          `gorm:"column:total_amount_cent"`
-	DocType           string         `gorm:"column:doc_type"`
-	WarehouseID       idgen.ID       `gorm:"column:warehouse_id"`
-	TargetWarehouseID idgen.ID       `gorm:"column:target_warehouse_id"`
-	PartnerID         idgen.ID       `gorm:"column:partner_id"`
-	Remark            string         `gorm:"column:remark"`
-	DeletedAt         gorm.DeletedAt `gorm:"column:deleted_at"`
+	Code              string   `gorm:"column:code"`
+	DocDate           Date     `gorm:"column:doc_date"`
+	Status            string   `gorm:"column:status"`
+	OwnerID           idgen.ID `gorm:"column:owner_id"`
+	DeptID            idgen.ID `gorm:"column:dept_id"`
+	Period            string   `gorm:"column:period"`
+	OriginDocType     string   `gorm:"column:origin_doc_type"`
+	OriginDocID       idgen.ID `gorm:"column:origin_doc_id"`
+	TotalQtyMilli     int64    `gorm:"column:total_qty_milli"`
+	TotalAmountCent   int64    `gorm:"column:total_amount_cent"`
+	DocType           string   `gorm:"column:doc_type"`
+	WarehouseID       idgen.ID `gorm:"column:warehouse_id"`
+	TargetWarehouseID idgen.ID `gorm:"column:target_warehouse_id"`
+	PartnerID         idgen.ID `gorm:"column:partner_id"`
+	// Estimated 暂估入库：采购到票前先按订单价入库，到票结清时由 invoice 模块按差额重估成本。
+	Estimated    bool           `gorm:"column:estimated"`
+	InvoicedCent int64          `gorm:"column:invoiced_cent"`
+	Remark       string         `gorm:"column:remark"`
+	DeletedAt    gorm.DeletedAt `gorm:"column:deleted_at"`
 }
 
 func (StockDoc) TableName() string { return "biz_stock_doc" }
@@ -44,22 +47,25 @@ func (StockDoc) TableName() string { return "biz_stock_doc" }
 // 明细行随主单生死，不做软删除，所以 (doc_id, line_no) 直接建唯一索引。
 type StockDocItem struct {
 	database.TenantModel
-	DocID          idgen.ID `gorm:"column:doc_id"`
-	LineNo         int      `gorm:"column:line_no"`
-	GoodsID        idgen.ID `gorm:"column:goods_id"`
-	SKUID          idgen.ID `gorm:"column:sku_id"`
-	BatchID        idgen.ID `gorm:"column:batch_id"`
-	UOM            string   `gorm:"column:uom"`
-	QtyMilli       int64    `gorm:"column:qty_milli"`
-	UOM2           string   `gorm:"column:uom2"`
-	Qty2Milli      int64    `gorm:"column:qty2_milli"`
-	UnitPriceMicro int64    `gorm:"column:unit_price_micro"`
-	AmountCent     int64    `gorm:"column:amount_cent"`
-	DiscountCent   int64    `gorm:"column:discount_cent"`
-	TaxRateMicro   int64    `gorm:"column:tax_rate_micro"`
-	TaxCent        int64    `gorm:"column:tax_cent"`
-	CostMicro      int64    `gorm:"column:cost_micro"`
-	Remark         string   `gorm:"column:remark"`
+	DocID      idgen.ID `gorm:"column:doc_id"`
+	LineNo     int      `gorm:"column:line_no"`
+	GoodsID    idgen.ID `gorm:"column:goods_id"`
+	SKUID      idgen.ID `gorm:"column:sku_id"`
+	BatchID    idgen.ID `gorm:"column:batch_id"`
+	LocationID idgen.ID `gorm:"column:location_id"`
+	// TargetLocationID 只对调拨单有意义：目标仓收货时落这个库位。
+	TargetLocationID idgen.ID `gorm:"column:target_location_id"`
+	UOM              string   `gorm:"column:uom"`
+	QtyMilli         int64    `gorm:"column:qty_milli"`
+	UOM2             string   `gorm:"column:uom2"`
+	Qty2Milli        int64    `gorm:"column:qty2_milli"`
+	UnitPriceMicro   int64    `gorm:"column:unit_price_micro"`
+	AmountCent       int64    `gorm:"column:amount_cent"`
+	DiscountCent     int64    `gorm:"column:discount_cent"`
+	TaxRateMicro     int64    `gorm:"column:tax_rate_micro"`
+	TaxCent          int64    `gorm:"column:tax_cent"`
+	CostMicro        int64    `gorm:"column:cost_micro"`
+	Remark           string   `gorm:"column:remark"`
 }
 
 func (StockDocItem) TableName() string { return "biz_stock_doc_item" }
@@ -80,6 +86,9 @@ type Stocktake struct {
 	WarehouseID     idgen.ID `gorm:"column:warehouse_id"`
 	DiffLines       int      `gorm:"column:diff_lines"`
 	DiffAmountCent  int64    `gorm:"column:diff_amount_cent"`
+	// ScopeType/CategoryID 记录「分量盘点」范围：all/category/goods。候选明细仍以 items 为准。
+	ScopeType  string   `gorm:"column:scope_type"`
+	CategoryID idgen.ID `gorm:"column:category_id"`
 	// Blind 盲盘：为 true 时，草稿/已提交/已驳回阶段不向页面返回账面数量与差异（见 stocktakeViews），
 	// 审核生效后才解密，避免盘点人照抄账面数。
 	Blind     bool           `gorm:"column:blind"`
@@ -96,6 +105,7 @@ type StocktakeItem struct {
 	LineNo         int      `gorm:"column:line_no"`
 	GoodsID        idgen.ID `gorm:"column:goods_id"`
 	BatchID        idgen.ID `gorm:"column:batch_id"`
+	LocationID     idgen.ID `gorm:"column:location_id"`
 	BookMilli      int64    `gorm:"column:book_milli"`
 	ActualMilli    int64    `gorm:"column:actual_milli"`
 	DiffMilli      int64    `gorm:"column:diff_milli"`
@@ -131,6 +141,7 @@ type StockLedger struct {
 	GoodsID       idgen.ID `gorm:"column:goods_id"`
 	WarehouseID   idgen.ID `gorm:"column:warehouse_id"`
 	BatchID       idgen.ID `gorm:"column:batch_id"`
+	LocationID    idgen.ID `gorm:"column:location_id"`
 	QtyMilli      int64    `gorm:"column:qty_milli"`
 	BeforeMilli   int64    `gorm:"column:before_milli"`
 	AfterMilli    int64    `gorm:"column:after_milli"`

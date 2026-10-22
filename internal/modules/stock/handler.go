@@ -329,7 +329,8 @@ func (h *Handler) ListLedger(c *gin.Context) {
 	q := LedgerQuery{
 		DocType: strings.TrimSpace(c.Query("docType")), GoodsID: queryID(c, "goodsId"),
 		Warehouse: queryID(c, "warehouseId"), BatchID: queryID(c, "batchId"),
-		DocID: queryID(c, "docId"), From: strings.TrimSpace(c.Query("from")), To: strings.TrimSpace(c.Query("to")),
+		Location: queryID(c, "locationId"),
+		DocID:    queryID(c, "docId"), From: strings.TrimSpace(c.Query("from")), To: strings.TrimSpace(c.Query("to")),
 		Page: page, PageSize: size,
 	}
 	list, total, err := h.svc.ListLedger(c.Request.Context(), q)

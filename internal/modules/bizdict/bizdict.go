@@ -186,6 +186,19 @@ var spec = []Group{
 		{"line", "折线图", "Line chart", "info"},
 		{"pie", "饼图", "Pie chart", "info"},
 	}},
+	{"biz_assembly_type", "组装拆装类型", []Item{
+		{"assembly", "组装（组件→成品）", "Assembly", "success"},
+		{"disassembly", "拆装（成品→组件）", "Disassembly", "warning"},
+	}},
+	{"biz_invoice_direction", "发票方向", []Item{
+		{"input", "进项发票", "Input invoice", "warning"},
+		{"output", "销项发票", "Output invoice", "info"},
+	}},
+	{"biz_stocktake_scope", "盘点范围", []Item{
+		{"all", "全仓盘点", "Whole warehouse", "default"},
+		{"category", "按分类盘点", "By category", "info"},
+		{"goods", "按商品盘点", "By goods", "info"},
+	}},
 	// 单号前缀必须与 internal/pkg/bizdoc.Prefix 一一对应：
 	// 代码里的 map 是真实注册表，字典只是给人看的，两边各写一套就会出现「字典里有的前缀代码取不到号」。
 	{"biz_doc_prefix", "单号前缀", []Item{
@@ -206,6 +219,10 @@ var spec = []Group{
 		{"bill", "往来账单 BL", "Partner bill BL", "default"},
 		{"payment", "收付款单 PM", "Payment PM", "default"},
 		{"expense", "费用单 EX", "Expense EX", "default"},
+		{"assembly", "组装单 AS", "Assembly AS", "default"},
+		{"disassembly", "拆装单 DS", "Disassembly DS", "default"},
+		{"cost_adjust", "成本调价单 CA", "Cost adjustment CA", "default"},
+		{"invoice", "发票 IV", "Invoice IV", "default"},
 	}},
 }
 

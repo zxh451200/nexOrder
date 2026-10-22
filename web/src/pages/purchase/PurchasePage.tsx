@@ -12,6 +12,7 @@ import { FilterBar } from '@/framework/components/FilterBar'
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
 import { PeriodBanner } from '@/pages/_shared/PeriodBanner'
 import { RemoteSelect } from '@/framework/components/RemoteSelect'
+import { Badge } from '@/framework/ui/badge'
 import { Button } from '@/framework/ui/button'
 import { Input } from '@/framework/ui/input'
 import { fmtDate } from '@/pages/_shared/doc'
@@ -79,7 +80,18 @@ export default function PurchasePage() {
       align: 'end',
       render: (r) => <span className="num font-medium">{moneyText(r.totalAmountCent, i18n.language)}</span>,
     },
-    { key: 'status', title: t('purchase.field.status'), mobile: 'sub', render: (r) => <DictTag dict="biz_doc_status" value={r.status} /> },
+    {
+      key: 'status',
+      title: t('purchase.field.status'),
+      mobile: 'sub',
+      // Badge 是 div：状态列用 flex 容器并排，不塞进 <p> 里
+      render: (r) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <DictTag dict="biz_doc_status" value={r.status} />
+          {r.estimated ? <Badge variant="warning">{t('purchase.estimatedTag')}</Badge> : null}
+        </div>
+      ),
+    },
     { key: 'lineCount', title: t('purchase.field.lineCount'), align: 'end', mobile: 'hidden', render: (r) => <span className="num">{r.lineCount}</span> },
     { key: 'remark', title: t('purchase.field.remark'), mobile: 'hidden', render: (r) => <span className="line-clamp-2 max-w-sm">{r.remark}</span> },
   ]

@@ -14,6 +14,8 @@ func seedMenus(db *gorm.DB) error {
 		bizmenu.Master(),
 		{Parent: "dir:/master", Code: "warehouse:list", Type: "menu", Title: "warehouse.menu", Icon: "FileText", Path: "/warehouse",
 			Component: "warehouse/WarehousePage", Perm: "warehouse:list", Sort: 100, KeepAlive: true},
+		{Parent: "dir:/master", Code: "warehouse:locations", Type: "menu", Title: "warehouse.locationMenu", Icon: "MapPin", Path: "/warehouse/locations",
+			Component: "warehouse/LocationPage", Perm: "warehouse:list", Sort: 20, KeepAlive: true},
 		{Parent: "warehouse:list", Code: "warehouse:edit", Type: "button", Title: "common.edit", Perm: "warehouse:edit", Sort: 10},
 		{Parent: "warehouse:list", Code: "warehouse:delete", Type: "button", Title: "common.delete", Perm: "warehouse:delete", Sort: 20},
 	})

@@ -29,6 +29,8 @@ import {
   type DocForm,
   type DocItemForm,
 } from './api'
+import { Badge } from '@/framework/ui/badge'
+import { Switch } from '@/framework/ui/switch'
 
 // 明细编辑器是自绘的，不用 DataTable：DataTable 是只读列表骨架（分页、列设置、卡片视图），
 // 拿它做行内编辑会把「输入框 + 校验 + 增删行」全塞进 render 里，既不好读也丢触控高度。
@@ -41,6 +43,8 @@ interface RowState {
   qtyText: string
   priceText: string
   batchNo: string
+  locationId: string
+  targetLocationId: string
   prodDate: string
   expireDate: string
   serialsText: string
@@ -54,6 +58,8 @@ const newRow = (): RowState => ({
   qtyText: '1',
   priceText: '0',
   batchNo: '',
+  locationId: '',
+  targetLocationId: '',
   prodDate: '',
   expireDate: '',
   serialsText: '',
@@ -79,6 +85,7 @@ export default function StockDocDetailPage() {
   const [warehouseId, setWarehouseId] = useState('')
   const [targetWarehouseId, setTargetWarehouseId] = useState('')
   const [partnerId, setPartnerId] = useState('')
+  const [estimated, setEstimated] = useState(false)
   const [remark, setRemark] = useState('')
   const [rows, setRows] = useState<RowState[]>([newRow()])
   // 出库序列号只在审核那一刻提交（发货扫码），所以不进保存载荷。
@@ -91,6 +98,7 @@ export default function StockDocDetailPage() {
     setWarehouseId(doc.warehouseId)
     setTargetWarehouseId(doc.targetWarehouseId)
     setPartnerId(doc.partnerId)
+    setEstimated(!!doc.estimated)
     setRemark(doc.remark)
     const list = doc.items ?? []
     setRows(
@@ -104,6 +112,8 @@ export default function StockDocDetailPage() {
             qtyText: (it.qtyMilli / 1000).toString(),
             priceText: (it.unitPriceMicro / 10000).toString(),
             batchNo: it.batchNo ?? '',
+            locationId: it.locationId ?? '',
+            targetLocationId: it.targetLocationId ?? '',
             prodDate: '',
             expireDate: '',
             serialsText: '',
@@ -164,6 +174,8 @@ export default function StockDocDetailPage() {
         qtyMilli,
         unitPriceMicro: toMicro(r.priceText),
         batchNo: r.batchNo || undefined,
+        locationId: r.locationId || undefined,
+        targetLocationId: isTransfer ? r.targetLocationId || undefined : undefined,
         prodDate: r.prodDate || undefined,
         expireDate: r.expireDate || undefined,
         remark: r.remark,
@@ -182,6 +194,7 @@ export default function StockDocDetailPage() {
       warehouseId,
       targetWarehouseId: isTransfer ? targetWarehouseId : undefined,
       partnerId: partnerId || undefined,
+      estimated: docType === 'purchase_in' ? estimated : undefined,
       remark,
       items,
     }
@@ -245,6 +258,7 @@ export default function StockDocDetailPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {!isNew && doc ? <DictTag dict="biz_doc_status" value={doc.status} /> : null}
+            {!isNew && doc?.estimated ? <Badge variant="warning">{t('stock.estimatedTag')}</Badge> : null}
             {!isNew && doc ? (
               <Can perm="docprint:list">
                 <Button variant="outline" onClick={() => navigate(`/docprint?docType=${doc.docType}&docId=${doc.id}`)}>
@@ -338,7 +352,10 @@ export default function StockDocDetailPage() {
                 labelKey="name"
                 value={warehouseId || null}
                 disabled={!editable}
-                onChange={(v) => setWarehouseId(String(v ?? ''))}
+                onChange={(v) => {
+                  setWarehouseId(String(v ?? ''))
+                  setRows((rs) => rs.map((r) => ({ ...r, locationId: '', targetLocationId: '' })))
+                }}
               />
             </div>
             {isTransfer ? (
@@ -350,7 +367,10 @@ export default function StockDocDetailPage() {
                   labelKey="name"
                   value={targetWarehouseId || null}
                   disabled={!editable}
-                  onChange={(v) => setTargetWarehouseId(String(v ?? ''))}
+                  onChange={(v) => {
+                    setTargetWarehouseId(String(v ?? ''))
+                    setRows((rs) => rs.map((r) => ({ ...r, targetLocationId: '' })))
+                  }}
                 />
               </div>
             ) : null}
@@ -365,6 +385,15 @@ export default function StockDocDetailPage() {
                 onChange={(v) => setPartnerId(String(v ?? ''))}
               />
             </div>
+            {docType === 'purchase_in' ? (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="sd-estimated">{t('stock.field.estimated')}</Label>
+                <div className="flex min-h-11 items-center gap-3 md:min-h-9">
+                  <Switch id="sd-estimated" checked={estimated} disabled={!editable} onCheckedChange={setEstimated} />
+                  <span className="text-sm text-muted-foreground">{t('stock.estimatedHint')}</span>
+                </div>
+              </div>
+            ) : null}
             <div className="flex flex-col gap-2 md:col-span-1">
               <Label htmlFor="sd-remark">{t('stock.field.remark')}</Label>
               <Input
@@ -446,6 +475,32 @@ export default function StockDocDetailPage() {
                       onChange={(e) => patch(r.key, { batchNo: e.target.value })}
                     />
                   </div>
+                  <div className="flex flex-col gap-1 md:col-span-2">
+                    <Label htmlFor={`${r.key}-loc`}>{t('stock.field.location')}</Label>
+                    <RemoteSelect
+                      id={`${r.key}-loc`}
+                      url="/warehouse-locations"
+                      labelKey="name"
+                      params={warehouseId ? { warehouseId } : undefined}
+                      value={r.locationId || null}
+                      disabled={!editable || !warehouseId}
+                      onChange={(v) => patch(r.key, { locationId: String(v ?? '') })}
+                    />
+                  </div>
+                  {isTransfer ? (
+                    <div className="flex flex-col gap-1 md:col-span-2">
+                      <Label htmlFor={`${r.key}-tloc`}>{t('stock.field.targetLocation')}</Label>
+                      <RemoteSelect
+                        id={`${r.key}-tloc`}
+                        url="/warehouse-locations"
+                        labelKey="name"
+                        params={targetWarehouseId ? { warehouseId: targetWarehouseId } : undefined}
+                        value={r.targetLocationId || null}
+                        disabled={!editable || !targetWarehouseId}
+                        onChange={(v) => patch(r.key, { targetLocationId: String(v ?? '') })}
+                      />
+                    </div>
+                  ) : null}
                   <div className="flex flex-col gap-1 md:col-span-2">
                     <Label htmlFor={`${r.key}-amount`}>{t('stock.field.amount')}</Label>
                     <div className="flex h-11 items-center text-sm md:h-9">

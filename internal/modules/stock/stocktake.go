@@ -10,6 +10,7 @@ import (
 
 	"nextorder--git/core/datascope"
 	"nextorder--git/core/response"
+	"nextorder--git/core/tenant"
 	"nextorder--git/internal/pkg/docflow"
 	"nextorder--git/pkg/idgen"
 )
@@ -32,6 +33,18 @@ func (s *Service) SaveStocktake(ctx context.Context, id idgen.ID, f StocktakeFor
 	}
 	if len(f.Items) == 0 {
 		return nil, badReq("盘点明细不能为空")
+	}
+	scopeType := strings.TrimSpace(f.ScopeType)
+	if scopeType == "" {
+		scopeType = "all"
+	}
+	switch scopeType {
+	case "all", "category", "goods":
+	default:
+		return nil, badReq("未知的盘点范围：" + scopeType)
+	}
+	if scopeType == "category" && f.CategoryID == 0 {
+		return nil, badReq("按分类盘点必须选择分类")
 	}
 	// 归属校验与部门解析放在事务之外（PG 的 25P02 教训同 SaveDoc）。
 	owner := f.OwnerID
@@ -79,6 +92,8 @@ func (s *Service) SaveStocktake(ctx context.Context, id idgen.ID, f StocktakeFor
 		cur.Remark = strings.TrimSpace(f.Remark)
 		// 盲盘开关随保存落库；只有草稿/已驳回能进来，所以更新时允许改。
 		cur.Blind = f.Blind
+		cur.ScopeType = scopeType
+		cur.CategoryID = f.CategoryID
 		owner := f.OwnerID
 		if owner == 0 {
 			owner = idgen.ID(scopeOwner(scope))
@@ -99,6 +114,11 @@ func (s *Service) SaveStocktake(ctx context.Context, id idgen.ID, f StocktakeFor
 			return fmt.Errorf("stock: 保存盘点单失败: %w", err)
 		}
 		savedID = cur.ID
+		for _, f := range f.Items {
+			if err := s.checkOneLocation(ctx, tx, tid, cur.WarehouseID, f.LocationID); err != nil {
+				return err
+			}
+		}
 		if err := s.snapshotStocktakeItems(ctx, tx, tid, &cur, f.Items); err != nil {
 			return err
 		}
@@ -160,6 +180,12 @@ func (s *Service) snapshotStocktakeItems(ctx context.Context, tx *gorm.DB, tid i
 		if err != nil {
 			return err
 		}
+		if f.LocationID != 0 {
+			book, err = balanceAtLocation(ctx, tx, key, f.LocationID)
+			if err != nil {
+				return err
+			}
+		}
 		if f.BatchID != 0 {
 			if _, err := checkBatchExists(ctx, tx, tid, f.BatchID, f.GoodsID); err != nil {
 				return err
@@ -178,7 +204,7 @@ func (s *Service) snapshotStocktakeItems(ctx context.Context, tx *gorm.DB, tid i
 		totalAmount += mulDivQtyCost(f.ActualMilli, cost)
 		diffAmount += amount
 		row := StocktakeItem{
-			DocID: doc.ID, LineNo: i + 1, GoodsID: f.GoodsID, BatchID: f.BatchID,
+			DocID: doc.ID, LineNo: i + 1, GoodsID: f.GoodsID, BatchID: f.BatchID, LocationID: f.LocationID,
 			BookMilli: book, ActualMilli: f.ActualMilli, DiffMilli: diff,
 			UnitCostMicro: cost, DiffAmountCent: amount, Remark: strings.TrimSpace(f.Remark),
 		}
@@ -221,6 +247,19 @@ func balanceOf(ctx context.Context, tx *gorm.DB, k stockKey) (int64, error) {
 	err := tx.WithContext(ctx).Raw("SELECT COALESCE(SUM(qty_milli),0) FROM biz_stock WHERE "+col, args...).Scan(&q).Error
 	if err != nil {
 		return 0, fmt.Errorf("stock: 查账面数量失败: %w", err)
+	}
+	return q, nil
+}
+
+// balanceAtLocation 读某库位的账面数量：由流水按 location_id 聚合。
+// 未指定库位的历史流水不参与，所以「按库位盘点」只适用于启用库位之后发生的业务。
+func balanceAtLocation(ctx context.Context, tx *gorm.DB, k stockKey, locationID idgen.ID) (int64, error) {
+	var q int64
+	col, args := k.whereArgs()
+	args = append(args, int64(locationID))
+	err := tx.WithContext(ctx).Raw("SELECT COALESCE(SUM(qty_milli),0) FROM biz_stock_ledger WHERE "+col+" AND location_id = ?", args...).Scan(&q).Error
+	if err != nil {
+		return 0, fmt.Errorf("stock: 查库位账面数量失败: %w", err)
 	}
 	return q, nil
 }
@@ -304,7 +343,7 @@ func (s *Service) postStocktake(ctx context.Context, tx *gorm.DB, tid int64, doc
 		}
 		meta := moveMeta{
 			DocType: docType, DocID: doc.ID, DocCode: doc.Code, LineID: it.ID,
-			OwnerID: doc.OwnerID, DeptID: doc.DeptID,
+			OwnerID: doc.OwnerID, DeptID: doc.DeptID, LocationID: it.LocationID,
 			OriginDocType: "stocktake", OriginDocID: doc.ID,
 			DocDate: doc.DocDate.Time(), IdemKey: lineIdemKey(idemScope, it.ID, ""),
 		}
@@ -363,7 +402,8 @@ func (s *Service) reverseStocktake(ctx context.Context, tx *gorm.DB, tid int64, 
 		mv := move{Key: stockKeyOf(tid, r.GoodsID, r.WarehouseID, r.BatchID), Mode: mode,
 			DeltaMilli: -r.QtyMilli, Method: gm[r.GoodsID].CostMethod, RevCostMicro: r.UnitCostMicro,
 			Meta: moveMeta{DocType: r.DocType, DocID: r.DocID, DocCode: r.DocCode, LineID: r.LineID,
-				OwnerID: r.OwnerID, DeptID: r.DeptID, OriginDocType: r.OriginDocType, OriginDocID: r.OriginDocID,
+				OwnerID: r.OwnerID, DeptID: r.DeptID, LocationID: r.LocationID,
+				OriginDocType: r.OriginDocType, OriginDocID: r.OriginDocID,
 				DocDate: doc.DocDate.Time(), IdemKey: key}}
 		if _, _, err := applyMove(ctx, tx, mv); err != nil {
 			return fmt.Errorf("stock: 盘点单 %s 冲回失败: %w", doc.Code, err)
@@ -466,10 +506,14 @@ func (s *Service) stocktakeViews(ctx context.Context, tx *gorm.DB, rows []Stockt
 	}
 	goodsIDs := make([]idgen.ID, 0, len(items))
 	batchIDs := make([]idgen.ID, 0, len(items))
+	locationIDs := make([]idgen.ID, 0, len(items))
 	for _, it := range items {
 		goodsIDs = append(goodsIDs, it.GoodsID)
 		if it.BatchID != 0 {
 			batchIDs = append(batchIDs, it.BatchID)
+		}
+		if it.LocationID != 0 {
+			locationIDs = append(locationIDs, it.LocationID)
 		}
 	}
 	np, err := s.loadNames(ctx, tx, dedup(goodsIDs), dedup(whIDs))
@@ -479,6 +523,15 @@ func (s *Service) stocktakeViews(ctx context.Context, tx *gorm.DB, rows []Stockt
 	bno, err := s.loadBatchNos(ctx, tx, dedup(batchIDs))
 	if err != nil {
 		return nil, 0, err
+	}
+	locationNames := map[idgen.ID]string{}
+	if len(locationIDs) > 0 {
+		if tid, ok := tenant.From(ctx); ok && tid != 0 {
+			locationNames, err = s.loadLocationNames(ctx, tx, int64(tid), dedup(locationIDs))
+			if err != nil {
+				return nil, 0, err
+			}
+		}
 	}
 	// 盲盘在草稿/已提交/已驳回阶段不返回账面与差异：盘点人若能从接口读到账面，盲盘就被绕过了；
 	// 驳回会回到可编辑状态，同样不能解密，否则改完照抄账面数即可。
@@ -493,6 +546,7 @@ func (s *Service) stocktakeViews(ctx context.Context, tx *gorm.DB, rows []Stockt
 		iv := StocktakeItemView{
 			ID: it.ID, DocID: it.DocID, LineNo: it.LineNo, GoodsID: it.GoodsID,
 			GoodsName: np.goods[it.GoodsID], BatchID: it.BatchID, BatchNo: bno[it.BatchID],
+			LocationID: it.LocationID, LocationName: locationNames[it.LocationID],
 			BookMilli: it.BookMilli, ActualMilli: it.ActualMilli, DiffMilli: it.DiffMilli,
 			UnitCostMicro: it.UnitCostMicro, DiffAmountCent: it.DiffAmountCent, Remark: it.Remark,
 		}
@@ -510,6 +564,7 @@ func (s *Service) stocktakeViews(ctx context.Context, tx *gorm.DB, rows []Stockt
 			Period: r.Period, WarehouseID: r.WarehouseID, WarehouseName: np.wh[r.WarehouseID],
 			TotalQtyMilli: r.TotalQtyMilli, TotalAmountCent: r.TotalAmountCent,
 			DiffLines: r.DiffLines, DiffAmountCent: r.DiffAmountCent, Blind: r.Blind,
+			ScopeType: r.ScopeType, CategoryID: r.CategoryID,
 			Remark: r.Remark, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 			Items: byDoc[r.ID], AllowedActions: actionNames(r.Status),
 		}

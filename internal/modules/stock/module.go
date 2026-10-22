@@ -75,9 +75,38 @@ func (h *Handler) stocktakeActionFor(action docflow.Action) gin.HandlerFunc {
 	return func(c *gin.Context) { h.stocktakeAction(c, action) }
 }
 
+// auditStocktakeRoutes 是盘点单的同一套动作。
 func auditStocktakeRoutes(r *gin.RouterGroup, d *core.Deps, h *Handler, prefix string) {
 	write := func(path string, action docflow.Action) {
 		r.POST(prefix+path, core.Perm(ActionPerm(action)), auditLimit(d), opLog("库存盘点", string(action)), h.stocktakeActionFor(action))
+	}
+	write("/submit", docflow.ActionSubmit)
+	write("/approve", docflow.ActionApprove)
+	write("/reject", docflow.ActionReject)
+	write("/unapprove", docflow.ActionUnapprove)
+	write("/finish", docflow.ActionFinish)
+	write("/void", docflow.ActionVoid)
+	write("/reverse", docflow.ActionReverse)
+}
+
+// auditAssemblyRoutes 是组装/拆装单的动作；权限沿用 stock:*，页面独立。
+func auditAssemblyRoutes(r *gin.RouterGroup, d *core.Deps, h *Handler, prefix string) {
+	write := func(path string, action docflow.Action) {
+		r.POST(prefix+path, core.Perm(ActionPerm(action)), auditLimit(d), opLog("组装单", string(action)), h.assemblyActionFor(action))
+	}
+	write("/submit", docflow.ActionSubmit)
+	write("/approve", docflow.ActionApprove)
+	write("/reject", docflow.ActionReject)
+	write("/unapprove", docflow.ActionUnapprove)
+	write("/finish", docflow.ActionFinish)
+	write("/void", docflow.ActionVoid)
+	write("/reverse", docflow.ActionReverse)
+}
+
+// auditCostAdjustRoutes 是成本调价单的动作；权限沿用 stock:*。
+func auditCostAdjustRoutes(r *gin.RouterGroup, d *core.Deps, h *Handler, prefix string) {
+	write := func(path string, action docflow.Action) {
+		r.POST(prefix+path, core.Perm(ActionPerm(action)), auditLimit(d), opLog("成本调价", string(action)), h.costAdjustActionFor(action))
 	}
 	write("/submit", docflow.ActionSubmit)
 	write("/approve", docflow.ActionApprove)
@@ -104,8 +133,35 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 	r.DELETE("/stock/docs", core.Perm(permDelete), opLog("库存单据", "delete"), h.DeleteDocsBatch)
 	auditRoutes(r, d, h, "/stock/docs/:id")
 
+	// 物料清单
+	r.GET("/stock/boms", core.Perm(permList), h.ListBOMs)
+	r.GET("/stock/boms/:id", core.Perm(permList), h.GetBOM)
+	r.POST("/stock/boms", core.Perm(permEdit), opLog("物料清单", "create"), h.CreateBOM)
+	r.PUT("/stock/boms/:id", core.Perm(permEdit), opLog("物料清单", "update"), h.UpdateBOM)
+	r.DELETE("/stock/boms/:id", core.Perm(permDelete), opLog("物料清单", "delete"), h.DeleteBOM)
+	r.DELETE("/stock/boms", core.Perm(permDelete), opLog("物料清单", "delete"), h.DeleteBOMsBatch)
+
+	// 组装 / 拆装
+	r.GET("/stock/assemblies", core.Perm(permList), h.ListAssemblies)
+	r.GET("/stock/assemblies/:id", core.Perm(permList), h.GetAssembly)
+	r.POST("/stock/assemblies", core.Perm(permEdit), opLog("组装单", "create"), h.CreateAssembly)
+	r.PUT("/stock/assemblies/:id", core.Perm(permEdit), opLog("组装单", "update"), h.UpdateAssembly)
+	r.DELETE("/stock/assemblies/:id", core.Perm(permDelete), opLog("组装单", "delete"), h.DeleteAssembly)
+	r.DELETE("/stock/assemblies", core.Perm(permDelete), opLog("组装单", "delete"), h.DeleteAssembliesBatch)
+	auditAssemblyRoutes(r, d, h, "/stock/assemblies/:id")
+
+	// 成本调价
+	r.GET("/stock/cost-adjusts", core.Perm(permList), h.ListCostAdjusts)
+	r.GET("/stock/cost-adjusts/:id", core.Perm(permList), h.GetCostAdjust)
+	r.POST("/stock/cost-adjusts", core.Perm(permEdit), opLog("成本调价", "create"), h.CreateCostAdjust)
+	r.PUT("/stock/cost-adjusts/:id", core.Perm(permEdit), opLog("成本调价", "update"), h.UpdateCostAdjust)
+	r.DELETE("/stock/cost-adjusts/:id", core.Perm(permDelete), opLog("成本调价", "delete"), h.DeleteCostAdjust)
+	r.DELETE("/stock/cost-adjusts", core.Perm(permDelete), opLog("成本调价", "delete"), h.DeleteCostAdjustsBatch)
+	auditCostAdjustRoutes(r, d, h, "/stock/cost-adjusts/:id")
+
 	// 盘点单
 	r.GET("/stock/stocktakes", core.Perm(permList), h.ListStocktakes)
+	r.GET("/stock/stocktakes/candidates", core.Perm(permList), h.StocktakeCandidates)
 	r.GET("/stock/stocktakes/:id", core.Perm(permList), h.GetStocktake)
 	r.POST("/stock/stocktakes", core.Perm(permEdit), opLog("库存盘点", "create"), h.CreateStocktake)
 	r.PUT("/stock/stocktakes/:id", core.Perm(permEdit), opLog("库存盘点", "update"), h.UpdateStocktake)
@@ -119,6 +175,7 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 
 	// 查询：结存 / 流水 / 对账
 	r.GET("/stock/balances", core.Perm(permList), h.ListBalances)
+	r.GET("/stock/balances/by-location", core.Perm(permList), h.ListLocationBalances)
 	r.GET("/stock/ledger", core.Perm(permList), h.ListLedger)
 	r.GET("/stock/balance/check", core.Perm(permList), h.CheckBalance)
 

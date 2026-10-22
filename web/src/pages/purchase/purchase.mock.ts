@@ -94,6 +94,7 @@ function makeDoc(
   docDate: string,
   lines: LineSeed[],
   remark: string,
+  estimated = false,
 ): Purchase {
   const items = lines.map((l, i) => buildItem(id, i + 1, l))
   return withComputed({
@@ -102,7 +103,7 @@ function makeDoc(
     supplierId, supplierCode: `S-${supplierId.slice(-3)}`, supplierName: PARTNERS[supplierId] ?? '',
     warehouseId, warehouseName: WAREHOUSES[warehouseId] ?? '',
     originDocType: '', originDocId: '',
-    totalQtyMilli: 0, totalAmountCent: 0, discountCent: 0, taxCent: 0, settledCent: 0,
+    totalQtyMilli: 0, totalAmountCent: 0, discountCent: 0, taxCent: 0, settledCent: 0, estimated,
     remark, createdAt: T, updatedAt: T,
     actions: [], editable: false, returnable: false, lineCount: 0,
     items, returns: [],
@@ -114,7 +115,7 @@ let docs: Purchase[] = [
     [{ goodsId: '1880000000000000101', qtyMilli: 30000, taxRateMicro: 130000 },
      { goodsId: '1880000000000000102', qtyMilli: 1500, discountCent: 3000, taxRateMicro: 130000 }], '新采购，待提交'),
   makeDoc('1880000000000000012', 'CG202503012', DOC_STATUS.submitted, '1880000000000000602', '1880000000000000303', '1880000000000000403', '2025-03-05',
-    [{ goodsId: '1880000000000000104', qtyMilli: 5000 }], '等审核'),
+    [{ goodsId: '1880000000000000104', qtyMilli: 5000 }], '等审核，暂估入库', true),
   makeDoc('1880000000000000013', 'CG202503013', DOC_STATUS.approved, '1880000000000000601', '1880000000000000301', '1880000000000000401', '2025-03-09',
     [{ goodsId: '1880000000000000101', qtyMilli: 12000, taxRateMicro: 130000, receivedMilli: 12000, returnedMilli: 2000 }], '已入库，退过 2 件给供应商'),
   makeDoc('1880000000000000014', 'CG202503014', DOC_STATUS.rejected, '1880000000000000602', '1880000000000000303', '1880000000000000403', '2025-03-12',
@@ -207,6 +208,7 @@ defineMock([
         warehouseId, warehouseName: WAREHOUSES[warehouseId] ?? '',
         originDocType: '', originDocId: '',
         totalQtyMilli: 0, totalAmountCent: 0, discountCent: Number(f.discountCent ?? 0), taxCent: 0, settledCent: 0,
+        estimated: f.estimated === true,
         remark: String(f.remark ?? ''), createdAt: now, updatedAt: now,
         actions: [], editable: false, returnable: false, lineCount: 0,
         items: itemsFromBody(id, f), returns: [],
@@ -235,6 +237,8 @@ defineMock([
         warehouseId, warehouseName: WAREHOUSES[warehouseId] ?? '',
         ownerId, ownerName: OWNERS[ownerId] ?? '',
         discountCent: Number(f.discountCent ?? cur.discountCent),
+        // 与后端一致：PUT 不传 estimated 时保持原值
+        estimated: typeof f.estimated === 'boolean' ? f.estimated : cur.estimated,
         remark: String(f.remark ?? cur.remark),
         updatedAt: new Date().toISOString(),
         items: itemsFromBody(cur.id, f),

@@ -96,7 +96,8 @@ func toView(m *Purchase) View {
 		OriginDocType: m.OriginDocType, OriginDocID: m.OriginDocID,
 		TotalQtyMilli: m.TotalQtyMilli, TotalAmountCent: m.TotalAmountCent,
 		DiscountCent: m.DiscountCent, TaxCent: m.TaxCent, SettledCent: m.SettledCent,
-		Remark: m.Remark, CreatedAt: m.CreatedAt, UpdatedAt: m.UpdatedAt,
+		Estimated: m.Estimated,
+		Remark:    m.Remark, CreatedAt: m.CreatedAt, UpdatedAt: m.UpdatedAt,
 		Actions:    actionsOf(m.Status),
 		Editable:   editableStatus[m.Status],
 		Returnable: returnableStatus[m.Status],
@@ -511,6 +512,13 @@ func (s *Service) Save(ctx context.Context, id idgen.ID, f Form, actor Actor, sc
 		doc.TotalQtyMilli = t.qtyMilli
 		doc.TotalAmountCent = t.amountCent
 		doc.TaxCent = t.taxCent
+		// 暂估：新建默认非暂估；编辑只在请求显式带了 estimated 时才改，
+		// nil 表示本次提交没表态，保持库里的原值（旧前端不传这个字段）。
+		if created {
+			doc.Estimated = f.Estimated != nil && *f.Estimated
+		} else if f.Estimated != nil {
+			doc.Estimated = *f.Estimated
+		}
 		if doc.OriginDocType == "" {
 			doc.OriginDocType = "" // 主表单据没有来源单，保留列原值（由红冲等后续动作写入）
 		}

@@ -38,6 +38,8 @@ func (s *Service) DB() *gorm.DB { return s.db }
 
 func badReq(msg string) error { return response.BadRequest("error.bad_request").WithMsg(msg) }
 
+func conflict(msg string) error { return response.Conflict("error.conflict").WithMsg(msg) }
+
 // tenantID 取当前租户。HTTP 入口由框架中间件注入；异步任务与测试用 tenant.With 显式带上。
 func tenantID(ctx context.Context) (int64, error) {
 	id, ok := tenant.From(ctx)

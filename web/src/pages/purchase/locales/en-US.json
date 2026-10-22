@@ -5,6 +5,9 @@
     "searchPlaceholder": "Search code / supplier / remark",
     "empty": "No data yet",
     "codeAuto": "Leave blank to auto-number",
+    "estimated": "Estimated receipt",
+    "estimatedTag": "Estimated",
+    "estimatedHint": "Receive goods at the order price before the invoice arrives; costs are revalued by the difference later.",
     "action": {
       "add": "New purchase order",
       "edit": "Edit purchase order",

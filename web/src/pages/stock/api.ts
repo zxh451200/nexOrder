@@ -26,6 +26,10 @@ export interface DocItem {
   skuSpec?: string
   batchId: string
   batchNo: string
+  locationId: string
+  locationName: string
+  targetLocationId: string
+  targetLocationName: string
   uom: string
   qtyMilli: number
   uom2: string
@@ -59,6 +63,10 @@ export interface StockDoc {
   targetWarehouseName: string
   partnerId: string
   partnerName: string
+  /** 暂估入库：采购到票前按订单价入库，到票结清后由发票模块重估成本。 */
+  estimated: boolean
+  /** 已勾稽开票金额（分）。 */
+  invoicedCent: number
   remark: string
   createdAt: string
   updatedAt: string
@@ -71,6 +79,8 @@ export interface DocItemForm {
   goodsId: string
   skuId?: string
   batchId?: string
+  locationId?: string
+  targetLocationId?: string
   batchNo?: string
   prodDate?: string
   expireDate?: string
@@ -93,6 +103,7 @@ export interface DocForm {
   targetWarehouseId?: string
   partnerId?: string
   ownerId?: string
+  estimated?: boolean
   remark?: string
   items: DocItemForm[]
 }
@@ -123,6 +134,8 @@ export interface Ledger {
   warehouseName: string
   batchId: string
   batchNo: string
+  locationId: string
+  locationName: string
   qtyMilli: number
   beforeMilli: number
   afterMilli: number
@@ -174,6 +187,8 @@ export interface StocktakeItem {
   goodsName: string
   batchId: string
   batchNo: string
+  locationId: string
+  locationName: string
   bookMilli: number
   actualMilli: number
   diffMilli: number
@@ -198,6 +213,9 @@ export interface Stocktake {
   totalAmountCent: number
   diffLines: number
   diffAmountCent: number
+  /** 分量盘点范围：all / category / goods。 */
+  scopeType: string
+  categoryId: string
   /** 盲盘标记（保存时决定，草稿可改）。 */
   blind: boolean
   /** 盲盘且未审核：后端已清空账面/差异，页面不得渲染这些值。 */
@@ -213,6 +231,7 @@ export interface StocktakeItemForm {
   id?: string
   goodsId: string
   batchId?: string
+  locationId?: string
   actualMilli: number
   remark?: string
 }
@@ -221,6 +240,8 @@ export interface StocktakeForm {
   docDate: string
   warehouseId: string
   ownerId?: string
+  scopeType?: string
+  categoryId?: string
   /** 盲盘开关：开启后草稿/已提交/已驳回期间看不到账面与差异，审核后恢复。 */
   blind?: boolean
   remark?: string
@@ -243,6 +264,7 @@ export interface UpstreamLine {
   remainingMilli: number
   unitPriceMicro: number
   generatedDocId: string
+  estimated: boolean
 }
 
 // ---- 对账（GET /stock/balance/check）----
@@ -370,11 +392,12 @@ export function useDeleteStocktakes() {
 
 // ---- 台账 / 流水 / 批次 / 序列号 ----
 
-export function useBalanceList(query: PageQuery) {
+export function useBalanceList(query: PageQuery, enabled = true) {
   return useQuery({
     queryKey: [...KEY, 'balances', query],
     queryFn: () => api.get<Page<Balance>>('/stock/balances', query),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 
@@ -438,6 +461,327 @@ export function useGenerateFromUpstream() {
   return useMutation({
     mutationFn: (data: { originDocType: string; originDocId: string; warehouseId?: string }) =>
       api.post<StockDoc>('/stock/upstream/generate', data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+// ---- 库位结存 / 分量盘点候选 ----
+
+export interface LocationBalance {
+  goodsId: string
+  goodsName: string
+  warehouseId: string
+  warehouseName: string
+  locationId: string
+  locationName: string
+  batchId: string
+  batchNo: string
+  qtyMilli: number
+  amountCent: number
+}
+
+export interface StocktakeCandidate {
+  goodsId: string
+  goodsCode: string
+  goodsName: string
+  spec: string
+  batchId: string
+  batchNo: string
+  qtyMilli: number
+  unitCostMicro: number
+}
+
+export function useLocationBalanceList(query: PageQuery, enabled = true) {
+  return useQuery({
+    queryKey: [...KEY, 'location-balances', query],
+    queryFn: () => api.get<Page<LocationBalance>>('/stock/balances/by-location', query),
+    placeholderData: keepPreviousData,
+    enabled,
+  })
+}
+
+export function useStocktakeCandidates() {
+  return useMutation({
+    mutationFn: (q: { warehouseId: string; scopeType?: string; categoryId?: string; keyword?: string; includeZero?: boolean }) =>
+      api.get<StocktakeCandidate[]>('/stock/stocktakes/candidates', {
+        ...q,
+        includeZero: q.includeZero ? '1' : undefined,
+      }),
+  })
+}
+
+// ---- 物料清单 ----
+
+export interface BomItem {
+  id: string
+  lineNo: number
+  goodsId: string
+  goodsCode: string
+  goodsName: string
+  qtyMilli: number
+  lossRateMicro: number
+  remark: string
+}
+
+export interface Bom {
+  id: string
+  code: string
+  goodsId: string
+  goodsName: string
+  name: string
+  outputQtyMilli: number
+  enabled: boolean
+  remark: string
+  items: BomItem[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface BomItemForm {
+  id?: string
+  goodsId: string
+  qtyMilli: number
+  lossRateMicro?: number
+  remark?: string
+}
+
+export interface BomForm {
+  code: string
+  goodsId: string
+  name?: string
+  outputQtyMilli: number
+  enabled: boolean
+  remark?: string
+  items: BomItemForm[]
+}
+
+export function useBomList(query: PageQuery) {
+  return useQuery({
+    queryKey: [...KEY, 'boms', query],
+    queryFn: () => api.get<Page<Bom>>('/stock/boms', query),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useBom(id?: string) {
+  return useQuery({
+    queryKey: [...KEY, 'bom', id],
+    queryFn: () => api.get<Bom>(`/stock/boms/${id}`),
+    enabled: !!id,
+  })
+}
+
+export function useSaveBom() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, data }: { id?: string; data: BomForm }) =>
+      id ? api.put<Bom>(`/stock/boms/${id}`, data) : api.post<Bom>('/stock/boms', data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useDeleteBoms() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (ids: string[]) =>
+      ids.length === 1 ? api.del(`/stock/boms/${ids[0]}`) : api.del('/stock/boms', { ids: ids.join(',') }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+// ---- 组装 / 拆装 ----
+
+export interface AssemblyItem {
+  id: string
+  lineNo: number
+  direction: 'in' | 'out' | string
+  goodsId: string
+  goodsName: string
+  batchId: string
+  batchNo: string
+  qtyMilli: number
+  unitCostMicro: number
+  amountCent: number
+  remark: string
+}
+
+export interface Assembly {
+  id: string
+  code: string
+  docType: 'assembly' | 'disassembly' | string
+  docDate: string | null
+  status: string
+  ownerId: string
+  deptId: string
+  period: string
+  warehouseId: string
+  warehouseName: string
+  locationId: string
+  locationName: string
+  bomId: string
+  bomCode: string
+  productId: string
+  productName: string
+  batchId: string
+  batchNo: string
+  qtyMilli: number
+  totalQtyMilli: number
+  totalAmountCent: number
+  remark: string
+  items: AssemblyItem[]
+  allowedActions: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AssemblyForm {
+  docDate: string
+  docType: string
+  warehouseId: string
+  locationId?: string
+  bomId: string
+  batchId?: string
+  qtyMilli: number
+  ownerId?: string
+  remark?: string
+}
+
+export function useAssemblyList(query: PageQuery) {
+  return useQuery({
+    queryKey: [...KEY, 'assemblies', query],
+    queryFn: () => api.get<Page<Assembly>>('/stock/assemblies', query),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAssembly(id?: string) {
+  return useQuery({
+    queryKey: [...KEY, 'assembly', id],
+    queryFn: () => api.get<Assembly>(`/stock/assemblies/${id}`),
+    enabled: !!id,
+  })
+}
+
+export function useSaveAssembly() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, data }: { id?: string; data: AssemblyForm }) =>
+      id ? api.put<Assembly>(`/stock/assemblies/${id}`, data) : api.post<Assembly>('/stock/assemblies', data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useDeleteAssemblies() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (ids: string[]) =>
+      ids.length === 1 ? api.del(`/stock/assemblies/${ids[0]}`) : api.del('/stock/assemblies', { ids: ids.join(',') }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useAssemblyAction() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: string }) =>
+      api.post<Assembly>(`/stock/assemblies/${id}/${action}`, {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+// ---- 成本调价 ----
+
+export interface CostAdjustItem {
+  id: string
+  lineNo: number
+  goodsId: string
+  goodsName: string
+  batchId: string
+  batchNo: string
+  qtyMilli: number
+  oldCostMicro: number
+  newCostMicro: number
+  adjustCent: number
+  remark: string
+}
+
+export interface CostAdjust {
+  id: string
+  code: string
+  docDate: string | null
+  status: string
+  ownerId: string
+  deptId: string
+  period: string
+  warehouseId: string
+  warehouseName: string
+  reason: string
+  totalAdjustCent: number
+  remark: string
+  items: CostAdjustItem[]
+  allowedActions: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CostAdjustItemForm {
+  id?: string
+  goodsId: string
+  batchId?: string
+  newCostMicro: number
+  remark?: string
+}
+
+export interface CostAdjustForm {
+  docDate: string
+  warehouseId: string
+  reason?: string
+  ownerId?: string
+  remark?: string
+  items: CostAdjustItemForm[]
+}
+
+export function useCostAdjustList(query: PageQuery) {
+  return useQuery({
+    queryKey: [...KEY, 'cost-adjusts', query],
+    queryFn: () => api.get<Page<CostAdjust>>('/stock/cost-adjusts', query),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useCostAdjust(id?: string) {
+  return useQuery({
+    queryKey: [...KEY, 'cost-adjust', id],
+    queryFn: () => api.get<CostAdjust>(`/stock/cost-adjusts/${id}`),
+    enabled: !!id,
+  })
+}
+
+export function useSaveCostAdjust() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, data }: { id?: string; data: CostAdjustForm }) =>
+      id ? api.put<CostAdjust>(`/stock/cost-adjusts/${id}`, data) : api.post<CostAdjust>('/stock/cost-adjusts', data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useDeleteCostAdjusts() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (ids: string[]) =>
+      ids.length === 1
+        ? api.del(`/stock/cost-adjusts/${ids[0]}`)
+        : api.del('/stock/cost-adjusts', { ids: ids.join(',') }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useCostAdjustAction() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: string }) =>
+      api.post<CostAdjust>(`/stock/cost-adjusts/${id}/${action}`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }

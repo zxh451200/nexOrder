@@ -5,6 +5,9 @@
     "searchPlaceholder": "搜索单号 / 供应商 / 备注",
     "empty": "暂无数据",
     "codeAuto": "留空由系统自动取号",
+    "estimated": "暂估入库",
+    "estimatedTag": "暂估",
+    "estimatedHint": "到票前先按订单价入库，到票后由系统按差额重估成本。",
     "action": {
       "add": "新增采购订单",
       "edit": "编辑采购订单",

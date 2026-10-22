@@ -58,7 +58,11 @@
       "to": "To",
       "createdAt": "Created At",
       "updatedAt": "Updated At",
-      "sku": "SKU"
+      "sku": "SKU",
+      "location": "Location",
+      "targetLocation": "Target location",
+      "category": "Category",
+      "estimated": "Estimated receipt"
     },
     "validation": {
       "codeRequired": "Document number is required",
@@ -127,7 +131,9 @@
       "unbalanced": "Out of balance: the products below differ from the ledger total",
       "ledgerSum": "Ledger Total",
       "stockQty": "On Hand",
-      "onlyWithQty": "Only products with stock"
+      "onlyWithQty": "Only products with stock",
+      "byWarehouse": "By warehouse",
+      "byLocation": "By location"
     },
     "batch": {
       "tabs": "Batch Views",
@@ -158,7 +164,17 @@
       "diffAmount": "Difference Value",
       "amountNote": "Gain/loss value uses the cost computed by the server.",
       "actualHint": "Leave the counted quantity empty to keep the book value.",
-      "newHint": "Choose a warehouse to generate count lines, then enter counted quantities."
+      "newHint": "Choose a warehouse to generate count lines, then enter counted quantities.",
+      "scope": "Count scope",
+      "scopeAll": "Whole warehouse",
+      "scopeCategory": "By category",
+      "scopeGoods": "By product",
+      "goodsKeyword": "Product keyword",
+      "goodsKeywordHint": "Code / name / specification",
+      "loadCandidates": "Load from stock",
+      "noCandidates": "No stock rows match the filters",
+      "loaded": "Loaded {{n}} candidate lines",
+      "categoryRequired": "Select a category for a category count"
     },
     "openingImport": {
       "button": "Import opening",
@@ -176,6 +192,63 @@
       "draft": "Draft (approval failed)",
       "fileRequired": "Choose an xlsx file first",
       "hint": "Opening stock is only allowed before business starts; warehouses with non-opening movements are rejected. Cost layers are created by the server."
+    },
+    "estimatedTag": "Estimated",
+    "estimatedHint": "Receive at order price before the invoice arrives; cost is revalued by the invoice difference on settlement",
+    "assemblyMenu": "Assembly / Disassembly",
+    "assemblyDescription": "Build finished goods from a BOM or break them down into components; stock is posted on approval",
+    "assemblySearchPlaceholder": "Search assembly documents",
+    "assemblyEmpty": "No assembly documents",
+    "bomMenu": "Bill of Materials",
+    "costAdjustMenu": "Cost Adjustment",
+    "assembly": {
+      "add": "New assembly document",
+      "edit": "Edit assembly document",
+      "newHint": "Pick a BOM and quantity; lines are expanded from the BOM",
+      "product": "Product",
+      "bom": "Bill of materials",
+      "bomRequired": "Select a BOM",
+      "qtyPositive": "Quantity must be greater than 0",
+      "preview": "Line preview",
+      "previewHint": "Saving and approval use this expansion; component quantity includes the loss rate",
+      "outputQty": "Output quantity",
+      "pickBom": "Select a BOM first",
+      "items": "Posted lines",
+      "out": "Issue",
+      "in": "Receipt",
+      "assembly": "Assembly (components to product)",
+      "disassembly": "Disassembly (product to components)",
+      "bomName": "BOM name",
+      "componentCount": "Components",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "addBom": "New BOM",
+      "editBom": "Edit BOM",
+      "bomDescription": "Maintain the product components and usage; assembly documents expand from it",
+      "bomSearchPlaceholder": "Search BOM code or product",
+      "bomEmpty": "No BOMs",
+      "codeRequired": "BOM code is required",
+      "productRequired": "Select a product",
+      "outputPositive": "Output quantity must be greater than 0",
+      "lossRate": "Loss rate %",
+      "lossRange": "Loss rate must be between 0 and 100",
+      "components": "Components",
+      "addComponent": "Add component"
+    },
+    "costAdjust": {
+      "description": "Changes inventory value without changing quantity; FIFO/specific identification distributes the difference across cost layers",
+      "searchPlaceholder": "Search adjustment code or reason",
+      "reason": "Reason",
+      "total": "Adjustment amount",
+      "empty": "No cost adjustments",
+      "newHint": "Snapshot current stock on save; effective after approval",
+      "lines": "Adjustment lines",
+      "linesHint": "Enter the new unit cost; quantity is the stock at approval time",
+      "newCost": "New cost",
+      "oldCost": "Old cost",
+      "adjust": "Adjustment",
+      "savedHint": "Amounts are computed by the backend from stock and cost layers",
+      "costNonNegative": "New cost cannot be negative"
     }
   }
 }

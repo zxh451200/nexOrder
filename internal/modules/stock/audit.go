@@ -277,7 +277,7 @@ func (s *Service) reverseDoc(ctx context.Context, tx *gorm.DB, tid int64, doc *S
 func (s *Service) metaOf(doc *StockDoc, it *StockDocItem, idemScope, tag string) moveMeta {
 	return moveMeta{
 		DocType: doc.DocType, DocID: doc.ID, DocCode: doc.Code, LineID: it.ID,
-		OwnerID: doc.OwnerID, DeptID: doc.DeptID,
+		OwnerID: doc.OwnerID, DeptID: doc.DeptID, LocationID: it.LocationID,
 		OriginDocType: doc.OriginDocType, OriginDocID: doc.OriginDocID,
 		DocDate: doc.DocDate.Time(),
 		IdemKey: lineIdemKey(idemScope, it.ID, tag),

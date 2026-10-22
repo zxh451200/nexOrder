@@ -21,23 +21,25 @@ import (
 // 软删除表不建 DB 唯一索引（与内置 sys_user 同规格），重复单号由服务层 Save 拦截。
 type Purchase struct {
 	database.TenantModel
-	Code            string         `gorm:"column:code"`
-	DocDate         time.Time      `gorm:"column:doc_date"`
-	Status          string         `gorm:"column:status"`
-	OwnerID         idgen.ID       `gorm:"column:owner_id"`
-	DeptID          idgen.ID       `gorm:"column:dept_id"`
-	Period          string         `gorm:"column:period"`
-	OriginDocType   string         `gorm:"column:origin_doc_type"`
-	OriginDocID     idgen.ID       `gorm:"column:origin_doc_id"`
-	TotalQtyMilli   int64          `gorm:"column:total_qty_milli"`
-	TotalAmountCent int64          `gorm:"column:total_amount_cent"`
-	SupplierID      idgen.ID       `gorm:"column:supplier_id"`
-	WarehouseID     idgen.ID       `gorm:"column:warehouse_id"`
-	DiscountCent    int64          `gorm:"column:discount_cent"`
-	TaxCent         int64          `gorm:"column:tax_cent"`
-	SettledCent     int64          `gorm:"column:settled_cent"`
-	Remark          string         `gorm:"column:remark"`
-	DeletedAt       gorm.DeletedAt `gorm:"column:deleted_at"`
+	Code            string    `gorm:"column:code"`
+	DocDate         time.Time `gorm:"column:doc_date"`
+	Status          string    `gorm:"column:status"`
+	OwnerID         idgen.ID  `gorm:"column:owner_id"`
+	DeptID          idgen.ID  `gorm:"column:dept_id"`
+	Period          string    `gorm:"column:period"`
+	OriginDocType   string    `gorm:"column:origin_doc_type"`
+	OriginDocID     idgen.ID  `gorm:"column:origin_doc_id"`
+	TotalQtyMilli   int64     `gorm:"column:total_qty_milli"`
+	TotalAmountCent int64     `gorm:"column:total_amount_cent"`
+	SupplierID      idgen.ID  `gorm:"column:supplier_id"`
+	WarehouseID     idgen.ID  `gorm:"column:warehouse_id"`
+	DiscountCent    int64     `gorm:"column:discount_cent"`
+	TaxCent         int64     `gorm:"column:tax_cent"`
+	SettledCent     int64     `gorm:"column:settled_cent"`
+	// Estimated 暂估入库：采购到票前先按订单价入库，到票后由 invoice 模块按差额重估。
+	Estimated bool           `gorm:"column:estimated"`
+	Remark    string         `gorm:"column:remark"`
+	DeletedAt gorm.DeletedAt `gorm:"column:deleted_at"`
 
 	Items   []PurchaseItem   `gorm:"-"`
 	Returns []PurchaseReturn `gorm:"-"`

@@ -63,4 +63,46 @@ export const routes: ModuleRoute[] = [
     perm: 'stock:list',
     menu: { title: 'stock.serialMenu', icon: 'ScanLine', order: 125, group: 'content' },
   },
+  {
+    path: 'stock/assembly',
+    component: lazy(() => import('./AssemblyPage')),
+    perm: 'stock:list',
+    menu: { title: 'stock.assemblyMenu', icon: 'Boxes', order: 126, group: 'content' },
+  },
+  {
+    path: 'stock/assembly/new',
+    component: lazy(() => import('./AssemblyDetailPage')),
+    perm: 'stock:edit',
+    hidden: true,
+  },
+  {
+    path: 'stock/assembly/:id',
+    component: lazy(() => import('./AssemblyDetailPage')),
+    perm: 'stock:list',
+    hidden: true,
+  },
+  {
+    path: 'stock/bom',
+    component: lazy(() => import('./BomPage')),
+    perm: 'stock:list',
+    menu: { title: 'stock.bomMenu', icon: 'ListTree', order: 127, group: 'content' },
+  },
+  {
+    path: 'stock/cost-adjust',
+    component: lazy(() => import('./CostAdjustPage')),
+    perm: 'stock:list',
+    menu: { title: 'stock.costAdjustMenu', icon: 'CircleDollarSign', order: 128, group: 'content' },
+  },
+  {
+    path: 'stock/cost-adjust/new',
+    component: lazy(() => import('./CostAdjustDetailPage')),
+    perm: 'stock:edit',
+    hidden: true,
+  },
+  {
+    path: 'stock/cost-adjust/:id',
+    component: lazy(() => import('./CostAdjustDetailPage')),
+    perm: 'stock:list',
+    hidden: true,
+  },
 ]

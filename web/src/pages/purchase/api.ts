@@ -111,6 +111,8 @@ export interface Purchase {
   discountCent: number
   taxCent: number
   settledCent: number
+  /** 暂估入库：到票前按订单价先入库，到票后由后端按差额重估成本 */
+  estimated?: boolean
   remark: string
   createdAt: string
   updatedAt: string
@@ -135,6 +137,8 @@ export interface PurchaseForm {
   warehouseId: string
   ownerId: string
   discountCent: number
+  /** 新建不传即非暂估；编辑不传保持原值（后端按指针语义处理） */
+  estimated?: boolean
   remark: string
   items: PurchaseItemForm[]
 }

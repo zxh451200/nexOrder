@@ -56,6 +56,10 @@ var Prefix = map[string]string{
 	"bill":            "BL",
 	"payment":         "PM",
 	"expense":         "EX",
+	"assembly":        "AS",
+	"disassembly":     "DS",
+	"cost_adjust":     "CA",
+	"invoice":         "IV",
 }
 
 // Sequencer 按 (租户, 单据类型, 自然日) 出号。

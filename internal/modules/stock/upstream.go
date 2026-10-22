@@ -24,21 +24,22 @@ const (
 
 // originSpec 描述一种上游单据怎么映射成库存单据。
 type originSpec struct {
-	OriginType string
-	HeadTable  string
-	ItemTable  string
-	StockType  string // 生成的库存单据类型（字典 biz_stock_doc_type 的取值）
-	Warehouse  string // 仓库列名（常量，不接受请求传入）
-	Partner    string // 往来单位列名
-	DoneCol    string // 上游已执行数量列；退货类没有这一列，用空串
+	OriginType  string
+	HeadTable   string
+	ItemTable   string
+	StockType   string // 生成的库存单据类型（字典 biz_stock_doc_type 的取值）
+	Warehouse   string // 仓库列名（常量，不接受请求传入）
+	Partner     string // 往来单位列名
+	DoneCol     string // 上游已执行数量列；退货类没有这一列，用空串
+	EstimateCol string // 暂估标记列；没有这一列的上游用空串
 }
 
 // originSpecs 是全部映射。列名全部写死在这里，请求只能挑 key，不能拼 SQL。
 var originSpecs = map[string]originSpec{
-	originSalesOrder:     {originSalesOrder, "biz_sales", "biz_sales_item", docSalesOut, "warehouse_id", "customer_id", "delivered_milli"},
-	originSalesReturn:    {originSalesReturn, "biz_sales_return", "biz_sales_return_item", docOtherIn, "warehouse_id", "customer_id", ""},
-	originPurchaseOrder:  {originPurchaseOrder, "biz_purchase", "biz_purchase_item", docPurchaseIn, "warehouse_id", "supplier_id", "received_milli"},
-	originPurchaseReturn: {originPurchaseReturn, "biz_purchase_return", "biz_purchase_return_item", docOtherOut, "warehouse_id", "supplier_id", ""},
+	originSalesOrder:     {originSalesOrder, "biz_sales", "biz_sales_item", docSalesOut, "warehouse_id", "customer_id", "delivered_milli", ""},
+	originSalesReturn:    {originSalesReturn, "biz_sales_return", "biz_sales_return_item", docOtherIn, "warehouse_id", "customer_id", "", ""},
+	originPurchaseOrder:  {originPurchaseOrder, "biz_purchase", "biz_purchase_item", docPurchaseIn, "warehouse_id", "supplier_id", "received_milli", "estimated"},
+	originPurchaseReturn: {originPurchaseReturn, "biz_purchase_return", "biz_purchase_return_item", docOtherOut, "warehouse_id", "supplier_id", "", ""},
 }
 
 // 退货映射到 other_in / other_out 说明：字典 biz_stock_doc_type 冻结的八个取值里没有
@@ -82,10 +83,15 @@ func (s *Service) ListUpstreamAvailable(ctx context.Context, originType string, 
 		Warehouse idgen.ID
 		Partner   idgen.ID
 		Owner     idgen.ID
+		Estimated bool
 	}
 	var heads []headRow
+	headSel := []string{"id", "code", "doc_date", "status", sp.Warehouse + " AS warehouse", sp.Partner + " AS partner", "owner_id AS owner"}
+	if sp.EstimateCol != "" {
+		headSel = append(headSel, sp.EstimateCol+" AS estimated")
+	}
 	hq := s.db.WithContext(ctx).Table(sp.HeadTable).
-		Select("id", "code", "doc_date", "status", sp.Warehouse+" AS warehouse", sp.Partner+" AS partner", "owner_id AS owner").
+		Select(headSel).
 		Where("tenant_id = ? AND deleted_at IS NULL AND status IN ?", tid, approvedStatuses)
 	if originID != 0 {
 		hq = hq.Where("id = ?", int64(originID))
@@ -193,7 +199,7 @@ func (s *Service) ListUpstreamAvailable(ctx context.Context, originType string, 
 			OriginLineID: it.ID, LineNo: it.LineNo, GoodsID: it.GoodsID, GoodsName: np.goods[it.GoodsID],
 			WarehouseID: h.Warehouse, PartnerID: h.Partner, UOM: it.UOM,
 			QtyMilli: it.QtyMilli, DoneMilli: it.DoneMilli, RemainingMilli: remaining,
-			UnitPriceMicro: it.Price, GeneratedDocID: genDocBy[h.ID],
+			UnitPriceMicro: it.Price, GeneratedDocID: genDocBy[h.ID], Estimated: h.Estimated,
 		})
 	}
 	return out, int64(len(out)), nil
@@ -282,7 +288,8 @@ func (s *Service) GenerateFromUpstream(ctx context.Context, f GenerateForm, scop
 			Code: code, DocDate: MakeDate(docDate), Status: docflow.StatusDraft,
 			DocType: sp.StockType, WarehouseID: wh, PartnerID: lines[0].PartnerID,
 			OriginDocType: sp.OriginType, OriginDocID: f.OriginDocID,
-			Period: periodKeyOf(docDate), TotalQtyMilli: totalQty, TotalAmountCent: totalAmount,
+			Estimated: lines[0].Estimated && sp.StockType == docPurchaseIn,
+			Period:    periodKeyOf(docDate), TotalQtyMilli: totalQty, TotalAmountCent: totalAmount,
 			OwnerID: form.OwnerID, Remark: form.Remark,
 		}
 		doc.TenantID = idgen.ID(tid)

@@ -1,0 +1,84 @@
+{
+  "invoice": {
+    "menu": "发票管理",
+    "description": "登记进项/销项发票并与采购入库、销售出库勾稽；暂估入库到票结清时按差额回冲库存成本。",
+    "searchPlaceholder": "搜索发票号或对方票号",
+    "add": "新增发票",
+    "edit": "编辑发票",
+    "deleteConfirm": "确定删除选中的发票吗？",
+    "empty": "暂无发票",
+    "formHint": "金额与税额按元录入，后端按分存储；勾稽关系只在草稿/驳回状态可调整。",
+    "confirm": {
+      "action": "确定执行「{{action}}」吗？"
+    },
+    "action": {
+      "submit": "提交审核",
+      "approve": "审核",
+      "reject": "驳回",
+      "unapprove": "反审核",
+      "finish": "完成",
+      "void": "作废",
+      "reverse": "红冲"
+    },
+    "field": {
+      "code": "发票单号",
+      "invoiceNo": "对方票号",
+      "direction": "发票方向",
+      "partnerName": "往来单位",
+      "docDate": "开票日期",
+      "amountCent": "价税合计",
+      "taxCent": "税额",
+      "status": "状态",
+      "ownerName": "经办人",
+      "period": "会计期间",
+      "remark": "备注",
+      "linkedCent": "已勾稽金额"
+    },
+    "placeholder": {
+      "invoiceNo": "填写对方发票号码",
+      "partner": "选择往来单位"
+    },
+    "validation": {
+      "docDateRequired": "请选择开票日期",
+      "partnerRequired": "请选择往来单位",
+      "amountPositive": "价税合计必须大于 0",
+      "taxNonNegative": "税额不能为负",
+      "invoiceNoTooLong": "对方票号不能超过 64 个字符",
+      "remarkTooLong": "备注不能超过 500 个字符"
+    },
+    "detail": {
+      "title": "发票详情",
+      "links": "勾稽单据",
+      "adjustments": "到票成本调整",
+      "adjustmentsEmpty": "本次到票没有产生成本差额",
+      "loadFailed": "加载发票详情失败"
+    },
+    "link": {
+      "add": "添加勾稽",
+      "choose": "选择出入库单",
+      "pickHint": "按方向与往来单位筛选已生效、仍有未开票余额的单据",
+      "searchPlaceholder": "搜索单据号",
+      "empty": "没有可勾稽的单据",
+      "docCode": "单据号",
+      "docType": "单据类型",
+      "total": "单据金额",
+      "invoiced": "已开票",
+      "remaining": "未开票余额",
+      "remainingOf": "剩余 {{amount}}",
+      "estimated": "暂估",
+      "amount": "本次勾稽金额",
+      "amountInvalid": "勾稽金额必须大于 0 且不超过发票余额",
+      "exceedsRemaining": "勾稽金额不能超过未开票余额",
+      "selected": "已选",
+      "confirm": "确认勾稽",
+      "remove": "删除勾稽",
+      "removeConfirm": "确定删除这条勾稽关系吗？",
+      "adjust": "到票调整",
+      "goods": "商品",
+      "warehouse": "仓库",
+      "batch": "批次",
+      "hint": "暂估入库单第一次到票时可以按实际发票金额结清，差额自动重估库存成本。",
+      "settle": "结清暂估"
+    }
+  }
+}

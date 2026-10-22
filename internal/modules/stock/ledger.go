@@ -101,6 +101,7 @@ type LedgerQuery struct {
 	GoodsID   idgen.ID
 	Warehouse idgen.ID
 	BatchID   idgen.ID
+	Location  idgen.ID
 	DocID     idgen.ID
 	From      string
 	To        string
@@ -127,6 +128,9 @@ func (s *Service) ListLedger(ctx context.Context, q LedgerQuery) ([]LedgerView, 
 	if q.BatchID != 0 {
 		base = base.Where("batch_id = ?", int64(q.BatchID))
 	}
+	if q.Location != 0 {
+		base = base.Where("location_id = ?", int64(q.Location))
+	}
 	if q.DocID != 0 {
 		base = base.Where("doc_id = ?", int64(q.DocID))
 	}
@@ -148,11 +152,15 @@ func (s *Service) ListLedger(ctx context.Context, q LedgerQuery) ([]LedgerView, 
 	goodsIDs := make([]idgen.ID, 0, len(rows))
 	whIDs := make([]idgen.ID, 0, len(rows))
 	batchIDs := make([]idgen.ID, 0, len(rows))
+	locationIDs := make([]idgen.ID, 0, len(rows))
 	for _, r := range rows {
 		goodsIDs = append(goodsIDs, r.GoodsID)
 		whIDs = append(whIDs, r.WarehouseID)
 		if r.BatchID != 0 {
 			batchIDs = append(batchIDs, r.BatchID)
+		}
+		if r.LocationID != 0 {
+			locationIDs = append(locationIDs, r.LocationID)
 		}
 	}
 	np, err := s.loadNames(ctx, s.db, dedup(goodsIDs), dedup(whIDs))
@@ -162,6 +170,13 @@ func (s *Service) ListLedger(ctx context.Context, q LedgerQuery) ([]LedgerView, 
 	bno, err := s.loadBatchNos(ctx, s.db, dedup(batchIDs))
 	if err != nil {
 		return nil, 0, err
+	}
+	locationNames := map[idgen.ID]string{}
+	if len(locationIDs) > 0 {
+		locationNames, err = s.loadLocationNames(ctx, s.db, tid, dedup(locationIDs))
+		if err != nil {
+			return nil, 0, err
+		}
 	}
 	out := make([]LedgerView, 0, len(rows))
 	for _, r := range rows {
@@ -174,6 +189,7 @@ func (s *Service) ListLedger(ctx context.Context, q LedgerQuery) ([]LedgerView, 
 			GoodsID: r.GoodsID, GoodsName: np.goods[r.GoodsID],
 			WarehouseID: r.WarehouseID, WarehouseName: np.wh[r.WarehouseID],
 			BatchID: r.BatchID, BatchNo: bno[r.BatchID],
+			LocationID: r.LocationID, LocationName: locationNames[r.LocationID],
 			QtyMilli: r.QtyMilli, BeforeMilli: r.BeforeMilli, AfterMilli: r.AfterMilli,
 			UnitCostMicro: r.UnitCostMicro, AmountCent: r.AmountCent,
 			OriginDocType: r.OriginDocType, OriginDocID: r.OriginDocID,

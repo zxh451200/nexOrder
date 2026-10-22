@@ -58,7 +58,11 @@
       "to": "截止日期",
       "createdAt": "创建时间",
       "updatedAt": "更新时间",
-      "sku": "规格"
+      "sku": "规格",
+      "location": "库位",
+      "targetLocation": "目标库位",
+      "category": "分类",
+      "estimated": "暂估入库"
     },
     "validation": {
       "codeRequired": "单号不能为空",
@@ -127,7 +131,9 @@
       "unbalanced": "对账不平：以下商品的结存与流水累计不一致",
       "ledgerSum": "流水累计",
       "stockQty": "账面结存",
-      "onlyWithQty": "只显示有库存的商品"
+      "onlyWithQty": "只显示有库存的商品",
+      "byWarehouse": "按仓库",
+      "byLocation": "按库位"
     },
     "batch": {
       "tabs": "批次视图",
@@ -158,7 +164,17 @@
       "diffAmount": "差异金额",
       "amountNote": "盈亏金额按后端算出的成本口径统计，页面不参与计算。",
       "actualHint": "实盘数量留空表示不调整该行。",
-      "newHint": "先选择仓库生成盘点明细，再逐行填写实盘数量。"
+      "newHint": "先选择仓库生成盘点明细，再逐行填写实盘数量。",
+      "scope": "盘点范围",
+      "scopeAll": "全仓盘点",
+      "scopeCategory": "按分类",
+      "scopeGoods": "按商品",
+      "goodsKeyword": "商品关键字",
+      "goodsKeywordHint": "编码 / 名称 / 规格",
+      "loadCandidates": "从库存载入",
+      "noCandidates": "没有符合条件的库存行",
+      "loaded": "已载入 {{n}} 行候选明细",
+      "categoryRequired": "按分类盘点必须选择分类"
     },
     "openingImport": {
       "button": "导入期初",
@@ -176,6 +192,63 @@
       "draft": "草稿（未通过审核）",
       "fileRequired": "请先选择要导入的 xlsx 文件",
       "hint": "期初只能在开账前使用；仓库已发生非期初业务时会拒绝。金额由后端按成本单价建立成本层。"
+    },
+    "estimatedTag": "暂估",
+    "estimatedHint": "到票前按订单价入库，结清后按发票差额重估成本",
+    "assemblyMenu": "组装拆装",
+    "assemblyDescription": "按物料清单组装成品或拆装成组件，审核后自动记账",
+    "assemblySearchPlaceholder": "搜索组装单号",
+    "assemblyEmpty": "暂无组装单",
+    "bomMenu": "物料清单",
+    "costAdjustMenu": "成本调价",
+    "assembly": {
+      "add": "新增组装单",
+      "edit": "编辑组装单",
+      "newHint": "选择物料清单和数量，明细由物料清单自动展开",
+      "product": "成品",
+      "bom": "物料清单",
+      "bomRequired": "请选择物料清单",
+      "qtyPositive": "数量必须大于 0",
+      "preview": "明细预览",
+      "previewHint": "保存与审核都按此展开，组件用量含损耗率",
+      "outputQty": "产出数量",
+      "pickBom": "先选择物料清单",
+      "items": "审核明细",
+      "out": "出库",
+      "in": "入库",
+      "assembly": "组装（组件→成品）",
+      "disassembly": "拆装（成品→组件）",
+      "bomName": "清单名称",
+      "componentCount": "组件数",
+      "enabled": "启用",
+      "disabled": "停用",
+      "addBom": "新增物料清单",
+      "editBom": "编辑物料清单",
+      "bomDescription": "维护成品的组件与用量，组装单按它展开",
+      "bomSearchPlaceholder": "搜索清单编码或成品",
+      "bomEmpty": "暂无物料清单",
+      "codeRequired": "物料清单编码不能为空",
+      "productRequired": "请选择成品",
+      "outputPositive": "产出数量必须大于 0",
+      "lossRate": "损耗率 %",
+      "lossRange": "损耗率应在 0~100 之间",
+      "components": "组件",
+      "addComponent": "添加组件"
+    },
+    "costAdjust": {
+      "description": "只改库存价值、不改数量；先进先出/个别计价按剩余数量分摊到成本层",
+      "searchPlaceholder": "搜索调价单号或原因",
+      "reason": "调价原因",
+      "total": "调价金额",
+      "empty": "暂无成本调价单",
+      "newHint": "保存时按当前库存快照，审核后生效",
+      "lines": "调价明细",
+      "linesHint": "新成本按单位成本填写，数量取审核时的库存",
+      "newCost": "新成本",
+      "oldCost": "原成本",
+      "adjust": "调整金额",
+      "savedHint": "金额由后端按台账与成本层计算",
+      "costNonNegative": "新成本不能为负"
     }
   }
 }

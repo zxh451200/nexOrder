@@ -236,7 +236,8 @@ func monthAvgCostMicro(ctx context.Context, tx *gorm.DB, k stockKey, docDate tim
 		Qty   int64
 		Numer int64
 	}
-	err := tx.WithContext(ctx).Raw("SELECT COALESCE(SUM(qty_milli),0) AS qty, COALESCE(SUM(qty_milli*unit_cost_micro),0) AS numer "+
+	err := tx.WithContext(ctx).Raw("SELECT COALESCE(SUM(qty_milli),0) AS qty, "+
+		"COALESCE(SUM(CASE WHEN qty_milli = 0 AND doc_type = 'cost_adjust' THEN amount_cent * 100000 ELSE qty_milli*unit_cost_micro END),0) AS numer "+
 		"FROM biz_stock_ledger WHERE "+col+" AND created_at < ?", append(base, start)...).Scan(&before).Error
 	if err != nil {
 		return 0, fmt.Errorf("stock: 汇总期初流水失败: %w", err)
@@ -245,8 +246,9 @@ func monthAvgCostMicro(ctx context.Context, tx *gorm.DB, k stockKey, docDate tim
 		Qty   int64
 		Numer int64
 	}
-	err = tx.WithContext(ctx).Raw("SELECT COALESCE(SUM(qty_milli),0) AS qty, COALESCE(SUM(qty_milli*unit_cost_micro),0) AS numer "+
-		"FROM biz_stock_ledger WHERE "+col+" AND qty_milli > 0 AND created_at >= ? AND created_at < ?",
+	err = tx.WithContext(ctx).Raw("SELECT COALESCE(SUM(qty_milli),0) AS qty, "+
+		"COALESCE(SUM(CASE WHEN qty_milli = 0 AND doc_type = 'cost_adjust' THEN amount_cent * 100000 ELSE qty_milli*unit_cost_micro END),0) AS numer "+
+		"FROM biz_stock_ledger WHERE "+col+" AND (qty_milli > 0 OR (qty_milli = 0 AND doc_type = 'cost_adjust')) AND created_at >= ? AND created_at < ?",
 		append(base, start, start.AddDate(0, 1, 0))...).Scan(&in).Error
 	if err != nil {
 		return 0, fmt.Errorf("stock: 汇总本期入库流水失败: %w", err)

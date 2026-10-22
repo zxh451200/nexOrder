@@ -103,6 +103,12 @@ func (s *Service) SaveDoc(ctx context.Context, id idgen.ID, f DocForm, scope *da
 	if err != nil {
 		return nil, err
 	}
+	if err := s.checkItemLocations(ctx, s.db, tid, f.DocType, f.WarehouseID, f.TargetWarehouseID, items); err != nil {
+		return nil, err
+	}
+	if f.Estimated && f.DocType != docPurchaseIn {
+		return nil, badReq("只有采购入库单可以标记暂估")
+	}
 	// 归属人与部门在事务之外定：这两步要读框架表 sys_user，而 PG 里事务内任何一句失败
 	// 都会把整个事务标成 aborted，之后连合法的写入都不再执行。
 	owner := f.OwnerID
@@ -154,6 +160,7 @@ func (s *Service) SaveDoc(ctx context.Context, id idgen.ID, f DocForm, scope *da
 		cur.WarehouseID = f.WarehouseID
 		cur.TargetWarehouseID = f.TargetWarehouseID
 		cur.PartnerID = f.PartnerID
+		cur.Estimated = f.Estimated
 		cur.Period = periodKeyOf(f.DocDate.Time())
 		cur.Remark = strings.TrimSpace(f.Remark)
 
@@ -235,21 +242,23 @@ func (s *Service) prepareItems(ctx context.Context, tx *gorm.DB, tid int64, sp d
 			cost = it.UnitPriceMicro // 入库单没另填成本时按进价
 		}
 		row := StockDocItem{
-			LineNo:         i + 1,
-			GoodsID:        it.GoodsID,
-			SKUID:          it.SKUID,
-			BatchID:        it.BatchID,
-			UOM:            uom,
-			QtyMilli:       it.QtyMilli,
-			UOM2:           strings.TrimSpace(it.UOM2),
-			Qty2Milli:      it.Qty2Milli,
-			UnitPriceMicro: it.UnitPriceMicro,
-			AmountCent:     amount,
-			DiscountCent:   it.DiscountCent,
-			TaxRateMicro:   it.TaxRateMicro,
-			TaxCent:        tax,
-			CostMicro:      cost,
-			Remark:         strings.TrimSpace(it.Remark),
+			LineNo:           i + 1,
+			GoodsID:          it.GoodsID,
+			SKUID:            it.SKUID,
+			BatchID:          it.BatchID,
+			LocationID:       it.LocationID,
+			TargetLocationID: it.TargetLocationID,
+			UOM:              uom,
+			QtyMilli:         it.QtyMilli,
+			UOM2:             strings.TrimSpace(it.UOM2),
+			Qty2Milli:        it.Qty2Milli,
+			UnitPriceMicro:   it.UnitPriceMicro,
+			AmountCent:       amount,
+			DiscountCent:     it.DiscountCent,
+			TaxRateMicro:     it.TaxRateMicro,
+			TaxCent:          tax,
+			CostMicro:        cost,
+			Remark:           strings.TrimSpace(it.Remark),
 		}
 		row.TenantID = idgen.ID(tid)
 		row.ID = it.ID
@@ -475,6 +484,7 @@ func (s *Service) docViews(ctx context.Context, tx *gorm.DB, rows []StockDoc) ([
 	goodsIDs := make([]idgen.ID, 0, len(items))
 	batchIDs := make([]idgen.ID, 0, len(items))
 	skuIDs := make([]idgen.ID, 0, len(items))
+	locationIDs := make([]idgen.ID, 0, len(items)*2)
 	for _, it := range items {
 		goodsIDs = append(goodsIDs, it.GoodsID)
 		if it.BatchID != 0 {
@@ -482,6 +492,12 @@ func (s *Service) docViews(ctx context.Context, tx *gorm.DB, rows []StockDoc) ([
 		}
 		if it.SKUID != 0 {
 			skuIDs = append(skuIDs, it.SKUID)
+		}
+		if it.LocationID != 0 {
+			locationIDs = append(locationIDs, it.LocationID)
+		}
+		if it.TargetLocationID != 0 {
+			locationIDs = append(locationIDs, it.TargetLocationID)
 		}
 	}
 	np, err := s.loadNames(ctx, tx, dedup(goodsIDs), dedup(whIDs))
@@ -495,6 +511,15 @@ func (s *Service) docViews(ctx context.Context, tx *gorm.DB, rows []StockDoc) ([
 	bno, err := s.loadBatchNos(ctx, tx, dedup(batchIDs))
 	if err != nil {
 		return nil, 0, err
+	}
+	locationNames := map[idgen.ID]string{}
+	if len(locationIDs) > 0 {
+		if tid, ok := tenant.From(ctx); ok && tid != 0 {
+			locationNames, err = s.loadLocationNames(ctx, tx, int64(tid), dedup(locationIDs))
+			if err != nil {
+				return nil, 0, err
+			}
+		}
 	}
 	skuNames := map[idgen.ID]struct{ Code, Spec string }{}
 	if len(skuIDs) > 0 {
@@ -534,7 +559,9 @@ func (s *Service) docViews(ctx context.Context, tx *gorm.DB, rows []StockDoc) ([
 			ID: it.ID, DocID: it.DocID, LineNo: it.LineNo, GoodsID: it.GoodsID,
 			GoodsName: np.goods[it.GoodsID], SKUID: it.SKUID,
 			SkuCode: skuNames[it.SKUID].Code, SkuSpec: skuNames[it.SKUID].Spec, BatchID: it.BatchID,
-			BatchNo: bno[it.BatchID], UOM: it.UOM, QtyMilli: it.QtyMilli,
+			BatchNo: bno[it.BatchID], LocationID: it.LocationID, LocationName: locationNames[it.LocationID],
+			TargetLocationID: it.TargetLocationID, TargetLocationName: locationNames[it.TargetLocationID],
+			UOM: it.UOM, QtyMilli: it.QtyMilli,
 			UOM2: it.UOM2, Qty2Milli: it.Qty2Milli, UnitPriceMicro: it.UnitPriceMicro,
 			AmountCent: it.AmountCent, DiscountCent: it.DiscountCent,
 			TaxRateMicro: it.TaxRateMicro, TaxCent: it.TaxCent, CostMicro: it.CostMicro,
@@ -550,6 +577,7 @@ func (s *Service) docViews(ctx context.Context, tx *gorm.DB, rows []StockDoc) ([
 			WarehouseID: r.WarehouseID, WarehouseName: np.wh[r.WarehouseID],
 			TargetWarehouseID: r.TargetWarehouseID, TargetWarehouseName: np.wh[r.TargetWarehouseID],
 			PartnerID: r.PartnerID, PartnerName: pn[r.PartnerID],
+			Estimated: r.Estimated, InvoicedCent: r.InvoicedCent,
 			Remark: r.Remark, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 			Items: byDoc[r.ID], AllowedActions: actionNames(r.Status),
 		}

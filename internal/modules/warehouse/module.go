@@ -31,4 +31,12 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 	r.PUT("/warehouses/:id", core.Perm("warehouse:edit"), h.Update)
 	r.DELETE("/warehouses/:id", core.Perm("warehouse:delete"), h.Delete)
 	r.DELETE("/warehouses", core.Perm("warehouse:delete"), h.DeleteBatch)
+
+	// 库位主数据（仓库下的存放位置）：权限复用仓库的 list / edit / delete，不新增权限码。
+	r.GET("/warehouse-locations", core.Perm("warehouse:list"), h.ListLocations)
+	r.GET("/warehouse-locations/:id", core.Perm("warehouse:list"), h.GetLocation)
+	r.POST("/warehouse-locations", core.Perm("warehouse:edit"), h.CreateLocation)
+	r.PUT("/warehouse-locations/:id", core.Perm("warehouse:edit"), h.UpdateLocation)
+	r.DELETE("/warehouse-locations/:id", core.Perm("warehouse:delete"), h.DeleteLocation)
+	r.DELETE("/warehouse-locations", core.Perm("warehouse:delete"), h.DeleteLocations)
 }

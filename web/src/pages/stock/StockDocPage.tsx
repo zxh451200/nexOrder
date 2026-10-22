@@ -12,6 +12,7 @@ import { FilterBar } from '@/framework/components/FilterBar'
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
 import { RemoteSelect } from '@/framework/components/RemoteSelect'
 import { Button } from '@/framework/ui/button'
+import { Badge } from '@/framework/ui/badge'
 import { Input } from '@/framework/ui/input'
 import { fmtMoney, fmtQty, useDeleteDocs, useDocList, type StockDoc } from './api'
 import { StockOpeningImportDialog } from './StockOpeningImportDialog'
@@ -92,7 +93,12 @@ export default function StockDocPage() {
     {
       key: 'status',
       title: t('stock.field.status'),
-      render: (r) => <DictTag dict="biz_doc_status" value={r.status} />,
+      render: (r) => (
+        <div className="flex flex-wrap items-center gap-1">
+          <DictTag dict="biz_doc_status" value={r.status} />
+          {r.estimated ? <Badge variant="warning">{t('stock.estimatedTag')}</Badge> : null}
+        </div>
+      ),
     },
     {
       key: 'originDocType',

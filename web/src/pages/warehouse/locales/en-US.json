@@ -2,6 +2,8 @@
   "warehouse": {
     "menu": "Warehouse",
     "description": "Manage warehouse",
+    "locationMenu": "Warehouse Locations",
+    "locationDescription": "Manage storage locations, zones and status within warehouses",
     "searchPlaceholder": "Search keyword",
     "empty": "No data yet",
     "action": {
@@ -17,6 +19,30 @@
     },
     "validation": {
       "codeRequired": "Code is required"
+    },
+    "location": {
+      "empty": "No locations yet",
+      "searchPlaceholder": "Search code, name or zone",
+      "action": {
+        "add": "Add location",
+        "edit": "Edit location"
+      }
+    },
+    "locationField": {
+      "warehouseId": "Warehouse",
+      "warehouseName": "Warehouse",
+      "code": "Code",
+      "name": "Name",
+      "zone": "Zone",
+      "sort": "Sort",
+      "status": "Status",
+      "remark": "Remark"
+    },
+    "locationValidation": {
+      "warehouseRequired": "Warehouse is required",
+      "codeRequired": "Code is required",
+      "nameRequired": "Name is required",
+      "sortInvalid": "Sort must be an integer"
     }
   }
 }

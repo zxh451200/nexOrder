@@ -2,6 +2,8 @@
   "warehouse": {
     "menu": "仓库",
     "description": "管理仓库与负责人",
+    "locationMenu": "库位",
+    "locationDescription": "维护各仓库下的库位编码、区域与状态",
     "searchPlaceholder": "搜索仓库编码或名称",
     "empty": "暂无数据",
     "action": {
@@ -17,6 +19,30 @@
     },
     "validation": {
       "codeRequired": "仓库编码不能为空"
+    },
+    "location": {
+      "empty": "暂无库位",
+      "searchPlaceholder": "搜索库位编码、名称或区域",
+      "action": {
+        "add": "新增库位",
+        "edit": "编辑库位"
+      }
+    },
+    "locationField": {
+      "warehouseId": "仓库",
+      "warehouseName": "所属仓库",
+      "code": "库位编码",
+      "name": "库位名称",
+      "zone": "区域",
+      "sort": "排序",
+      "status": "状态",
+      "remark": "备注"
+    },
+    "locationValidation": {
+      "warehouseRequired": "请选择仓库",
+      "codeRequired": "库位编码不能为空",
+      "nameRequired": "库位名称不能为空",
+      "sortInvalid": "排序必须是整数"
     }
   }
 }

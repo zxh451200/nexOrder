@@ -46,6 +46,33 @@ func seedMenus(db *gorm.DB) error {
 			Path: "/stock/batch", Component: "stock/BatchPage", Perm: "stock:list", Sort: 50, KeepAlive: true},
 		{Parent: "stock:dir", Code: "stock:serial", Type: "menu", Title: "stock.serialMenu", Icon: "ScanLine",
 			Path: "/stock/serial", Component: "stock/SerialPage", Perm: "stock:list", Sort: 60, KeepAlive: true},
+
+		{Parent: "stock:dir", Code: "stock:assembly", Type: "menu", Title: "stock.assemblyMenu", Icon: "Boxes",
+			Path: "/stock/assembly", Component: "stock/AssemblyPage", Perm: "stock:list", Sort: 70, KeepAlive: true},
+		{Parent: "stock:assembly", Code: "stock:assembly:edit", Type: "button", Title: "common.edit", Perm: "stock:edit", Sort: 10},
+		{Parent: "stock:assembly", Code: "stock:assembly:delete", Type: "button", Title: "common.delete", Perm: "stock:delete", Sort: 20},
+		{Parent: "stock:assembly", Code: "stock:assembly:submit", Type: "button", Title: "stock.action.submit", Perm: "stock:submit", Sort: 30},
+		{Parent: "stock:assembly", Code: "stock:assembly:approve", Type: "button", Title: "stock.action.approve", Perm: "stock:approve", Sort: 40},
+		{Parent: "stock:assembly", Code: "stock:assembly:reject", Type: "button", Title: "stock.action.reject", Perm: "stock:reject", Sort: 50},
+		{Parent: "stock:assembly", Code: "stock:assembly:unapprove", Type: "button", Title: "stock.action.unapprove", Perm: "stock:unapprove", Sort: 60},
+		{Parent: "stock:assembly", Code: "stock:assembly:void", Type: "button", Title: "stock.action.void", Perm: "stock:void", Sort: 70},
+		{Parent: "stock:assembly", Code: "stock:assembly:reverse", Type: "button", Title: "stock.action.reverse", Perm: "stock:reverse", Sort: 80},
+
+		{Parent: "stock:dir", Code: "stock:bom", Type: "menu", Title: "stock.bomMenu", Icon: "ListTree",
+			Path: "/stock/bom", Component: "stock/BomPage", Perm: "stock:list", Sort: 80, KeepAlive: true},
+		{Parent: "stock:bom", Code: "stock:bom:edit", Type: "button", Title: "common.edit", Perm: "stock:edit", Sort: 10},
+		{Parent: "stock:bom", Code: "stock:bom:delete", Type: "button", Title: "common.delete", Perm: "stock:delete", Sort: 20},
+
+		{Parent: "stock:dir", Code: "stock:costadjust", Type: "menu", Title: "stock.costAdjustMenu", Icon: "CircleDollarSign",
+			Path: "/stock/cost-adjust", Component: "stock/CostAdjustPage", Perm: "stock:list", Sort: 90, KeepAlive: true},
+		{Parent: "stock:costadjust", Code: "stock:costadjust:edit", Type: "button", Title: "common.edit", Perm: "stock:edit", Sort: 10},
+		{Parent: "stock:costadjust", Code: "stock:costadjust:delete", Type: "button", Title: "common.delete", Perm: "stock:delete", Sort: 20},
+		{Parent: "stock:costadjust", Code: "stock:costadjust:submit", Type: "button", Title: "stock.action.submit", Perm: "stock:submit", Sort: 30},
+		{Parent: "stock:costadjust", Code: "stock:costadjust:approve", Type: "button", Title: "stock.action.approve", Perm: "stock:approve", Sort: 40},
+		{Parent: "stock:costadjust", Code: "stock:costadjust:reject", Type: "button", Title: "stock.action.reject", Perm: "stock:reject", Sort: 50},
+		{Parent: "stock:costadjust", Code: "stock:costadjust:unapprove", Type: "button", Title: "stock.action.unapprove", Perm: "stock:unapprove", Sort: 60},
+		{Parent: "stock:costadjust", Code: "stock:costadjust:void", Type: "button", Title: "stock.action.void", Perm: "stock:void", Sort: 70},
+		{Parent: "stock:costadjust", Code: "stock:costadjust:reverse", Type: "button", Title: "stock.action.reverse", Perm: "stock:reverse", Sort: 80},
 	})
 	return err
 }
