@@ -45,6 +45,7 @@ type sourceRow struct {
 	DocDate    time.Time `gorm:"column:doc_date"`
 	Status     string    `gorm:"column:status"`
 	AmountCent int64     `gorm:"column:amount_cent"`
+	CostCent   int64     `gorm:"column:cost_cent"`
 	OwnerID    idgen.ID  `gorm:"column:owner_id"`
 	DeptID     idgen.ID  `gorm:"column:dept_id"`
 	Direction  string    `gorm:"column:direction"`
@@ -178,8 +179,10 @@ func (s *Service) linesFor(docType string, row sourceRow, invAmt, cogsAmt int64)
 		addPair(accInventory, accAP, row.AmountCent)
 	case "sales_out":
 		addPair(accAR, accRevenue, row.AmountCent)
+		addPair(accCOGS, accInventory, row.CostCent)
 	case "sales_return":
 		addPair(accRevenue, accAR, row.AmountCent)
+		addPair(accInventory, accCOGS, row.CostCent)
 	case "purchase_return":
 		addPair(accAP, accInventory, row.AmountCent)
 	case "payment":
@@ -239,6 +242,11 @@ func (s *Service) loadSources(ctx context.Context, tid int64, f GenerateForm) ([
 	if err := s.db.WithContext(ctx).Raw(sql, args...).Scan(&rows).Error; err != nil {
 		return nil, nil, fmt.Errorf("voucher: 查待生成单据失败: %w", err)
 	}
+	if f.DocType == "sales_out" || f.DocType == "sales_return" {
+		if err := s.fillSalesCost(ctx, tid, f.DocType, rows); err != nil {
+			return nil, nil, err
+		}
+	}
 	return rows, nil, nil
 }
 
@@ -284,6 +292,41 @@ func (s *Service) loadInvoiceAdjusts(ctx context.Context, tid int64, f GenerateF
 		}
 	}
 	return heads, cogs, nil
+}
+
+// fillSalesCost 从库存流水取销售出库/销售退货的实际成本，供凭证记主营业务成本。
+// 出库流水的 amount_cent 是负数，取反得到正成本；销售退货对应的 other_in 流水是正数。
+func (s *Service) fillSalesCost(ctx context.Context, tid int64, docType string, rows []sourceRow) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	ids := make([]idgen.ID, 0, len(rows))
+	for _, r := range rows {
+		ids = append(ids, r.ID)
+	}
+	var q string
+	if docType == "sales_out" {
+		q = "SELECT doc_id AS id, COALESCE(SUM(-amount_cent),0) AS cost FROM biz_stock_ledger " +
+			"WHERE tenant_id = ? AND doc_type = 'sales_out' AND doc_id IN ? AND qty_milli < 0 GROUP BY doc_id"
+	} else {
+		q = "SELECT origin_doc_id AS id, COALESCE(SUM(amount_cent),0) AS cost FROM biz_stock_ledger " +
+			"WHERE tenant_id = ? AND origin_doc_type = 'sales_return' AND origin_doc_id IN ? GROUP BY origin_doc_id"
+	}
+	var costs []struct {
+		ID   idgen.ID `gorm:"column:id"`
+		Cost int64    `gorm:"column:cost"`
+	}
+	if err := s.db.WithContext(ctx).Raw(q, tid, idList(ids)).Scan(&costs).Error; err != nil {
+		return fmt.Errorf("voucher: 查销售成本失败: %w", err)
+	}
+	byID := map[idgen.ID]int64{}
+	for _, c := range costs {
+		byID[c.ID] = c.Cost
+	}
+	for i := range rows {
+		rows[i].CostCent = byID[rows[i].ID]
+	}
+	return nil
 }
 
 func (s *Service) List(ctx context.Context, q ListQuery) ([]View, int64, error) {

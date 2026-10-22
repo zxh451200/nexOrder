@@ -1,0 +1,42 @@
+{
+  "gl": {
+    "menu": "Financial Statements",
+    "description": "Trial balance, income statement and balance sheet based on exported vouchers; opening balances are entered per account.",
+    "tab": {
+      "trial": "Trial balance",
+      "income": "Income statement",
+      "balance": "Balance sheet"
+    },
+    "field": {
+      "code": "Account code",
+      "name": "Account name",
+      "period": "Period",
+      "opening": "Opening",
+      "periodDebit": "Period debit",
+      "periodCredit": "Period credit",
+      "closing": "Closing",
+      "amount": "Amount",
+      "debit": "Debit",
+      "credit": "Credit"
+    },
+    "openings": "Opening balances",
+    "openingsHint": "Enter opening balances before {{period}}; use debit or credit for each account, not both.",
+    "balanced": "Balanced",
+    "unbalanced": "Out of balance",
+    "totalDebit": "Total debit",
+    "totalCredit": "Total credit",
+    "revenue": "Revenue",
+    "expense": "Cost and expenses",
+    "profit": "Profit",
+    "assets": "Assets",
+    "liabilities": "Liabilities",
+    "equity": "Equity",
+    "subtotal": "Subtotal",
+    "difference": "Difference",
+    "empty": "No data for this period",
+    "validation": {
+      "nonNegative": "Opening amount cannot be negative",
+      "oneSide": "Use either debit or credit for an account"
+    }
+  }
+}

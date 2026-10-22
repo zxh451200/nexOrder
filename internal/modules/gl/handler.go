@@ -1,0 +1,58 @@
+package gl
+
+import (
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"nextorder--git/core/response"
+)
+
+type Handler struct{ svc *Service }
+
+func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
+
+func respond(c *gin.Context, data any, err error) {
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, data)
+}
+
+func periodOf(c *gin.Context) string {
+	if p := c.Query("period"); p != "" {
+		return p
+	}
+	return time.Now().Format("2006-01")
+}
+
+func (h *Handler) Accounts(c *gin.Context) { response.OK(c, h.svc.Accounts()) }
+
+func (h *Handler) Trial(c *gin.Context) {
+	v, err := h.svc.TrialBalance(c.Request.Context(), periodOf(c))
+	respond(c, v, err)
+}
+
+func (h *Handler) Income(c *gin.Context) {
+	v, err := h.svc.IncomeStatement(c.Request.Context(), periodOf(c))
+	respond(c, v, err)
+}
+
+func (h *Handler) Balance(c *gin.Context) {
+	v, err := h.svc.BalanceSheet(c.Request.Context(), periodOf(c))
+	respond(c, v, err)
+}
+
+func (h *Handler) ListOpenings(c *gin.Context) {
+	v, err := h.svc.ListOpenings(c.Request.Context(), periodOf(c))
+	respond(c, v, err)
+}
+
+func (h *Handler) SaveOpenings(c *gin.Context) {
+	var f OpeningForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	respond(c, nil, h.svc.SaveOpenings(c.Request.Context(), f))
+}

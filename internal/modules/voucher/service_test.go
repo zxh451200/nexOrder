@@ -98,3 +98,38 @@ func TestYuan(t *testing.T) {
 		}
 	}
 }
+
+func TestSalesVoucherIncludesCOGS(t *testing.T) {
+	db := dbtest.Open(t)
+	svc := NewService(db)
+	ctx := testCtx()
+	id, _ := idgen.Next()
+	now := time.Now().UTC()
+	if err := db.Exec(`INSERT INTO biz_stock_doc
+		(id, tenant_id, code, doc_date, status, owner_id, dept_id, period, total_qty_milli, total_amount_cent,
+		 doc_type, warehouse_id, partner_id, estimated, invoiced_cent, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		int64(id), dbtest.TenantID, "OUT-VCH-1", "2026-11-02", "approved", 1, 10, "2026-11",
+		1000, 20000, "sales_out", 1, 2, false, 0, now, now).Error; err != nil {
+		t.Fatalf("插入销售出库失败: %v", err)
+	}
+	ledgerID, _ := idgen.Next()
+	if err := db.Exec(`INSERT INTO biz_stock_ledger
+		(id, tenant_id, doc_type, doc_id, doc_code, line_id, goods_id, warehouse_id, batch_id, qty_milli,
+		 before_milli, after_milli, unit_cost_micro, amount_cent, origin_doc_type, origin_doc_id, owner_id, dept_id, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		int64(ledgerID), dbtest.TenantID, "sales_out", int64(id), "OUT-VCH-1", 0, 1, 1, 0, -1000,
+		2000, 1000, 80000, -8000, "", 0, 1, 10, now, now).Error; err != nil {
+		t.Fatalf("插入成本流水失败: %v", err)
+	}
+	res, err := svc.Generate(ctx, GenerateForm{DocType: "sales_out", DocIDs: []idgen.ID{idgen.ID(id)}}, allScope())
+	if err != nil {
+		t.Fatalf("生成销售凭证失败: %v", err)
+	}
+	if len(res.Generated) != 1 || len(res.Generated[0].Items) != 4 {
+		t.Fatalf("销售凭证应 4 行（收入/AR/成本/库存），实际 %+v", res)
+	}
+	if res.Generated[0].Items[2].AccountCode != accCOGS.Code || res.Generated[0].Items[2].DebitCent != 8000 {
+		t.Fatalf("COGS 行不对: %+v", res.Generated[0].Items)
+	}
+}

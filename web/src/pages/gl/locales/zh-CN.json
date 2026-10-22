@@ -1,0 +1,42 @@
+{
+  "gl": {
+    "menu": "财务报表",
+    "description": "基于已导出凭证的科目余额表、利润表与资产负债表；期初余额按科目录入。",
+    "tab": {
+      "trial": "科目余额表",
+      "income": "利润表",
+      "balance": "资产负债表"
+    },
+    "field": {
+      "code": "科目编码",
+      "name": "科目名称",
+      "period": "会计期间",
+      "opening": "期初余额",
+      "periodDebit": "本期借方",
+      "periodCredit": "本期贷方",
+      "closing": "期末余额",
+      "amount": "金额",
+      "debit": "借方",
+      "credit": "贷方"
+    },
+    "openings": "期初余额",
+    "openingsHint": "录入 {{period}} 启用前的科目期初余额；借贷只能填一边。",
+    "balanced": "借贷平衡",
+    "unbalanced": "存在差额",
+    "totalDebit": "借方合计",
+    "totalCredit": "贷方合计",
+    "revenue": "收入合计",
+    "expense": "成本费用合计",
+    "profit": "利润",
+    "assets": "资产",
+    "liabilities": "负债",
+    "equity": "所有者权益",
+    "subtotal": "小计",
+    "difference": "差额",
+    "empty": "本期无数据",
+    "validation": {
+      "nonNegative": "期初金额不能为负",
+      "oneSide": "同一科目只能填借方或贷方一边"
+    }
+  }
+}

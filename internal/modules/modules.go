@@ -14,6 +14,7 @@ import (
 	_ "nextorder--git/internal/modules/expense"
 	_ "nextorder--git/internal/modules/finance"
 	_ "nextorder--git/internal/modules/flow"
+	_ "nextorder--git/internal/modules/gl"
 	_ "nextorder--git/internal/modules/goods"
 	_ "nextorder--git/internal/modules/integration"
 	_ "nextorder--git/internal/modules/invoice"
