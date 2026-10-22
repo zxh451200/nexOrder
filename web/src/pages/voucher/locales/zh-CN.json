@@ -1,0 +1,52 @@
+{
+  "voucher": {
+    "menu": "会计凭证",
+    "description": "按业务单据生成凭证草稿，导出 CSV 给金蝶/用友/浪潮等财务软件；本模块不建总账。",
+    "searchPlaceholder": "搜索凭证号、来源单号或摘要",
+    "empty": "暂无凭证",
+    "generate": "生成凭证",
+    "generateHint": "按单据类型和日期区间扫描已生效、尚未生成凭证的单据；同一来源单据只生成一次。",
+    "generateResult": "本次生成 {{generated}} 张，跳过 {{skipped}} 张",
+    "generateSuccess": "已生成 {{n}} 张凭证",
+    "generateNone": "没有可生成的有效单据",
+    "export": "导出 CSV",
+    "exportEmpty": "请先选择要导出的凭证",
+    "exportSuccess": "已导出，导入财务软件时请选择 UTF-8 编码",
+    "deleteConfirm": "确定删除选中的凭证吗？只能删除未导出的草稿。",
+    "source": {
+      "purchase_in": "采购入库",
+      "sales_out": "销售出库",
+      "sales_return": "销售退货",
+      "purchase_return": "采购退货",
+      "payment": "收付款",
+      "expense": "费用/其他收入",
+      "invoice_adjust": "到票成本调整"
+    },
+    "status": {
+      "draft": "草稿",
+      "exported": "已导出"
+    },
+    "field": {
+      "code": "凭证号",
+      "date": "凭证日期",
+      "period": "会计期间",
+      "summary": "摘要",
+      "source": "来源类型",
+      "debit": "借方金额",
+      "credit": "贷方金额",
+      "status": "状态",
+      "lineNo": "序号",
+      "accountCode": "科目编码",
+      "accountName": "科目名称",
+      "range": "日期区间"
+    },
+    "detail": {
+      "title": "凭证详情",
+      "empty": "没有分录"
+    },
+    "validation": {
+      "dateRange": "请选择日期区间",
+      "dateOrder": "开始日期不能晚于结束日期"
+    }
+  }
+}

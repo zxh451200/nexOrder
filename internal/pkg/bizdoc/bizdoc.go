@@ -60,6 +60,7 @@ var Prefix = map[string]string{
 	"disassembly":     "DS",
 	"cost_adjust":     "CA",
 	"invoice":         "IV",
+	"voucher":         "PZ",
 }
 
 // Sequencer 按 (租户, 单据类型, 自然日) 出号。

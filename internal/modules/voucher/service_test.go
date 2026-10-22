@@ -1,0 +1,100 @@
+package voucher
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"nextorder--git/core/datascope"
+	"nextorder--git/core/tenant"
+	"nextorder--git/internal/pkg/dbtest"
+	"nextorder--git/pkg/idgen"
+)
+
+func testCtx() context.Context { return tenant.With(context.Background(), idgen.ID(dbtest.TenantID)) }
+
+func allScope() *datascope.Scope { return &datascope.Scope{All: true, UserID: 1} }
+
+func TestLinesForMapsDirections(t *testing.T) {
+	s := &Service{}
+	pay := s.linesFor("payment", sourceRow{Code: "PM-1", Direction: "receivable", AmountCent: 100}, 0, 0)
+	if len(pay) != 2 || pay[0].AccountCode != accBank.Code || pay[1].AccountCode != accAR.Code {
+		t.Fatalf("收款应 借银行/贷应收，实际 %+v", pay)
+	}
+	income := s.linesFor("expense", sourceRow{Code: "EX-1", Kind: "income", AmountCent: 100}, 0, 0)
+	if len(income) != 2 || income[0].AccountCode != accBank.Code || income[1].AccountCode != accOtherIncome.Code {
+		t.Fatalf("其他收入应 借银行/贷其他业务收入，实际 %+v", income)
+	}
+	neg := s.linesFor("purchase_in", sourceRow{Code: "IN-1", AmountCent: -100}, 0, 0)
+	if neg[0].AccountCode != accAP.Code || neg[0].DebitCent != 100 || neg[1].AccountCode != accInventory.Code || neg[1].CreditCent != 100 {
+		t.Fatalf("负数金额应自动换借贷方向，实际 %+v", neg)
+	}
+}
+
+func TestGenerateAndExport(t *testing.T) {
+	db := dbtest.Open(t)
+	svc := NewService(db)
+	ctx := testCtx()
+	id, _ := idgen.Next()
+	now := time.Now().UTC()
+	if err := db.Exec(`INSERT INTO biz_stock_doc
+		(id, tenant_id, code, doc_date, status, owner_id, dept_id, period, total_qty_milli, total_amount_cent,
+		 doc_type, warehouse_id, partner_id, estimated, invoiced_cent, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		int64(id), dbtest.TenantID, "IN-VCH-1", "2026-11-01", "approved", 1, 10, "2026-11",
+		1000, 10000, "purchase_in", 1, 2, false, 0, now, now).Error; err != nil {
+		t.Fatalf("插入入库单失败: %v", err)
+	}
+
+	res, err := svc.Generate(ctx, GenerateForm{DocType: "purchase_in", DocIDs: []idgen.ID{idgen.ID(id)}}, allScope())
+	if err != nil {
+		t.Fatalf("生成凭证失败: %v", err)
+	}
+	if len(res.Generated) != 1 || len(res.Generated[0].Items) != 2 {
+		t.Fatalf("应生成 1 张两行凭证，实际 %+v", res)
+	}
+	v := res.Generated[0]
+	if v.TotalDebitCent != 10000 || v.TotalCreditCent != 10000 {
+		t.Fatalf("借贷不平: %+v", v)
+	}
+	if v.Items[0].AccountCode != accInventory.Code || v.Items[1].AccountCode != accAP.Code {
+		t.Fatalf("采购入库科目不对: %+v", v.Items)
+	}
+
+	// 幂等：同一单据再生成一次应进 skipped，而不是第二张凭证。
+	res2, err := svc.Generate(ctx, GenerateForm{DocType: "purchase_in", DocIDs: []idgen.ID{idgen.ID(id)}}, allScope())
+	if err != nil {
+		t.Fatalf("重复生成失败: %v", err)
+	}
+	if len(res2.Generated) != 0 || len(res2.Skipped) != 1 || res2.Skipped[0].Reason != "已生成凭证" {
+		t.Fatalf("重复生成应跳过，实际 %+v", res2)
+	}
+
+	data, name, err := svc.ExportCSV(ctx, []idgen.ID{v.ID})
+	if err != nil {
+		t.Fatalf("导出失败: %v", err)
+	}
+	if !strings.HasPrefix(name, "voucher-") || !strings.HasSuffix(name, ".csv") {
+		t.Fatalf("文件名不对: %s", name)
+	}
+	body := string(data)
+	if !strings.HasPrefix(body, "\xEF\xBB\xBF") || !strings.Contains(body, "1405") || !strings.Contains(body, "2202") || !strings.Contains(body, "100.00") {
+		t.Fatalf("CSV 内容不对: %s", body)
+	}
+	if got, err := svc.Get(ctx, v.ID); err != nil || got.Status != "exported" {
+		t.Fatalf("导出后状态应为 exported，实际 %+v / %v", got, err)
+	}
+	if err := svc.Delete(ctx, []idgen.ID{v.ID}); err == nil {
+		t.Fatal("已导出凭证不应允许删除")
+	}
+}
+
+func TestYuan(t *testing.T) {
+	cases := map[int64]string{0: "0.00", 5: "0.05", 100: "1.00", -1234: "-12.34"}
+	for in, want := range cases {
+		if got := yuan(in); got != want {
+			t.Errorf("yuan(%d) = %s，期望 %s", in, got, want)
+		}
+	}
+}

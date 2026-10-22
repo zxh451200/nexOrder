@@ -23,6 +23,7 @@ import (
 	_ "nextorder--git/internal/modules/report"
 	_ "nextorder--git/internal/modules/sales"
 	_ "nextorder--git/internal/modules/stock"
+	_ "nextorder--git/internal/modules/voucher"
 	_ "nextorder--git/internal/modules/warehouse"
 	// nexadmin:modules:end
 )

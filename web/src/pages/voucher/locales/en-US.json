@@ -1,0 +1,52 @@
+{
+  "voucher": {
+    "menu": "Accounting Vouchers",
+    "description": "Generate voucher drafts from business documents and export CSV for Kingdee/UFIDA/Inspur; this module does not keep a general ledger.",
+    "searchPlaceholder": "Search voucher, source document or summary",
+    "empty": "No vouchers",
+    "generate": "Generate vouchers",
+    "generateHint": "Scans effective documents of the selected type and date range that have not been vouchered; each source document is vouchered once.",
+    "generateResult": "Generated {{generated}}, skipped {{skipped}}",
+    "generateSuccess": "Generated {{n}} vouchers",
+    "generateNone": "No effective documents to voucher",
+    "export": "Export CSV",
+    "exportEmpty": "Select vouchers to export first",
+    "exportSuccess": "Exported; choose UTF-8 encoding when importing into your accounting software",
+    "deleteConfirm": "Delete the selected vouchers? Only unexported drafts can be deleted.",
+    "source": {
+      "purchase_in": "Purchase receipt",
+      "sales_out": "Sales delivery",
+      "sales_return": "Sales return",
+      "purchase_return": "Purchase return",
+      "payment": "Receipt / payment",
+      "expense": "Expense / other income",
+      "invoice_adjust": "Invoice cost adjustment"
+    },
+    "status": {
+      "draft": "Draft",
+      "exported": "Exported"
+    },
+    "field": {
+      "code": "Voucher no.",
+      "date": "Voucher date",
+      "period": "Period",
+      "summary": "Summary",
+      "source": "Source type",
+      "debit": "Debit",
+      "credit": "Credit",
+      "status": "Status",
+      "lineNo": "Line",
+      "accountCode": "Account code",
+      "accountName": "Account name",
+      "range": "Date range"
+    },
+    "detail": {
+      "title": "Voucher detail",
+      "empty": "No entries"
+    },
+    "validation": {
+      "dateRange": "Select a date range",
+      "dateOrder": "Start date cannot be after end date"
+    }
+  }
+}

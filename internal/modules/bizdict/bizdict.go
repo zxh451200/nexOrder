@@ -223,6 +223,7 @@ var spec = []Group{
 		{"disassembly", "拆装单 DS", "Disassembly DS", "default"},
 		{"cost_adjust", "成本调价单 CA", "Cost adjustment CA", "default"},
 		{"invoice", "发票 IV", "Invoice IV", "default"},
+		{"voucher", "会计凭证 PZ", "Voucher PZ", "default"},
 	}},
 }
 
