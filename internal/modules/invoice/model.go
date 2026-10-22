@@ -15,19 +15,24 @@ import (
 // 金额一律是分，本模块不做浮点运算。
 type Invoice struct {
 	database.TenantModel
-	Code       string         `gorm:"column:code"`
-	InvoiceNo  string         `gorm:"column:invoice_no"`
-	Direction  string         `gorm:"column:direction"`
-	PartnerID  idgen.ID       `gorm:"column:partner_id"`
-	DocDate    time.Time      `gorm:"column:doc_date"`
-	AmountCent int64          `gorm:"column:amount_cent"`
-	TaxCent    int64          `gorm:"column:tax_cent"`
-	Status     string         `gorm:"column:status"`
-	OwnerID    idgen.ID       `gorm:"column:owner_id"`
-	DeptID     idgen.ID       `gorm:"column:dept_id"`
-	Period     string         `gorm:"column:period"`
-	Remark     string         `gorm:"column:remark"`
-	DeletedAt  gorm.DeletedAt `gorm:"column:deleted_at"`
+	Code       string    `gorm:"column:code"`
+	InvoiceNo  string    `gorm:"column:invoice_no"`
+	Direction  string    `gorm:"column:direction"`
+	PartnerID  idgen.ID  `gorm:"column:partner_id"`
+	DocDate    time.Time `gorm:"column:doc_date"`
+	AmountCent int64     `gorm:"column:amount_cent"`
+	TaxCent    int64     `gorm:"column:tax_cent"`
+	Status     string    `gorm:"column:status"`
+	OwnerID    idgen.ID  `gorm:"column:owner_id"`
+	DeptID     idgen.ID  `gorm:"column:dept_id"`
+	Period     string    `gorm:"column:period"`
+	Remark     string    `gorm:"column:remark"`
+	// 销项发票开票结果：真实适配器返回后落库，空串表示未开票。
+	IssueStatus  string         `gorm:"column:issue_status"`
+	IssuedNo     string         `gorm:"column:issued_no"`
+	IssuedAt     *time.Time     `gorm:"column:issued_at"`
+	IssueMessage string         `gorm:"column:issue_message"`
+	DeletedAt    gorm.DeletedAt `gorm:"column:deleted_at"`
 }
 
 func (Invoice) TableName() string { return "biz_invoice" }
@@ -44,6 +49,7 @@ type Link struct {
 	DocCode      string   `gorm:"column:doc_code"`
 	AmountCent   int64    `gorm:"column:amount_cent"`
 	AdjustCent   int64    `gorm:"column:adjust_cent"`
+	CogsCent     int64    `gorm:"column:cogs_cent"`
 	WasEstimated bool     `gorm:"column:was_estimated"`
 	// Settle 是「本次到票结清暂估」的显式标记：只有它允许金额突破未开票余额，
 	// 普通部分勾稽仍按剩余额度校验。
@@ -62,6 +68,8 @@ type Adjust struct {
 	WarehouseID idgen.ID `gorm:"column:warehouse_id"`
 	BatchID     idgen.ID `gorm:"column:batch_id"`
 	AmountCent  int64    `gorm:"column:amount_cent"`
+	// CogsCent 是同一行差额里「已售部分」的调整额；AmountCent 只含仍在库的部分。
+	CogsCent int64 `gorm:"column:cogs_cent"`
 }
 
 func (Adjust) TableName() string { return "biz_invoice_adjust" }
@@ -89,4 +97,5 @@ type stockItemLite struct {
 	GoodsID    int64 `gorm:"column:goods_id"`
 	BatchID    int64 `gorm:"column:batch_id"`
 	AmountCent int64 `gorm:"column:amount_cent"`
+	QtyMilli   int64 `gorm:"column:qty_milli"`
 }

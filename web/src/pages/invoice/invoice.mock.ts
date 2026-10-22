@@ -44,6 +44,10 @@ interface InvoiceRecord {
   remark: string
   links: InvoiceLink[]
   adjustments: InvoiceAdjust[]
+  issueStatus?: string
+  issuedNo?: string
+  issuedAt?: string
+  issueMessage?: string
 }
 
 const editableStatus = new Set(['draft', 'rejected'])
@@ -87,21 +91,21 @@ let records: InvoiceRecord[] = [
     id: genId(), code: 'IV20261001-0001', invoiceNo: 'FP-2026-001', direction: 'input', partnerId: P1, partnerName: '华东原料',
     docDate: '2026-10-01T00:00:00.000Z', amountCent: 120000, taxCent: 13805, status: 'approved', ownerId: '1', ownerName: '发票会计',
     period: '2026-10', remark: '暂估入库到票结清',
-    links: [{ id: 'l1', docType: 'purchase_in', docId: 'd1', docCode: 'IN20261001-0001', amountCent: 120000, adjustCent: 0, wasEstimated: true }],
+    links: [{ id: 'l1', docType: 'purchase_in', docId: 'd1', docCode: 'IN20261001-0001', amountCent: 120000, adjustCent: 0, cogsCent: 0, wasEstimated: true }],
     adjustments: [],
   },
   {
     id: genId(), code: 'IV20261002-0001', invoiceNo: 'FP-2026-002', direction: 'output', partnerId: P2, partnerName: '南方商贸',
     docDate: '2026-10-02T00:00:00.000Z', amountCent: 50000, taxCent: 5752, status: 'draft', ownerId: '1', ownerName: '发票会计',
     period: '2026-10', remark: '',
-    links: [{ id: 'l2', docType: 'sales_out', docId: 'd3', docCode: 'OUT20261002-0001', amountCent: 50000, adjustCent: 0, wasEstimated: false }],
+    links: [{ id: 'l2', docType: 'sales_out', docId: 'd3', docCode: 'OUT20261002-0001', amountCent: 50000, adjustCent: 0, cogsCent: 0, wasEstimated: false }],
     adjustments: [],
   },
   {
     id: genId(), code: 'IV20261004-0001', invoiceNo: 'FP-2026-003', direction: 'input', partnerId: P1, partnerName: '华东原料',
     docDate: '2026-10-04T00:00:00.000Z', amountCent: 50000, taxCent: 5752, status: 'submitted', ownerId: '1', ownerName: '发票会计',
     period: '2026-10', remark: '待审核',
-    links: [{ id: 'l3', docType: 'purchase_in', docId: 'd2', docCode: 'IN20261003-0001', amountCent: 50000, adjustCent: 0, wasEstimated: false }],
+    links: [{ id: 'l3', docType: 'purchase_in', docId: 'd2', docCode: 'IN20261003-0001', amountCent: 50000, adjustCent: 0, cogsCent: 0, wasEstimated: false }],
     adjustments: [],
   },
 ]
@@ -275,6 +279,21 @@ defineMock([
       return { deleted: true }
     },
   },
+  {
+    method: 'POST',
+    url: '/invoices/:id/issue',
+    handler: ({ params }: { params: Record<string, string> }) => {
+      const rec = find(params.id)
+      if (rec.direction !== 'output') mockError(400, 'Only output invoices can be issued')
+      if (!effectiveStatus.has(rec.status)) mockError(409, 'Only effective invoices can be issued')
+      if (rec.issueStatus !== 'issued') {
+        rec.issueStatus = 'issued'
+        rec.issuedNo = `EINV-${rec.code}`
+        rec.issuedAt = new Date().toISOString()
+      }
+      return decorate(rec)
+    },
+  },
   ...(['submit', 'approve', 'reject', 'unapprove', 'void', 'reverse'] as const).map((action) => ({
     method: 'POST' as const,
     url: `/invoices/:id/${action}`,
@@ -292,6 +311,7 @@ defineMock([
             link.wasEstimated = true
           }
           link.adjustCent = 0
+          link.cogsCent = 0
         }
         rec.status = 'approved'
       } else if (action === 'unapprove' || action === 'reverse') {
@@ -303,6 +323,7 @@ defineMock([
           }
           link.wasEstimated = false
           link.adjustCent = 0
+          link.cogsCent = 0
         }
         rec.adjustments = rec.adjustments.filter((a) => !rec.links.some((l) => l.id === a.linkId))
         rec.status = action === 'unapprove' ? 'draft' : 'reversed'
@@ -331,7 +352,7 @@ defineMock([
       if (linkSum(rec) + f.amountCent > rec.amountCent) mockError(400, 'Link amount exceeds invoice amount')
       rec.links.push({
         id: genId(), docType: doc.docType, docId: doc.id, docCode: doc.code,
-        amountCent: f.amountCent, adjustCent: 0, wasEstimated: false,
+        amountCent: f.amountCent, adjustCent: 0, cogsCent: 0, wasEstimated: false,
       })
       return decorate(rec)
     },

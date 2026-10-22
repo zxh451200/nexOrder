@@ -27,6 +27,7 @@ const (
 	PermVoid      = "invoice:void"
 	PermReverse   = "invoice:reverse"
 	PermLink      = "invoice:link"
+	PermIssue     = "invoice:issue"
 )
 
 type module struct{}
@@ -64,6 +65,9 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 		rate(d, "void"), audit("发票", "void"), h.Act(docflow.ActionVoid))
 	r.POST("/invoices/:id/reverse", core.Perm(PermReverse),
 		rate(d, "reverse"), audit("发票", "reverse"), h.Act(docflow.ActionReverse))
+
+	r.POST("/invoices/:id/issue", core.Perm(PermIssue),
+		rate(d, "issue"), audit("发票", "issue"), h.Issue)
 
 	r.POST("/invoices/:id/links", core.Perm(PermLink),
 		rate(d, "link"), audit("发票", "link"), h.AddLink)

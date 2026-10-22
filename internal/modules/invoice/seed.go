@@ -24,6 +24,7 @@ func seedMenus(db *gorm.DB) error {
 		{Parent: PermList, Code: PermVoid, Type: "button", Title: "invoice.action.void", Perm: PermVoid, Sort: 70},
 		{Parent: PermList, Code: PermReverse, Type: "button", Title: "invoice.action.reverse", Perm: PermReverse, Sort: 80},
 		{Parent: PermList, Code: PermLink, Type: "button", Title: "invoice.link.add", Perm: PermLink, Sort: 90},
+		{Parent: PermList, Code: PermIssue, Type: "button", Title: "invoice.issue", Perm: PermIssue, Sort: 95},
 	})
 	return err
 }

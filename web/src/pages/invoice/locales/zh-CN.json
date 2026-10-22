@@ -32,7 +32,9 @@
       "ownerName": "经办人",
       "period": "会计期间",
       "remark": "备注",
-      "linkedCent": "已勾稽金额"
+      "linkedCent": "已勾稽金额",
+      "issueStatus": "开票状态",
+      "issuedNo": "数电票号"
     },
     "placeholder": {
       "invoiceNo": "填写对方发票号码",
@@ -78,7 +80,14 @@
       "warehouse": "仓库",
       "batch": "批次",
       "hint": "暂估入库单第一次到票时可以按实际发票金额结清，差额自动重估库存成本。",
-      "settle": "结清暂估"
+      "settle": "结清暂估",
+      "cogs": "销售成本调整"
+    },
+    "issue": "开票",
+    "issueSuccess": "开票成功",
+    "issueFailed": "开票失败",
+    "issueStatus": {
+      "issued": "已开具"
     }
   }
 }

@@ -132,6 +132,18 @@ func (h *Handler) Get(c *gin.Context) {
 	}
 }
 
+// Issue POST /invoices/:id/issue —— 调用开票端口，结果落库后返回最新详情。
+func (h *Handler) Issue(c *gin.Context) {
+	sc, ok := h.scope(c)
+	if !ok {
+		return
+	}
+	if id, ok := paramID(c); ok {
+		v, err := h.svc.Issue(c.Request.Context(), id, sc)
+		respond(c, v, err)
+	}
+}
+
 // AvailableDocs GET /invoices/available-docs —— 固定路径必须先于 /:id 注册。
 func (h *Handler) AvailableDocs(c *gin.Context) {
 	partnerID, ok := queryID(c, "partnerId")

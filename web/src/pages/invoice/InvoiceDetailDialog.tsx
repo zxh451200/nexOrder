@@ -10,7 +10,7 @@ import { ResponsiveDialog } from '@/framework/components/ResponsiveDialog'
 import { Button } from '@/framework/ui/button'
 import { fmtDate } from '@/pages/_shared/doc'
 import { moneyText } from '@/pages/_shared/money'
-import { useInvoice, useRemoveLink, type InvoiceAdjust, type InvoiceLink } from './api'
+import { useInvoice, useIssueInvoice, useRemoveLink, type InvoiceAdjust, type InvoiceLink } from './api'
 import { LinkDocDialog } from './LinkDocDialog'
 
 /**
@@ -24,6 +24,7 @@ export function InvoiceDetailDialog({ id, onOpenChange }: { id: string | null; o
   const confirm = useConfirm()
   const { data: detail } = useInvoice(id ?? undefined)
   const remove = useRemoveLink()
+  const issue = useIssueInvoice()
   const [linkOpen, setLinkOpen] = useState(false)
 
   const onRemove = async (link: InvoiceLink) => {
@@ -34,6 +35,18 @@ export function InvoiceDetailDialog({ id, onOpenChange }: { id: string | null; o
       toast.success(t('common.operateSuccess'))
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('common.operateFailed'))
+    }
+  }
+
+  const canIssue = detail?.direction === 'output' && detail.status === 'approved' && detail.issueStatus !== 'issued'
+
+  const onIssue = async () => {
+    if (!detail) return
+    try {
+      await issue.mutateAsync(detail.id)
+      toast.success(t('invoice.issueSuccess'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('invoice.issueFailed'))
     }
   }
 
@@ -51,6 +64,7 @@ export function InvoiceDetailDialog({ id, onOpenChange }: { id: string | null; o
     },
     { key: 'invoicedCent', title: t('invoice.link.invoiced'), align: 'end', mobile: 'hidden', render: (r) => <span className="num">{moneyText(r.invoicedCent ?? 0, i18n.language)}</span> },
     { key: 'adjustCent', title: t('invoice.link.adjust'), align: 'end', render: (r) => <span className="num">{moneyText(r.adjustCent, i18n.language)}</span> },
+    { key: 'cogsCent', title: t('invoice.link.cogs'), align: 'end', mobile: 'hidden', render: (r) => <span className="num">{moneyText(r.cogsCent, i18n.language)}</span> },
   ]
 
   const adjustColumns: Column<InvoiceAdjust>[] = [
@@ -58,6 +72,7 @@ export function InvoiceDetailDialog({ id, onOpenChange }: { id: string | null; o
     { key: 'warehouseName', title: t('invoice.link.warehouse'), mobile: 'sub', render: (r) => r.warehouseName || '-' },
     { key: 'batchNo', title: t('invoice.link.batch'), mobile: 'hidden', render: (r) => r.batchNo || '-' },
     { key: 'amountCent', title: t('invoice.link.adjust'), align: 'end', render: (r) => <span className="num">{moneyText(r.amountCent, i18n.language)}</span> },
+    { key: 'cogsCent', title: t('invoice.link.cogs'), align: 'end', render: (r) => <span className="num">{moneyText(r.cogsCent, i18n.language)}</span> },
   ]
 
   return (
@@ -83,7 +98,21 @@ export function InvoiceDetailDialog({ id, onOpenChange }: { id: string | null; o
             <Detail label={t('invoice.field.period')} value={detail.period} />
             <Detail label={t('invoice.field.ownerName')} value={detail.ownerName || '-'} />
             <Detail label={t('invoice.field.remark')} value={detail.remark || '-'} />
+            {detail.direction === 'output' ? (
+              <>
+                <Detail label={t('invoice.field.issueStatus')} value={detail.issueStatus === 'issued' ? t('invoice.issueStatus.issued') : detail.issueStatus || '-'} />
+                <Detail label={t('invoice.field.issuedNo')} value={detail.issuedNo || '-'} />
+              </>
+            ) : null}
           </dl>
+          {detail.issueMessage ? <p className="text-xs text-muted-foreground">{detail.issueMessage}</p> : null}
+          {canIssue ? (
+            <Can perm="invoice:issue">
+              <Button type="button" className="h-11 self-start md:h-9" onClick={onIssue} disabled={issue.isPending}>
+                {t('invoice.issue')}
+              </Button>
+            </Can>
+          ) : null}
 
           <section>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

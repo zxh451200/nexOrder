@@ -42,29 +42,33 @@ type ListQuery struct {
 
 // View 是列表与详情共用的返回体；ID 一律字符串。
 type View struct {
-	ID          idgen.ID     `json:"id"`
-	Code        string       `json:"code"`
-	InvoiceNo   string       `json:"invoiceNo"`
-	Direction   string       `json:"direction"`
-	PartnerID   idgen.ID     `json:"partnerId"`
-	PartnerCode string       `json:"partnerCode"`
-	PartnerName string       `json:"partnerName"`
-	DocDate     time.Time    `json:"docDate"`
-	AmountCent  int64        `json:"amountCent"`
-	TaxCent     int64        `json:"taxCent"`
-	Status      string       `json:"status"`
-	OwnerID     idgen.ID     `json:"ownerId"`
-	OwnerName   string       `json:"ownerName"`
-	Period      string       `json:"period"`
-	Remark      string       `json:"remark"`
-	LinkedCent  int64        `json:"linkedCent"`
-	LinkCount   int          `json:"linkCount"`
-	Actions     []string     `json:"actions"`
-	Editable    bool         `json:"editable"`
-	Links       []LinkView   `json:"links,omitempty"`
-	Adjustments []AdjustView `json:"adjustments,omitempty"`
-	CreatedAt   time.Time    `json:"createdAt"`
-	UpdatedAt   time.Time    `json:"updatedAt"`
+	ID           idgen.ID     `json:"id"`
+	Code         string       `json:"code"`
+	InvoiceNo    string       `json:"invoiceNo"`
+	Direction    string       `json:"direction"`
+	PartnerID    idgen.ID     `json:"partnerId"`
+	PartnerCode  string       `json:"partnerCode"`
+	PartnerName  string       `json:"partnerName"`
+	DocDate      time.Time    `json:"docDate"`
+	AmountCent   int64        `json:"amountCent"`
+	TaxCent      int64        `json:"taxCent"`
+	Status       string       `json:"status"`
+	OwnerID      idgen.ID     `json:"ownerId"`
+	OwnerName    string       `json:"ownerName"`
+	Period       string       `json:"period"`
+	Remark       string       `json:"remark"`
+	IssueStatus  string       `json:"issueStatus"`
+	IssuedNo     string       `json:"issuedNo"`
+	IssuedAt     *time.Time   `json:"issuedAt,omitempty"`
+	IssueMessage string       `json:"issueMessage"`
+	LinkedCent   int64        `json:"linkedCent"`
+	LinkCount    int          `json:"linkCount"`
+	Actions      []string     `json:"actions"`
+	Editable     bool         `json:"editable"`
+	Links        []LinkView   `json:"links,omitempty"`
+	Adjustments  []AdjustView `json:"adjustments,omitempty"`
+	CreatedAt    time.Time    `json:"createdAt"`
+	UpdatedAt    time.Time    `json:"updatedAt"`
 }
 
 // LinkView 是勾稽行的展示视图，附带被勾单据的当前开票进度（只读回查 biz_stock_doc）。
@@ -76,6 +80,7 @@ type LinkView struct {
 	DocDate         time.Time `json:"docDate"`
 	AmountCent      int64     `json:"amountCent"`
 	AdjustCent      int64     `json:"adjustCent"`
+	CogsCent        int64     `json:"cogsCent"`
 	WasEstimated    bool      `json:"wasEstimated"`
 	Settle          bool      `json:"settle"`
 	TotalAmountCent int64     `json:"totalAmountCent"`
@@ -95,6 +100,7 @@ type AdjustView struct {
 	BatchID       idgen.ID `json:"batchId"`
 	BatchNo       string   `json:"batchNo"`
 	AmountCent    int64    `json:"amountCent"`
+	CogsCent      int64    `json:"cogsCent"`
 }
 
 // AvailableDocView 是可勾稽的出入库单候选。

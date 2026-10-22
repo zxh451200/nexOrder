@@ -732,7 +732,7 @@ func (s *Service) approveLink(ctx context.Context, tx *gorm.DB, tid int64, inv *
 	}
 	// 到票结清：只有显式勾选「结清暂估」的勾稽才走这条路，允许金额与暂估价不同。
 	// 原子条件用 invoiced_cent = 旧值 AND estimated = TRUE 保证同一张暂估单只结清一次。
-	var newInvoiced, adjustSum int64
+	var newInvoiced, adjustSum, cogsSum int64
 	wasEstimated := false
 	if link.Settle && doc.Estimated {
 		wasEstimated = true
@@ -749,7 +749,7 @@ func (s *Service) approveLink(ctx context.Context, tx *gorm.DB, tid int64, inv *
 		newInvoiced = doc.InvoicedCent + link.AmountCent
 		diff := newInvoiced - doc.TotalAmountCent
 		if diff != 0 {
-			adjustSum, err = s.applyCostAdjustments(ctx, tx, tid, inv, link, doc, diff)
+			adjustSum, cogsSum, err = s.applyCostAdjustments(ctx, tx, tid, inv, link, doc, diff)
 			if err != nil {
 				return err
 			}
@@ -778,66 +778,97 @@ func (s *Service) approveLink(ctx context.Context, tx *gorm.DB, tid int64, inv *
 	}
 
 	return tx.WithContext(ctx).Model(&Link{}).Where("id = ?", int64(link.ID)).Updates(map[string]any{
-		"adjust_cent": adjustSum, "was_estimated": wasEstimated, "updated_at": time.Now().UTC(),
+		"adjust_cent": adjustSum, "cogs_cent": cogsSum, "was_estimated": wasEstimated, "updated_at": time.Now().UTC(),
 	}).Error
 }
 
-// applyCostAdjustments 把 diff 按明细金额占比分摊到该单据的全部明细，
-// 逐行调用 bizcost.AdjustBy 并写 biz_invoice_adjust。
+// applyCostAdjustments 把 diff 按明细金额占比分摊，再按「在库/已售」拆成两段：
+//   - 在库部分走 bizcost.AdjustBy，改库存价值并写调价流水；
+//   - 已售部分写 cogs_cent，不进库存流水（货已经出库），留给凭证导出记销售成本。
 //
-// diff = 到票金额 - 暂估金额，可为正（补记成本）也可为负（冲减成本）；
-// 金额落在库存剩余价值上，已出库部分的销售成本重估不在本期范围内。
-func (s *Service) applyCostAdjustments(ctx context.Context, tx *gorm.DB, tid int64, inv *Invoice, link *Link, doc *stockDocLite, diff int64) (int64, error) {
+// 这样暂估单即使库存已经为 0，发票也能正常结清，不再被 409 卡住。
+func (s *Service) applyCostAdjustments(ctx context.Context, tx *gorm.DB, tid int64, inv *Invoice, link *Link, doc *stockDocLite, diff int64) (invSum, cogsSum int64, err error) {
 	var items []stockItemLite
 	if err := tx.WithContext(ctx).Raw(
-		"SELECT id, goods_id, batch_id, amount_cent FROM biz_stock_doc_item WHERE tenant_id = ? AND doc_id = ? ORDER BY line_no ASC",
+		"SELECT id, goods_id, batch_id, amount_cent, qty_milli FROM biz_stock_doc_item WHERE tenant_id = ? AND doc_id = ? ORDER BY line_no ASC",
 		tid, doc.ID).Scan(&items).Error; err != nil {
-		return 0, fmt.Errorf("invoice: 查单据明细失败: %w", err)
+		return 0, 0, fmt.Errorf("invoice: 查单据明细失败: %w", err)
 	}
 	weights := make([]int64, len(items))
 	for i := range items {
 		weights[i] = absCent(items[i].AmountCent)
 	}
 	allocs := allocateByWeight(diff, weights)
-	var sum int64
 	for i := range items {
 		if allocs[i] == 0 {
 			continue
 		}
-		newID, err := idgen.Next()
-		if err != nil {
-			return 0, fmt.Errorf("invoice: 取调整行主键失败: %w", err)
+		itemQty := items[i].QtyMilli
+		if itemQty < 0 {
+			itemQty = -itemQty
+		}
+		key := bizcost.Key{
+			TenantID: tid, GoodsID: idgen.ID(items[i].GoodsID),
+			WarehouseID: idgen.ID(doc.WarehouseID), BatchID: idgen.ID(items[i].BatchID),
+		}
+		// 在库数量取「当前库存」与「本行数量」的较小值：库存里可能混有其它入库。
+		inStock := int64(0)
+		if itemQty > 0 {
+			st, e := bizcost.Load(ctx, tx, key)
+			if e != nil {
+				return 0, 0, e
+			}
+			inStock = st.QtyMilli
+			if inStock < 0 {
+				inStock = 0
+			}
+			if inStock > itemQty {
+				inStock = itemQty
+			}
+		}
+		invPart := int64(0)
+		if itemQty > 0 {
+			invPart = mulDivRoundHalfUp(allocs[i], inStock, itemQty)
+		}
+		cogsPart := allocs[i] - invPart
+		newID, e := idgen.Next()
+		if e != nil {
+			return 0, 0, fmt.Errorf("invoice: 取调整行主键失败: %w", e)
 		}
 		row := Adjust{
 			InvoiceID: inv.ID, LinkID: link.ID, GoodsID: idgen.ID(items[i].GoodsID),
-			WarehouseID: idgen.ID(doc.WarehouseID), BatchID: idgen.ID(items[i].BatchID), AmountCent: allocs[i],
+			WarehouseID: idgen.ID(doc.WarehouseID), BatchID: idgen.ID(items[i].BatchID),
+			AmountCent: invPart, CogsCent: cogsPart,
 		}
 		row.ID = newID
 		row.TenantID = idgen.ID(tid)
 		if err := tx.Create(&row).Error; err != nil {
-			return 0, fmt.Errorf("invoice: 写成本调整行失败: %w", err)
+			return 0, 0, fmt.Errorf("invoice: 写成本调整行失败: %w", err)
 		}
-		idemKey := fmt.Sprintf("invoice-adjust-%d", int64(row.ID))
-		key := bizcost.Key{
-			TenantID: tid, GoodsID: row.GoodsID, WarehouseID: row.WarehouseID, BatchID: row.BatchID,
+		actual := int64(0)
+		if invPart != 0 {
+			idemKey := fmt.Sprintf("invoice-adjust-%d", int64(row.ID))
+			meta := bizcost.Meta{
+				DocType: "cost_adjust", DocID: inv.ID, DocCode: inv.Code, LineID: row.ID,
+				OriginDocType: "invoice", OriginDocID: inv.ID,
+				OwnerID: inv.OwnerID, DeptID: inv.DeptID, IdemKey: &idemKey,
+			}
+			_, actual, e = bizcost.AdjustBy(ctx, tx, key, invPart, meta)
+			if e != nil {
+				return 0, 0, wrapCostAdjustError(e)
+			}
+			// 取整导致实际调价额与传入值有 1 分以内差异时，差额归到已售段，保证合计不变。
+			cogsPart += invPart - actual
 		}
-		meta := bizcost.Meta{
-			DocType: "cost_adjust", DocID: inv.ID, DocCode: inv.Code, LineID: row.ID,
-			OriginDocType: "invoice", OriginDocID: inv.ID,
-			OwnerID: inv.OwnerID, DeptID: inv.DeptID, IdemKey: &idemKey,
-		}
-		_, actual, err := bizcost.AdjustBy(ctx, tx, key, allocs[i], meta)
-		if err != nil {
-			return 0, wrapCostAdjustError(err)
-		}
-		if actual != row.AmountCent {
-			if err := tx.Model(&row).Update("amount_cent", actual).Error; err != nil {
-				return 0, err
+		if actual != row.AmountCent || cogsPart != row.CogsCent {
+			if e := tx.Model(&row).Updates(map[string]any{"amount_cent": actual, "cogs_cent": cogsPart}).Error; e != nil {
+				return 0, 0, e
 			}
 		}
-		sum += actual
+		invSum += actual
+		cogsSum += cogsPart
 	}
-	return sum, nil
+	return invSum, cogsSum, nil
 }
 
 // release 反审核 / 红冲：按调整行逐条反向重估成本，再退回已开票金额与暂估标记。
@@ -927,7 +958,7 @@ func (s *Service) releaseLink(ctx context.Context, tx *gorm.DB, tid int64, inv *
 		}
 	}
 	return tx.WithContext(ctx).Model(&Link{}).Where("id = ?", int64(link.ID)).Updates(map[string]any{
-		"adjust_cent": 0, "was_estimated": false, "updated_at": time.Now().UTC(),
+		"adjust_cent": 0, "cogs_cent": 0, "was_estimated": false, "updated_at": time.Now().UTC(),
 	}).Error
 }
 
@@ -1014,7 +1045,8 @@ func (s *Service) linkViews(ctx context.Context, links []Link) ([]LinkView, erro
 	for _, l := range links {
 		v := LinkView{
 			ID: l.ID, DocType: l.DocType, DocID: l.DocID, DocCode: l.DocCode,
-			AmountCent: l.AmountCent, AdjustCent: l.AdjustCent, WasEstimated: l.WasEstimated, Settle: l.Settle,
+			AmountCent: l.AmountCent, AdjustCent: l.AdjustCent, CogsCent: l.CogsCent,
+			WasEstimated: l.WasEstimated, Settle: l.Settle,
 		}
 		if d, ok := byID[int64(l.DocID)]; ok {
 			v.DocCode = d.Code
@@ -1056,7 +1088,7 @@ func (s *Service) adjustmentViews(ctx context.Context, invoiceID idgen.ID) ([]Ad
 		out = append(out, AdjustView{
 			ID: r.ID, LinkID: r.LinkID, GoodsID: r.GoodsID, GoodsName: goods[int64(r.GoodsID)],
 			WarehouseID: r.WarehouseID, WarehouseName: whs[int64(r.WarehouseID)],
-			BatchID: r.BatchID, BatchNo: batches[int64(r.BatchID)], AmountCent: r.AmountCent,
+			BatchID: r.BatchID, BatchNo: batches[int64(r.BatchID)], AmountCent: r.AmountCent, CogsCent: r.CogsCent,
 		})
 	}
 	return out, nil
@@ -1147,6 +1179,7 @@ func (s *Service) buildViews(ctx context.Context, docs []Invoice) ([]View, error
 			PartnerID: d.PartnerID, PartnerName: p, DocDate: d.DocDate,
 			AmountCent: d.AmountCent, TaxCent: d.TaxCent, Status: d.Status,
 			OwnerID: d.OwnerID, OwnerName: users[int64(d.OwnerID)], Period: d.Period, Remark: d.Remark,
+			IssueStatus: d.IssueStatus, IssuedNo: d.IssuedNo, IssuedAt: d.IssuedAt, IssueMessage: d.IssueMessage,
 			Actions: actionsOf(d.Status), Editable: editableStatus[d.Status],
 			CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt,
 		})

@@ -32,7 +32,9 @@
       "ownerName": "Owner",
       "period": "Period",
       "remark": "Remark",
-      "linkedCent": "Matched amount"
+      "linkedCent": "Matched amount",
+      "issueStatus": "Issue status",
+      "issuedNo": "E-invoice number"
     },
     "placeholder": {
       "invoiceNo": "Enter the supplier invoice number",
@@ -78,7 +80,14 @@
       "warehouse": "Warehouse",
       "batch": "Batch",
       "hint": "The first invoice against an estimated receipt may settle at the actual invoice amount; the difference revalues stock cost automatically.",
-      "settle": "Settle estimated receipt"
+      "settle": "Settle estimated receipt",
+      "cogs": "COGS adjustment"
+    },
+    "issue": "Issue invoice",
+    "issueSuccess": "Invoice issued",
+    "issueFailed": "Failed to issue invoice",
+    "issueStatus": {
+      "issued": "Issued"
     }
   }
 }

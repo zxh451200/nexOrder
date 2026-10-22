@@ -21,6 +21,7 @@ export interface InvoiceLink {
   docDate?: string
   amountCent: number
   adjustCent: number
+  cogsCent: number
   wasEstimated: boolean
   settle?: boolean
   totalAmountCent?: number
@@ -39,6 +40,7 @@ export interface InvoiceAdjust {
   batchId: string
   batchNo: string
   amountCent: number
+  cogsCent: number
 }
 
 export interface Invoice {
@@ -53,6 +55,10 @@ export interface Invoice {
   amountCent: number
   taxCent: number
   status: string
+  issueStatus?: string
+  issuedNo?: string
+  issuedAt?: string
+  issueMessage?: string
   ownerId: string
   ownerName: string
   period: string
@@ -163,6 +169,14 @@ export function useInvoiceAction() {
   return useMutation({
     mutationFn: ({ id, action }: { id: string; action: DocAction }) =>
       api.post<Invoice>(`/invoices/${id}/${action}`, {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useIssueInvoice() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.post<Invoice>(`/invoices/${id}/issue`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }
