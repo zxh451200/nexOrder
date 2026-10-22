@@ -15,16 +15,20 @@ import (
 	"nextorder--git/core/response"
 	"nextorder--git/core/tenant"
 	"nextorder--git/internal/pkg/bizdoc"
+	"nextorder--git/internal/pkg/bizperiod"
 	"nextorder--git/internal/pkg/docflow"
 	"nextorder--git/pkg/idgen"
 )
 
 type Service struct {
-	db  *gorm.DB
-	seq *bizdoc.Sequencer
+	db    *gorm.DB
+	seq   *bizdoc.Sequencer
+	guard *bizperiod.Service
 }
 
-func NewService(db *gorm.DB) *Service { return &Service{db: db, seq: bizdoc.New(db)} }
+func NewService(db *gorm.DB) *Service {
+	return &Service{db: db, seq: bizdoc.New(db), guard: bizperiod.New(db)}
+}
 
 func (s *Service) DB() *gorm.DB { return s.db }
 
@@ -458,6 +462,15 @@ func (s *Service) ExportCSV(ctx context.Context, ids []idgen.ID) ([]byte, string
 	}
 	if len(rows) != len(ids) {
 		return nil, "", response.NotFound("error.not_found")
+	}
+	for _, r := range rows {
+		if r.Status == "rejected" || r.Status == "voided" {
+			return nil, "", conflict("凭证 " + r.Code + " 状态为 " + r.Status + "，不能导出")
+		}
+		// 系统生成的凭证审核前也允许导出（保持既有流程）；手工凭证必须先审核。
+		if r.SourceType == "manual" && r.Status != "approved" && r.Status != "exported" {
+			return nil, "", conflict("手工凭证 " + r.Code + " 未审核，不能导出")
+		}
 	}
 	views, err := s.views(ctx, s.db, rows)
 	if err != nil {

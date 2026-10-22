@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { DataTable, type Column } from '@/framework/components/DataTable'
 import { PageContainer, PageHeader } from '@/framework/components/PageHeader'
@@ -6,10 +7,13 @@ import { Badge } from '@/framework/ui/badge'
 import { Button } from '@/framework/ui/button'
 import { Input } from '@/framework/ui/input'
 import { Can } from '@/framework/auth/Can'
+import { useConfirm } from '@/framework/components/ConfirmDialog'
 import { moneyText } from '@/pages/_shared/money'
 import { OpeningDialog } from './OpeningDialog'
 import {
   useBalanceSheet,
+  useClosePeriod,
+  useReopenPeriod,
   useIncomeStatement,
   useTrialBalance,
   type BalanceSheet,
@@ -33,6 +37,28 @@ export default function GlPage() {
   const trial = useTrialBalance(period)
   const income = useIncomeStatement(period)
   const balance = useBalanceSheet(period)
+  const close = useClosePeriod()
+  const reopen = useReopenPeriod()
+  const confirm = useConfirm()
+
+  const onClose = async () => {
+    if (!(await confirm({ description: t('gl.closeConfirm', { period }) }))) return
+    try {
+      await close.mutateAsync(period)
+      toast.success(t('gl.closeSuccess'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.operateFailed'))
+    }
+  }
+  const onReopen = async () => {
+    if (!(await confirm({ destructive: true, description: t('gl.reopenConfirm', { period }) }))) return
+    try {
+      await reopen.mutateAsync(period)
+      toast.success(t('gl.reopenSuccess'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.operateFailed'))
+    }
+  }
 
   const money = (v: number) => <span className="num">{moneyText(v, i18n.language)}</span>
 
@@ -61,6 +87,12 @@ export default function GlPage() {
             <Input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} className="h-11 w-40 md:h-9" aria-label={t('gl.field.period')} />
             <Can perm="gl:edit">
               <Button variant="outline" className="h-11 md:h-9" onClick={() => setOpeningOpen(true)}>{t('gl.openings')}</Button>
+            </Can>
+            <Can perm="gl:close">
+              <Button variant="outline" className="h-11 md:h-9" onClick={onClose} disabled={close.isPending}>{t('gl.close')}</Button>
+            </Can>
+            <Can perm="gl:close">
+              <Button variant="ghost" className="h-11 md:h-9" onClick={onReopen} disabled={reopen.isPending}>{t('gl.reopen')}</Button>
             </Can>
           </div>
         }

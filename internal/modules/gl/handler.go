@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"nextorder--git/core/auth"
 	"nextorder--git/core/response"
 )
 
@@ -55,4 +56,29 @@ func (h *Handler) SaveOpenings(c *gin.Context) {
 		return
 	}
 	respond(c, nil, h.svc.SaveOpenings(c.Request.Context(), f))
+}
+
+func (h *Handler) ClosePeriod(c *gin.Context) {
+	var f struct {
+		Period string `json:"period" binding:"required"`
+	}
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	cl := auth.ClaimsFrom(c)
+	var uid int64
+	if cl != nil {
+		uid = int64(cl.UserID)
+	}
+	respond(c, gin.H{"closed": true}, h.svc.ClosePeriod(c.Request.Context(), f.Period, uid))
+}
+
+func (h *Handler) ReopenPeriod(c *gin.Context) {
+	var f struct {
+		Period string `json:"period" binding:"required"`
+	}
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	respond(c, gin.H{"reopened": true}, h.svc.ReopenPeriod(c.Request.Context(), f.Period))
 }

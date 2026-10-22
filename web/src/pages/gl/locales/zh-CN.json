@@ -37,6 +37,12 @@
     "validation": {
       "nonNegative": "期初金额不能为负",
       "oneSide": "同一科目只能填借方或贷方一边"
-    }
+    },
+    "close": "期末结转",
+    "reopen": "反结账",
+    "closeConfirm": "确定对 {{period}} 做期末结转并关账吗？",
+    "reopenConfirm": "确定反结账 {{period}} 吗？结转凭证会作废。",
+    "closeSuccess": "期末结转完成，期间已关账",
+    "reopenSuccess": "已反结账"
   }
 }

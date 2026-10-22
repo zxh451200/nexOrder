@@ -24,7 +24,11 @@
     },
     "status": {
       "draft": "Draft",
-      "exported": "Exported"
+      "exported": "Exported",
+      "submitted": "Pending approval",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "voided": "Voided"
     },
     "field": {
       "code": "Voucher no.",
@@ -38,7 +42,9 @@
       "lineNo": "Line",
       "accountCode": "Account code",
       "accountName": "Account name",
-      "range": "Date range"
+      "range": "Date range",
+      "remark": "Remark",
+      "account": "Account"
     },
     "detail": {
       "title": "Voucher detail",
@@ -46,7 +52,18 @@
     },
     "validation": {
       "dateRange": "Select a date range",
-      "dateOrder": "Start date cannot be after end date"
-    }
+      "dateOrder": "Start date cannot be after end date",
+      "dateRequired": "Select a voucher date",
+      "accountRequired": "Select an account for each entry",
+      "oneSide": "Each entry must be debit or credit",
+      "linesRequired": "At least two entries are required",
+      "unbalanced": "Debit and credit are not balanced"
+    },
+    "add": "New voucher",
+    "edit": "Edit voucher",
+    "addLine": "Add entry",
+    "submit": "Submit",
+    "approve": "Approve",
+    "reject": "Reject"
   }
 }

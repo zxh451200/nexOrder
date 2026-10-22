@@ -56,6 +56,39 @@ func parseIDs(list []string) ([]idgen.ID, bool) {
 	return out, true
 }
 
+func (h *Handler) CreateManual(c *gin.Context) {
+	var f ManualForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.CreateManual(c.Request.Context(), f)
+	respond(c, v, err)
+}
+
+func (h *Handler) UpdateManual(c *gin.Context) {
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
+	var f ManualForm
+	if !response.BindJSON(c, &f) {
+		return
+	}
+	v, err := h.svc.UpdateManual(c.Request.Context(), id, f)
+	respond(c, v, err)
+}
+
+func (h *Handler) Act(action string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id, ok := paramID(c)
+		if !ok {
+			return
+		}
+		v, err := h.svc.Act(c.Request.Context(), id, action)
+		respond(c, v, err)
+	}
+}
+
 func (h *Handler) List(c *gin.Context) {
 	page, size := response.ParsePage(c)
 	list, total, err := h.svc.List(c.Request.Context(), ListQuery{

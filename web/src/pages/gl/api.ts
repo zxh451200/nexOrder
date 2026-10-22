@@ -108,6 +108,22 @@ export function useOpenings(period: string, enabled: boolean) {
   })
 }
 
+export function useClosePeriod() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (period: string) => api.post('/gl/period-close', { period }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useReopenPeriod() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (period: string) => api.post('/gl/period-reopen', { period }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
 export function useSaveOpenings() {
   const qc = useQueryClient()
   return useMutation({

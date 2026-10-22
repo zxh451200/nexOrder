@@ -11,8 +11,9 @@ import (
 func init() { core.RegisterBuiltin(module{}) }
 
 const (
-	PermList = "gl:list"
-	PermEdit = "gl:edit"
+	PermList  = "gl:list"
+	PermEdit  = "gl:edit"
+	PermClose = "gl:close"
 )
 
 type module struct{}
@@ -31,6 +32,8 @@ func (module) Register(r *gin.RouterGroup, d *core.Deps) {
 	r.GET("/gl/balance-sheet", core.Perm(PermList), h.Balance)
 	r.GET("/gl/openings", core.Perm(PermList), h.ListOpenings)
 	r.PUT("/gl/openings", core.Perm(PermEdit), audit("总账", "openings"), h.SaveOpenings)
+	r.POST("/gl/period-close", core.Perm(PermClose), audit("总账", "period_close"), h.ClosePeriod)
+	r.POST("/gl/period-reopen", core.Perm(PermClose), audit("总账", "period_reopen"), h.ReopenPeriod)
 }
 
 func audit(moduleName, typ string) gin.HandlerFunc {

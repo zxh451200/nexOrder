@@ -11,12 +11,20 @@ import (
 
 	"nextorder--git/core/response"
 	"nextorder--git/core/tenant"
+	"nextorder--git/internal/pkg/bizdoc"
+	"nextorder--git/internal/pkg/bizperiod"
 	"nextorder--git/pkg/idgen"
 )
 
-type Service struct{ db *gorm.DB }
+type Service struct {
+	db     *gorm.DB
+	seq    *bizdoc.Sequencer
+	period *bizperiod.Service
+}
 
-func NewService(db *gorm.DB) *Service { return &Service{db: db} }
+func NewService(db *gorm.DB) *Service {
+	return &Service{db: db, seq: bizdoc.New(db), period: bizperiod.New(db)}
+}
 
 func (s *Service) DB() *gorm.DB { return s.db }
 
@@ -85,7 +93,7 @@ func (s *Service) aggregate(ctx context.Context, tid int64, period string, perio
 		if err := s.db.WithContext(ctx).Raw(
 			"SELECT i.account_code AS code, COALESCE(SUM(i.debit_cent),0) AS debit, COALESCE(SUM(i.credit_cent),0) AS credit "+
 				"FROM biz_voucher_item i JOIN biz_voucher v ON v.id = i.voucher_id AND v.tenant_id = i.tenant_id "+
-				"WHERE v.tenant_id = ? AND v.status = 'exported' AND v.deleted_at IS NULL AND v.voucher_date < ? GROUP BY i.account_code",
+				"WHERE v.tenant_id = ? AND v.status IN ('approved','exported') AND v.deleted_at IS NULL AND v.voucher_date < ? GROUP BY i.account_code",
 			tid, start).Scan(&prior).Error; err != nil {
 			return nil, fmt.Errorf("gl: 汇总期初凭证失败: %w", err)
 		}
@@ -99,7 +107,7 @@ func (s *Service) aggregate(ctx context.Context, tid int64, period string, perio
 	if err := s.db.WithContext(ctx).Raw(
 		"SELECT i.account_code AS code, COALESCE(SUM(i.debit_cent),0) AS debit, COALESCE(SUM(i.credit_cent),0) AS credit "+
 			"FROM biz_voucher_item i JOIN biz_voucher v ON v.id = i.voucher_id AND v.tenant_id = i.tenant_id "+
-			"WHERE v.tenant_id = ? AND v.status = 'exported' AND v.deleted_at IS NULL AND v.voucher_date >= ? AND v.voucher_date < ? "+
+			"WHERE v.tenant_id = ? AND v.status IN ('approved','exported') AND v.deleted_at IS NULL AND v.voucher_date >= ? AND v.voucher_date < ? "+
 			"GROUP BY i.account_code", tid, start, end).Scan(&periodRows).Error; err != nil {
 		return nil, fmt.Errorf("gl: 汇总本期凭证失败: %w", err)
 	}
@@ -246,9 +254,6 @@ func (s *Service) BalanceSheet(ctx context.Context, period string) (*BalanceShee
 				res.Liabilities = append(res.Liabilities, StatementRow{Code: a.Code, Name: a.Name, AmountCent: -closeNet})
 			}
 		case Equity:
-			if a.Code == "3103" {
-				continue
-			}
 			if closeNet != 0 {
 				res.Equity = append(res.Equity, StatementRow{Code: a.Code, Name: a.Name, AmountCent: -closeNet})
 			}
@@ -260,7 +265,7 @@ func (s *Service) BalanceSheet(ctx context.Context, period string) (*BalanceShee
 	}
 	res.CurrentProfit = income - expense
 	if res.CurrentProfit != 0 {
-		res.Equity = append(res.Equity, StatementRow{Code: "3103", Name: "本年利润（未结转）", AmountCent: res.CurrentProfit})
+		res.Equity = append(res.Equity, StatementRow{Code: "UNPOSTED", Name: "未结转损益", AmountCent: res.CurrentProfit})
 	}
 	for _, r := range res.Assets {
 		res.TotalAssets += r.AmountCent

@@ -49,6 +49,21 @@ export interface GenerateForm {
   to?: string
 }
 
+export interface ManualItem {
+  summary?: string
+  accountCode: string
+  accountName?: string
+  debitCent: number
+  creditCent: number
+}
+
+export interface ManualForm {
+  voucherDate: string
+  summary: string
+  remark?: string
+  items: ManualItem[]
+}
+
 export type VoucherQuery = PageQuery & {
   status?: string
   sourceType?: string
@@ -78,6 +93,24 @@ export function useGenerateVouchers() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (data: GenerateForm) => api.post<GenerateResult>('/vouchers/generate', data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useSaveManualVoucher() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, data }: { id?: string; data: ManualForm }) =>
+      id ? api.put<Voucher>(`/vouchers/${id}`, data) : api.post<Voucher>('/vouchers', data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useVoucherAction() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: string }) =>
+      api.post<Voucher>(`/vouchers/${id}/${action}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }

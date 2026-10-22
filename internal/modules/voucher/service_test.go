@@ -133,3 +133,49 @@ func TestSalesVoucherIncludesCOGS(t *testing.T) {
 		t.Fatalf("COGS 行不对: %+v", res.Generated[0].Items)
 	}
 }
+
+func TestManualVoucherApprovalFlow(t *testing.T) {
+	db := dbtest.Open(t)
+	svc := NewService(db)
+	ctx := testCtx()
+	v, err := svc.CreateManual(ctx, ManualForm{
+		VoucherDate: "2026-11-05", Summary: "手工调整",
+		Items: []ManualItemForm{
+			{AccountCode: "1002", AccountName: "银行存款", DebitCent: 10000},
+			{AccountCode: "4001", AccountName: "实收资本", CreditCent: 10000},
+		},
+	})
+	if err != nil {
+		t.Fatalf("录入手工凭证失败: %v", err)
+	}
+	if v.Status != "draft" || len(v.Items) != 2 {
+		t.Fatalf("手工凭证应为草稿两行，实际 %+v", v)
+	}
+	if _, _, err := svc.ExportCSV(ctx, []idgen.ID{v.ID}); err == nil {
+		t.Fatal("手工凭证未审核不应允许导出")
+	}
+	if _, err := svc.Act(ctx, v.ID, "submit"); err != nil {
+		t.Fatalf("提交失败: %v", err)
+	}
+	if _, err := svc.Act(ctx, v.ID, "approve"); err != nil {
+		t.Fatalf("审核失败: %v", err)
+	}
+	if _, _, err := svc.ExportCSV(ctx, []idgen.ID{v.ID}); err != nil {
+		t.Fatalf("审核后导出失败: %v", err)
+	}
+}
+
+func TestManualVoucherRejectsUnbalanced(t *testing.T) {
+	db := dbtest.Open(t)
+	svc := NewService(db)
+	_, err := svc.CreateManual(testCtx(), ManualForm{
+		VoucherDate: "2026-11-05", Summary: "不平",
+		Items: []ManualItemForm{
+			{AccountCode: "1002", DebitCent: 100},
+			{AccountCode: "4001", CreditCent: 99},
+		},
+	})
+	if err == nil {
+		t.Fatal("借贷不平必须拒绝")
+	}
+}

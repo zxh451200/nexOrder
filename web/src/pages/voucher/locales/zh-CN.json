@@ -24,7 +24,11 @@
     },
     "status": {
       "draft": "草稿",
-      "exported": "已导出"
+      "exported": "已导出",
+      "submitted": "待审核",
+      "approved": "已审核",
+      "rejected": "已驳回",
+      "voided": "已作废"
     },
     "field": {
       "code": "凭证号",
@@ -38,7 +42,9 @@
       "lineNo": "序号",
       "accountCode": "科目编码",
       "accountName": "科目名称",
-      "range": "日期区间"
+      "range": "日期区间",
+      "remark": "备注",
+      "account": "科目"
     },
     "detail": {
       "title": "凭证详情",
@@ -46,7 +52,18 @@
     },
     "validation": {
       "dateRange": "请选择日期区间",
-      "dateOrder": "开始日期不能晚于结束日期"
-    }
+      "dateOrder": "开始日期不能晚于结束日期",
+      "dateRequired": "请选择凭证日期",
+      "accountRequired": "请为每条分录选择科目",
+      "oneSide": "每条分录只能填借方或贷方",
+      "linesRequired": "至少需要两条分录",
+      "unbalanced": "借贷不平衡"
+    },
+    "add": "新增凭证",
+    "edit": "编辑凭证",
+    "addLine": "添加分录",
+    "submit": "提交审核",
+    "approve": "审核",
+    "reject": "驳回"
   }
 }

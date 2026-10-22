@@ -37,6 +37,12 @@
     "validation": {
       "nonNegative": "Opening amount cannot be negative",
       "oneSide": "Use either debit or credit for an account"
-    }
+    },
+    "close": "Period close",
+    "reopen": "Reopen period",
+    "closeConfirm": "Close {{period}} and post the closing voucher?",
+    "reopenConfirm": "Reopen {{period}}? The closing voucher will be voided.",
+    "closeSuccess": "Period closed",
+    "reopenSuccess": "Period reopened"
   }
 }

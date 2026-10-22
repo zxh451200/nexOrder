@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Download, Plus, Trash2 } from 'lucide-react'
+import { Check, Download, Pencil, Plus, Send, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Can } from '@/framework/auth/Can'
@@ -15,8 +15,9 @@ import type { PageQuery } from '@/framework/request/types'
 import { fmtDate } from '@/pages/_shared/doc'
 import { moneyText } from '@/pages/_shared/money'
 import { GenerateDialog } from './GenerateDialog'
+import { VoucherFormDialog } from './VoucherFormDialog'
 import { VoucherDetailDialog } from './VoucherDetailDialog'
-import { exportVouchers, useDeleteVouchers, useVoucherList, type Voucher } from './api'
+import { exportVouchers, useDeleteVouchers, useVoucherAction, useVoucherList, type Voucher } from './api'
 
 const SOURCE_TYPES = ['purchase_in', 'sales_out', 'sales_return', 'purchase_return', 'payment', 'expense', 'invoice_adjust']
 
@@ -30,14 +31,26 @@ export default function VoucherPage() {
   const [selected, setSelected] = useState<string[]>([])
   const [generateOpen, setGenerateOpen] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Voucher | null>(null)
   const { data, isLoading } = useVoucherList({ ...filters, page, pageSize })
   const remove = useDeleteVouchers()
+  const act = useVoucherAction()
 
   const onDelete = async (ids: string[]) => {
     if (!(await confirm({ destructive: true, description: t('voucher.deleteConfirm') }))) return
     try {
       await remove.mutateAsync(ids)
       setSelected((s) => s.filter((x) => !ids.includes(x)))
+      toast.success(t('common.operateSuccess'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.operateFailed'))
+    }
+  }
+
+  const onAct = async (id: string, action: string) => {
+    try {
+      await act.mutateAsync({ id, action })
       toast.success(t('common.operateSuccess'))
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('common.operateFailed'))
@@ -77,8 +90,14 @@ export default function VoucherPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Can perm="voucher:edit">
-              <Button className="h-11 md:h-9" onClick={() => setGenerateOpen(true)}>
+              <Button className="h-11 md:h-9" onClick={() => { setEditing(null); setFormOpen(true) }}>
                 <Plus aria-hidden="true" />
+                {t('voucher.add')}
+              </Button>
+            </Can>
+            <Can perm="voucher:edit">
+              <Button variant="outline" className="h-11 md:h-9" onClick={() => setGenerateOpen(true)}>
+                <Send aria-hidden="true" />
                 {t('voucher.generate')}
               </Button>
             </Can>
@@ -105,7 +124,11 @@ export default function VoucherPage() {
         >
           <option value="">{t('voucher.field.status')}</option>
           <option value="draft">{t('voucher.status.draft')}</option>
+          <option value="submitted">{t('voucher.status.submitted')}</option>
+          <option value="approved">{t('voucher.status.approved')}</option>
+          <option value="rejected">{t('voucher.status.rejected')}</option>
           <option value="exported">{t('voucher.status.exported')}</option>
+          <option value="voided">{t('voucher.status.voided')}</option>
         </select>
         <select
           className="h-11 w-full rounded-md border border-input bg-background px-3 text-base md:h-9 md:w-44 md:text-sm"
@@ -150,18 +173,51 @@ export default function VoucherPage() {
             </Can>
           </div>
         )}
-        rowActions={(r) => r.status === 'draft' ? (
-          <Can perm="voucher:delete">
-            <Button variant="ghost" size="icon" className="h-11 w-11 text-destructive md:h-9 md:w-9" aria-label={t('common.delete')} onClick={() => onDelete([r.id])}>
-              <Trash2 aria-hidden="true" />
-            </Button>
-          </Can>
-        ) : undefined}
+        rowActions={(r) => (
+          <div className="flex flex-wrap items-center gap-1">
+            {(r.status === 'draft' || r.status === 'rejected') ? (
+              <>
+                {r.sourceType === 'manual' ? (
+                  <Can perm="voucher:edit">
+                    <Button variant="ghost" size="icon" className="h-11 w-11 md:h-9 md:w-9" aria-label={t('common.edit')} onClick={() => { setEditing(r); setFormOpen(true) }}>
+                      <Pencil aria-hidden="true" />
+                    </Button>
+                  </Can>
+                ) : null}
+                <Can perm="voucher:edit">
+                  <Button variant="ghost" size="icon" className="h-11 w-11 md:h-9 md:w-9" aria-label={t('voucher.submit')} onClick={() => onAct(r.id, 'submit')}>
+                    <Send aria-hidden="true" />
+                  </Button>
+                </Can>
+                <Can perm="voucher:delete">
+                  <Button variant="ghost" size="icon" className="h-11 w-11 text-destructive md:h-9 md:w-9" aria-label={t('common.delete')} onClick={() => onDelete([r.id])}>
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </Can>
+              </>
+            ) : null}
+            {r.status === 'submitted' ? (
+              <>
+                <Can perm="voucher:approve">
+                  <Button variant="ghost" size="icon" className="h-11 w-11 text-success md:h-9 md:w-9" aria-label={t('voucher.approve')} onClick={() => onAct(r.id, 'approve')}>
+                    <Check aria-hidden="true" />
+                  </Button>
+                </Can>
+                <Can perm="voucher:approve">
+                  <Button variant="ghost" size="icon" className="h-11 w-11 text-destructive md:h-9 md:w-9" aria-label={t('voucher.reject')} onClick={() => onAct(r.id, 'reject')}>
+                    <X aria-hidden="true" />
+                  </Button>
+                </Can>
+              </>
+            ) : null}
+          </div>
+        )}
         emptyText={t('voucher.empty')}
       />
 
       <GenerateDialog open={generateOpen} onOpenChange={setGenerateOpen} onDone={() => setSelected([])} />
       <VoucherDetailDialog id={detailId} onOpenChange={(o) => { if (!o) setDetailId(null) }} />
+      <VoucherFormDialog open={formOpen} onOpenChange={setFormOpen} editing={editing} />
     </PageContainer>
   )
 }

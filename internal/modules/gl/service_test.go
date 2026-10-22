@@ -117,3 +117,44 @@ func TestUnknownAccountVisible(t *testing.T) {
 		t.Fatal("未登记科目 9999 必须出现在余额表里，不能静默丢账")
 	}
 }
+
+func TestPeriodCloseAndReopen(t *testing.T) {
+	db := dbtest.Open(t)
+	svc := NewService(db)
+	ctx := testCtx()
+	if err := svc.SaveOpenings(ctx, OpeningForm{Period: "2026-10", Items: []OpeningItem{
+		{AccountCode: "1002", DebitCent: 100000},
+		{AccountCode: "4001", CreditCent: 100000},
+	}}); err != nil {
+		t.Fatalf("保存期初失败: %v", err)
+	}
+	mkVoucher(t, db, "PZ-C1", "2026-10-05", []line{{"1002", 100000, 0}, {"6001", 0, 100000}})
+	mkVoucher(t, db, "PZ-C2", "2026-10-10", []line{{"6602", 10000, 0}, {"1002", 0, 10000}})
+
+	if err := svc.ClosePeriod(ctx, "2026-10", 1); err != nil {
+		t.Fatalf("期末结转失败: %v", err)
+	}
+	var n int64
+	if err := db.Table("biz_voucher").Where("tenant_id = ? AND source_type = ? AND source_code = ? AND status = ?",
+		dbtest.TenantID, "period_close", "2026-10", "approved").Count(&n).Error; err != nil || n != 1 {
+		t.Fatalf("应生成 1 张已审核结转凭证，实际 %d / %v", n, err)
+	}
+	inc, err := svc.IncomeStatement(ctx, "2026-10")
+	if err != nil {
+		t.Fatalf("结转后利润表失败: %v", err)
+	}
+	if inc.Revenue != 0 || inc.Expense != 0 || inc.Profit != 0 {
+		t.Fatalf("结转后损益科目应清零，实际 %+v", inc)
+	}
+	bs, err := svc.BalanceSheet(ctx, "2026-10")
+	if err != nil || !bs.Balanced || bs.CurrentProfit != 0 {
+		t.Fatalf("结转后资产负债表应平衡且无未结转损益: %+v / %v", bs, err)
+	}
+	if err := svc.ReopenPeriod(ctx, "2026-10"); err != nil {
+		t.Fatalf("反结账失败: %v", err)
+	}
+	inc, err = svc.IncomeStatement(ctx, "2026-10")
+	if err != nil || inc.Profit != 90000 {
+		t.Fatalf("反结账后利润应恢复 90000，实际 %+v / %v", inc, err)
+	}
+}

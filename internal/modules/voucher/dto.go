@@ -66,3 +66,20 @@ type ListQuery struct {
 type ExportForm struct {
 	IDs []idgen.ID `json:"ids" binding:"required,min=1,max=2000"`
 }
+
+// ManualItemForm 是手工凭证的一条分录。
+type ManualItemForm struct {
+	Summary     string `json:"summary"`
+	AccountCode string `json:"accountCode" binding:"required"`
+	AccountName string `json:"accountName"`
+	DebitCent   int64  `json:"debitCent"`
+	CreditCent  int64  `json:"creditCent"`
+}
+
+// ManualForm 是手工凭证录入/修改的请求体。
+type ManualForm struct {
+	VoucherDate string           `json:"voucherDate" binding:"required"`
+	Summary     string           `json:"summary"`
+	Remark      string           `json:"remark"`
+	Items       []ManualItemForm `json:"items" binding:"required,min=2"`
+}
