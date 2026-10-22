@@ -173,6 +173,7 @@ func aggFor(hasLines bool) []Field {
 		{Key: "total_amount", Label: "单据总金额", Kind: KindMoney},
 		{Key: "total_qty", Label: "单据总数量", Kind: KindQty},
 		{Key: "doc_count", Label: "单据数（批量时为 1）", Kind: KindInt},
+		{Key: "amount_upper", Label: "总金额大写", Kind: KindText},
 	}
 	if hasLines {
 		fs = append(fs,
@@ -180,7 +181,6 @@ func aggFor(hasLines bool) []Field {
 			Field{Key: "lines_amount", Label: "明细金额合计", Kind: KindMoney},
 			Field{Key: "lines_tax", Label: "明细税额合计", Kind: KindMoney},
 			Field{Key: "lines_qty", Label: "明细数量合计", Kind: KindQty},
-			Field{Key: "amount_upper", Label: "总金额大写", Kind: KindText},
 		)
 	}
 	return fs
@@ -215,6 +215,48 @@ func stockLineDoc(docType, title string) DocMeta {
 	m.Main.Joins = append(m.Main.Joins,
 		joinOn("biz_partner", "partner_id", "p"), joinOn("biz_warehouse", "warehouse_id", "w"), joinOn("biz_warehouse", "target_warehouse_id", "w2"))
 	return m
+}
+
+// assemblyItemSpec 是组装/拆装明细的打印列：数量、成本与批次。
+func assemblyItemSpec() *tableSpec {
+	return &tableSpec{
+		Table: "biz_assembly_item",
+		Joins: []string{joinGoods, joinCat, "LEFT JOIN biz_batch bt ON bt.id = i.batch_id AND bt.tenant_id = i.tenant_id"},
+		Fields: []Field{
+			{Key: "line_no", Label: "行号", Kind: KindInt, Col: "i.line_no", Weight: 1},
+			{Key: "direction", Label: "方向", Kind: KindText, Col: "i.direction", Weight: 2},
+			{Key: "goods_code", Label: "商品编码", Kind: KindText, Col: "g.code", Weight: 3},
+			{Key: "goods_name", Label: "商品名称", Kind: KindText, Col: "g.name", Weight: 5},
+			{Key: "goods_spec", Label: "规格", Kind: KindText, Col: "g.spec", Weight: 3},
+			{Key: "uom", Label: "单位", Kind: KindText, Col: "g.unit", Weight: 1},
+			{Key: "qty", Label: "数量", Kind: KindQty, Col: "i.qty_milli", Weight: 2},
+			{Key: "unit_cost", Label: "单位成本", Kind: KindPrice, Col: "i.unit_cost_micro", Weight: 2},
+			{Key: "amount", Label: "金额", Kind: KindMoney, Col: "i.amount_cent", Weight: 3},
+			{Key: "batch_no", Label: "批次", Kind: KindText, Col: "bt.batch_no", Weight: 3},
+			{Key: "line_remark", Label: "行备注", Kind: KindText, Col: "i.remark", Weight: 3},
+		},
+	}
+}
+
+// costAdjustItemSpec 是成本调价明细的打印列：原成本、新成本与调整额。
+func costAdjustItemSpec() *tableSpec {
+	return &tableSpec{
+		Table: "biz_cost_adjust_item",
+		Joins: []string{joinGoods, joinCat, "LEFT JOIN biz_batch bt ON bt.id = i.batch_id AND bt.tenant_id = i.tenant_id"},
+		Fields: []Field{
+			{Key: "line_no", Label: "行号", Kind: KindInt, Col: "i.line_no", Weight: 1},
+			{Key: "goods_code", Label: "商品编码", Kind: KindText, Col: "g.code", Weight: 3},
+			{Key: "goods_name", Label: "商品名称", Kind: KindText, Col: "g.name", Weight: 5},
+			{Key: "goods_spec", Label: "规格", Kind: KindText, Col: "g.spec", Weight: 3},
+			{Key: "uom", Label: "单位", Kind: KindText, Col: "g.unit", Weight: 1},
+			{Key: "qty", Label: "数量", Kind: KindQty, Col: "i.qty_milli", Weight: 2},
+			{Key: "old_cost", Label: "原成本", Kind: KindPrice, Col: "i.old_cost_micro", Weight: 2},
+			{Key: "new_cost", Label: "新成本", Kind: KindPrice, Col: "i.new_cost_micro", Weight: 2},
+			{Key: "amount", Label: "调整金额", Kind: KindMoney, Col: "i.adjust_cent", Weight: 3},
+			{Key: "batch_no", Label: "批次", Kind: KindText, Col: "bt.batch_no", Weight: 3},
+			{Key: "line_remark", Label: "行备注", Kind: KindText, Col: "i.remark", Weight: 3},
+		},
+	}
 }
 
 var registry = buildRegistry()
@@ -318,6 +360,59 @@ func buildRegistry() map[string]DocMeta {
 	)
 	m = docMeta("payment", "收付款单", "biz_payment", "", commonMainFields(payMain...), nil)
 	m.Main.Joins = append(m.Main.Joins, joinOn("biz_partner", "partner_id", "p"))
+	add(m)
+
+	// 发票：没有明细行，主表金额即价税合计。
+	invMain := []Field{
+		{Key: "code", Label: "发票单号", Kind: KindText, Col: "d.code"},
+		{Key: "doc_date", Label: "开票日期", Kind: KindDate, Col: "d.doc_date"},
+		{Key: "status", Label: "状态", Kind: KindText, Col: "d.status"},
+		{Key: "period", Label: "会计期间", Kind: KindText, Col: "d.period"},
+		{Key: "invoice_no", Label: "对方票号", Kind: KindText, Col: "d.invoice_no"},
+		{Key: "direction", Label: "发票方向", Kind: KindText, Col: "d.direction"},
+		{Key: "total_amount", Label: "价税合计", Kind: KindMoney, Col: "d.amount_cent"},
+		{Key: "tax", Label: "税额", Kind: KindMoney, Col: "d.tax_cent"},
+		{Key: "owner_name", Label: "经办人", Kind: KindText, Col: "u.nickname"},
+		{Key: "created_at", Label: "创建时间", Kind: KindTime, Col: "d.created_at"},
+		{Key: "remark", Label: "备注", Kind: KindText, Col: "d.remark"},
+	}
+	invMain = append(invMain, partnerFields("partner", "往来单位")...)
+	m = docMeta("invoice", "发票", "biz_invoice", "", invMain, nil)
+	m.Main.Joins = append(m.Main.Joins, joinOn("biz_partner", "partner_id", "p"))
+	add(m)
+
+	// 组装 / 拆装：同一张主表按 doc_type 区分，明细共用一个注册表。
+	asmMain := commonMainFields(
+		Field{Key: "doc_type", Label: "单据类型", Kind: KindText, Col: "d.doc_type"},
+		Field{Key: "product_name", Label: "成品", Kind: KindText, Col: "pg.name"},
+		Field{Key: "qty", Label: "组装数量", Kind: KindQty, Col: "d.qty_milli"},
+		Field{Key: "location_name", Label: "库位", Kind: KindText, Col: "loc.name"},
+	)
+	asmMain = append(asmMain, warehouseFields()...)
+	for _, dt := range []struct{ key, title string }{{"assembly", "组装单"}, {"disassembly", "拆装单"}} {
+		m = docMeta(dt.key, dt.title, "biz_assembly", "d.doc_type = '"+dt.key+"'", asmMain, assemblyItemSpec())
+		m.Main.Joins = append(m.Main.Joins,
+			joinOn("biz_goods", "product_id", "pg"),
+			joinOn("biz_warehouse", "warehouse_id", "w"),
+			joinOn("biz_warehouse_location", "location_id", "loc"))
+		add(m)
+	}
+
+	// 成本调价：只改价值不改数量，主表用 total_adjust_cent 作为金额。
+	caMain := []Field{
+		{Key: "code", Label: "单号", Kind: KindText, Col: "d.code"},
+		{Key: "doc_date", Label: "单据日期", Kind: KindDate, Col: "d.doc_date"},
+		{Key: "status", Label: "状态", Kind: KindText, Col: "d.status"},
+		{Key: "period", Label: "会计期间", Kind: KindText, Col: "d.period"},
+		{Key: "reason", Label: "调价原因", Kind: KindText, Col: "d.reason"},
+		{Key: "total_amount", Label: "调价金额", Kind: KindMoney, Col: "d.total_adjust_cent"},
+		{Key: "owner_name", Label: "制单人", Kind: KindText, Col: "u.nickname"},
+		{Key: "created_at", Label: "创建时间", Kind: KindTime, Col: "d.created_at"},
+		{Key: "remark", Label: "备注", Kind: KindText, Col: "d.remark"},
+	}
+	caMain = append(caMain, warehouseFields()...)
+	m = docMeta("cost_adjust", "成本调价单", "biz_cost_adjust", "", caMain, costAdjustItemSpec())
+	m.Main.Joins = append(m.Main.Joins, joinOn("biz_warehouse", "warehouse_id", "w"))
 	add(m)
 
 	return out
@@ -462,6 +557,7 @@ func (d *Doc) fillAgg(meta DocMeta) {
 	d.Agg["total_qty"] = d.Main["total_qty"]
 	d.Agg["doc_count"] = intValue(1)
 	if meta.Lines == nil {
+		d.Agg["amount_upper"] = textValue(MoneyToCNUpper(d.Main["total_amount"].Int))
 		return
 	}
 	var amt, tax, qty int64

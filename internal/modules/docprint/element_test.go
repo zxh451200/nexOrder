@@ -102,7 +102,7 @@ func TestRegistryCoversEveryPrintableDocType(t *testing.T) {
 	want := []string{
 		"sales_order", "sales_return", "purchase_order", "purchase_return",
 		"purchase_in", "sales_out", "transfer", "other_in", "other_out", "loss", "gain", "opening",
-		"stocktake", "bill", "payment",
+		"stocktake", "bill", "payment", "invoice", "assembly", "disassembly", "cost_adjust",
 	}
 	for _, dt := range want {
 		if _, ok := Meta(dt); !ok {

@@ -51,10 +51,54 @@ func defaultTemplates(tenantID int64) []PrintTemplate {
 		Enabled: true, Remark: "出厂模板：送货标签（100x60mm，条码+二维码）", Elements: string(labelRaw),
 	}
 	label.TenantID = idgen.ID(tenantID)
+
+	mkRaw := func(code, name, docType, header string, els []Element, remark string) PrintTemplate {
+		raw, _ := json.Marshal(els)
+		t := PrintTemplate{
+			Code: code, Name: name, DocType: docType, PageSize: "A4", Orientation: "portrait",
+			MarginTopMM: 10, MarginBottomMM: 10, MarginLeftMM: 10, MarginRightMM: 10,
+			HeaderText: header, FooterText: "NexOrder 进销存", Enabled: true, Remark: remark, Elements: string(raw),
+		}
+		t.TenantID = idgen.ID(tenantID)
+		return t
+	}
+	invoiceEls := []Element{
+		{Key: "code", X: 15, Y: 36, W: 90, H: 8, FontSize: 12, Bold: true, Source: "main.code"},
+		{Key: "partner", X: 15, Y: 46, W: 120, H: 8, Source: "main.partner_name"},
+		{Key: "invoice_no", X: 15, Y: 54, W: 120, H: 8, Source: "main.invoice_no"},
+		{Key: "date", X: 140, Y: 46, W: 55, H: 8, Source: "main.doc_date", Format: FmtDate},
+		{Key: "amount", X: 140, Y: 54, W: 55, H: 8, Source: "main.total_amount", Format: FmtMoney, Align: "right"},
+		{Key: "upper", X: 15, Y: 62, W: 120, H: 8, Source: "agg.amount_upper", Format: FmtMoneyCN},
+	}
+	assemblyEls := []Element{
+		{Key: "code", X: 15, Y: 36, W: 90, H: 8, FontSize: 12, Bold: true, Source: "main.code"},
+		{Key: "product", X: 15, Y: 46, W: 120, H: 8, Source: "main.product_name"},
+		{Key: "date", X: 140, Y: 46, W: 55, H: 8, Source: "main.doc_date", Format: FmtDate},
+		{Key: "warehouse", X: 15, Y: 54, W: 90, H: 8, Source: "main.warehouse_name"},
+		{Key: "qty", X: 110, Y: 54, W: 25, H: 8, Source: "main.qty", Format: FmtNumber, Align: "right"},
+		{Key: "amount", X: 140, Y: 54, W: 55, H: 8, Source: "main.total_amount", Format: FmtMoney, Align: "right"},
+		{Key: "upper", X: 15, Y: 62, W: 120, H: 8, Source: "agg.amount_upper", Format: FmtMoneyCN},
+		{Key: "lines", X: 15, Y: 72, W: 180, H: 190, Format: FmtTableRows,
+			Source: "line_no,direction,goods_name,goods_spec,uom,qty,unit_cost,amount"},
+	}
+	costEls := []Element{
+		{Key: "code", X: 15, Y: 36, W: 90, H: 8, FontSize: 12, Bold: true, Source: "main.code"},
+		{Key: "reason", X: 15, Y: 46, W: 120, H: 8, Source: "main.reason"},
+		{Key: "date", X: 140, Y: 46, W: 55, H: 8, Source: "main.doc_date", Format: FmtDate},
+		{Key: "warehouse", X: 15, Y: 54, W: 90, H: 8, Source: "main.warehouse_name"},
+		{Key: "amount", X: 140, Y: 54, W: 55, H: 8, Source: "main.total_amount", Format: FmtMoney, Align: "right"},
+		{Key: "upper", X: 15, Y: 62, W: 120, H: 8, Source: "agg.amount_upper", Format: FmtMoneyCN},
+		{Key: "lines", X: 15, Y: 72, W: 180, H: 190, Format: FmtTableRows,
+			Source: "line_no,goods_name,goods_spec,uom,qty,old_cost,new_cost,amount"},
+	}
 	return []PrintTemplate{
 		mk("default-sales-order", "销售订单", "sales_order", "销售订单", "customer_name", "出厂模板：销售订单（A4）"),
 		mk("default-delivery-note", "送货单", "sales_out", "送货单", "partner_name", "出厂模板：送货单；三联请在打印份数里选 3"),
 		label,
+		mkRaw("default-invoice", "发票", "invoice", "发票", invoiceEls, "出厂模板：发票（A4）"),
+		mkRaw("default-assembly", "组装单", "assembly", "组装单", assemblyEls, "出厂模板：组装单（A4）"),
+		mkRaw("default-disassembly", "拆装单", "disassembly", "拆装单", assemblyEls, "出厂模板：拆装单（A4）"),
+		mkRaw("default-cost-adjust", "成本调价单", "cost_adjust", "成本调价单", costEls, "出厂模板：成本调价单（A4）"),
 	}
 }
 
