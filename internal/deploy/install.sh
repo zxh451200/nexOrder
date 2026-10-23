@@ -114,6 +114,7 @@ env_set NEXADMIN_BIND_IP "$BIND_IP"
 env_set NEXADMIN_SITE_NAME "$SITE_NAME"
 env_set NEXADMIN_TZ "$TZ_NAME"
 env_set NEXADMIN_ADMIN_USER "$ADMIN_USER"
+env_set NEXADMIN_SSO_ISSUER "$(env_get NEXADMIN_SSO_ISSUER '')"
 
 say "构建镜像（首次会拉取依赖，可能较慢）..."
 compose build || die "镜像构建失败。"

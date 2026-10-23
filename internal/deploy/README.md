@@ -71,6 +71,17 @@ docker compose -f internal/deploy/docker-compose.yml --env-file internal/deploy/
 端口默认 `8080`；修改 `.env` 里的 `NEXADMIN_HTTP_PORT` 后执行 `docker compose ... up -d app`。
 默认监听 `0.0.0.0`（明文 HTTP）。生产环境建议把 `NEXADMIN_BIND_IP` 改成 `127.0.0.1`，用 Caddy / Nginx 终止 TLS 并反向代理到 8080。
 
+## SSO / 第三方登录
+
+SSO 是框架自带能力，一键部署后不需要改代码，在后台配置即可：
+
+- **NexAdmin 作为 OIDC IdP**：后台「系统 → SSO 应用」（`/system/sso-apps`）新建应用，拿到 client id/secret、配置对方的回调地址；授权页、门户和签名密钥都由系统提供。
+- **用第三方账号登录本系统**：后台「系统设置 → 登录/认证」配置 OIDC、企业微信、钉钉、飞书、Google、GitHub；登录页会自动出现快捷登录按钮。
+- 生产环境必须是 HTTPS。作为 IdP 时在 `.env` 设置公开地址（compose 已透传）：
+  `NEXADMIN_SSO_ISSUER=https://你的域名/api/v1/oauth`
+  留空则回退到请求的 scheme+host；反代后建议显式配置。
+- `reinit` 会清空数据库里的 SSO 应用和第三方登录配置，需要重新配置；签名密钥在 `app_data` 卷的 `data/sso-keys` 中保留，SQL 备份也包含应用配置。
+
 ## 中文 PDF / 打印（可选）
 
 运行镜像没有内置 CJK 字体，所以中文 PDF 导出会报“缺少字体”。准备一份许可允许分发的 TTF（例如 Noto Sans SC）：

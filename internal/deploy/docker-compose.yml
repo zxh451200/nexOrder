@@ -24,6 +24,9 @@ services:
       # 中文 PDF/打印的可选字体；把 TTF 放进 internal/deploy/fonts 后
       # 在 .env 写 NEXADMIN_PDF_FONT=/app/fonts/你的字体.ttf 即可覆盖 biz.print.pdf_font。
       NEXADMIN_BIZ_PRINT_PDF_FONT: ${NEXADMIN_PDF_FONT:-}
+      # NexAdmin 作为 OIDC IdP 时的公开地址，例如 https://example.com/api/v1/oauth；
+      # 留空则回退到请求的 scheme+host。第三方登录（企业微信/钉钉/飞书/OIDC 等）在后台配置。
+      NEXADMIN_SSO_ISSUER: ${NEXADMIN_SSO_ISSUER:-}
       TZ: ${NEXADMIN_TZ:-Asia/Shanghai}
     volumes:
       - app_config:/app/config

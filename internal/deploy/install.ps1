@@ -87,6 +87,7 @@ try {
     Set-EnvValue 'NEXADMIN_SITE_NAME' $script:SiteName
     Set-EnvValue 'NEXADMIN_TZ' $script:TzName
     Set-EnvValue 'NEXADMIN_ADMIN_USER' $script:AdminUser
+    Set-EnvValue 'NEXADMIN_SSO_ISSUER' (Get-EnvValue 'NEXADMIN_SSO_ISSUER' '')
 
     Write-Step '构建镜像（首次会拉取依赖，可能较慢）...'
     Invoke-Compose @('build')
