@@ -1,0 +1,2 @@
+# 把含 CJK 字形的 TTF 放在本目录，然后在 .env 设置：
+# NEXADMIN_PDF_FONT=/app/fonts/文件名.ttf

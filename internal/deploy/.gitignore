@@ -1,0 +1,6 @@
+.env
+.installed
+backups/
+*.tmp.*
+fonts/*
+!fonts/.gitkeep
