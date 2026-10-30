@@ -19,7 +19,7 @@ func TestMulDivRoundHalfUp(t *testing.T) {
 		{5, 1, 10, 1},  // 0.5 -> 1
 		{4999999, 1, 10000000, 0},
 		{5000000, 1, 10000000, 1},
-		{1_000_000, 1_000, priceToCentDenom, 100}, // 1 元/个 × 1 个 = 100 分
+		{10_000, 1_000, priceToCentDenom, 100}, // 1 元/个(1e-4) × 1 个(1e-3) = 100 分
 		{0, 12345, 7, 0},
 		// 大数：int64 直接相乘会溢出，big.Int 路径必须给正确答案
 		{9_223_372_036_854, 1_000_000, microScale, 9_223_372_036_854},
@@ -32,13 +32,13 @@ func TestMulDivRoundHalfUp(t *testing.T) {
 }
 
 func TestAmountFromLineAndTax(t *testing.T) {
-	// 单价 41.70 元 = 41_700_000 微，数量 2 = 2000 毫 -> 83.40 元 = 8340 分
-	if got := amountFromLine(41_700_000, 2_000); got != 8_340 {
+	// 单价 41.70 元 = 417_000（1e-4 元/个），数量 2 = 2000 毫 -> 83.40 元 = 8340 分
+	if got := amountFromLine(417_000, 2_000); got != 8_340 {
 		t.Errorf("单价×数量应为 8340 分，实际 %d", got)
 	}
-	// 三分之一分：0.003333... 元 → 0.3333 分 → 0
-	if got := amountFromLine(1_000_000, 1); got != 0 {
-		t.Errorf("1 微×1 毫应舍到 0 分，实际 %d", got)
+	// 最小量级：单价 1（=1e-4 元）× 1 毫 = 1e-7 元 = 0.00001 分 -> 舍到 0
+	if got := amountFromLine(1, 1); got != 0 {
+		t.Errorf("1e-4 元单价 × 1 毫应舍到 0 分，实际 %d", got)
 	}
 	// 13% 税：100 元 -> 13 元 = 1300 分
 	if got := taxCent(10_000, 130_000); got != 1_300 {
